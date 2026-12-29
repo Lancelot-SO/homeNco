@@ -216,7 +216,7 @@ function ChatWidget() {
           aria-modal={isDesktop ? undefined : true}
           aria-labelledby={titleId}
           tabIndex={-1}
-          className="fixed inset-0 z-[55] flex flex-col bg-[#f2f0e8] outline-none lg:inset-auto lg:right-6 lg:bottom-11 lg:z-40 lg:h-[min(648px,calc(100dvh-68px))] lg:w-[380px] lg:overflow-hidden lg:rounded-[14px] lg:border lg:border-line lg:bg-white lg:shadow-[0_24px_60px_0_#0000002e]"
+          className="fixed inset-0 z-[55] flex flex-col bg-[#f2f0e8] outline-none lg:inset-auto lg:right-6 lg:bottom-11 lg:z-40 lg:h-[clamp(360px,calc(100dvh-176px),648px)] lg:w-[380px] lg:overflow-hidden lg:rounded-[14px] lg:border lg:border-line lg:bg-white lg:shadow-[0_24px_60px_0_#0000002e]"
         >
           <header className="flex shrink-0 items-center gap-3 bg-[#128c54] px-4 py-[14px] lg:p-[18px]">
             <button type="button" aria-label={chatCopy.close} onClick={close} className={`-m-2 rounded-[10px] p-2 outline-white lg:hidden ${focusRing}`}>

@@ -27,7 +27,7 @@ import { getProduct } from './products'
 const round = (amount) => Math.round(amount * 100) / 100
 
 export const freeDeliveryThreshold = 500
-export const standardDeliveryFee = 20
+export const standardDeliveryFee = 30
 export const deliveryArea = 'East Legon'
 export const deliveryEstimate = 'Arrives Thu 26 Nov · or today with same-day (GHS 25)'
 export const whatsappNumber = '233207386135'
