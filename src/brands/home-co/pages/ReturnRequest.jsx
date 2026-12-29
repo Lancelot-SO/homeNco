@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import minusIcon from '../assets/icons/basket-minus-13.svg'
 import plusIcon from '../assets/icons/basket-plus-13.svg'
 import MobilePageBar from '../components/MobilePageBar'
@@ -376,8 +376,16 @@ function ReturnRequestForm({ order }) {
 
 function ReturnRequest() {
   const { id } = useParams()
-  const order = useOrders().getOrder(id)
+  const { getOrder, getOrderReturn } = useOrders()
+  const order = getOrder(id)
   if (!order) return <ReturnNotFound title="We can’t find that order" text={`There is no order ${id} to return items from.`} />
+  // One return at a time, and only for an order that has arrived.
+  const existing = getOrderReturn(order.id)
+  if (existing) return <Navigate to={`/returns/${existing.id}`} replace />
+  if (order.status !== 'delivered') {
+    const text = order.status === 'cancelled' ? `Order ${order.id} was cancelled, so there is nothing to return.` : `Order ${order.id} hasn’t been delivered yet. You can return items once it arrives.`
+    return <ReturnNotFound title="This order can’t be returned" text={text} />
+  }
   // Keyed so the form starts afresh when the route moves to another order.
   return <ReturnRequestForm key={order.id} order={order} />
 }

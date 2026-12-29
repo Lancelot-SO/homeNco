@@ -100,9 +100,10 @@ function OrderDetail() {
   const buyAgain = (items) => items.forEach((item) => addItem(item, { quantity: item.quantity, option: item.option }))
   const printInvoice = () => window.print()
 
-  // "Start a return" until a return exists, then a link to it. Nothing to return on a cancelled order.
+  // A link to the return once one exists; "Start a return" only after delivery, when there is something to send back.
   const returnAction = (className) => {
     if (cancelled) return null
+    if (!orderReturn && order.status !== 'delivered') return null
     return orderReturn ? (
       <Link to={`/returns/${orderReturn.id}`} className={className}>
         View return {orderReturn.id}

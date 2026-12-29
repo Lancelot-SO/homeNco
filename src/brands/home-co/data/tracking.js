@@ -1,8 +1,8 @@
 // Mock tracking data for /track-order. The courier, map and update texts live here; everything
 // about the order itself comes from the order. Replace with Supabase queries in the backend phase.
-import mapMobile from '../assets/images/track-m-map.png'
-import mapDesktop from '../assets/images/track-map.png'
-import riderPhotoMobile from '../assets/images/track-m-rider.png'
+import mapMobile from '../assets/images/track-m-map.webp'
+import mapDesktop from '../assets/images/track-map.webp'
+import riderPhotoMobile from '../assets/images/track-m-rider.webp'
 import riderPhoto from '../assets/images/track-rider-52.png'
 import { formatMoney, whatsappNumber } from './basket'
 import { getPaymentOption } from './checkout'
