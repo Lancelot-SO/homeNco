@@ -5,14 +5,16 @@ import heartIcon from '../assets/icons/heart-14.svg'
 import { useCart } from '../../../shared/context/cart'
 import { formatPrice } from '../data/home'
 import Icon from '../../../shared/components/Icon'
+import QuickView from './QuickView'
 
 const pill = 'rounded-full px-2 py-[5px] text-[11px] leading-none font-semibold whitespace-nowrap text-white'
 
-// Product card for the Deals, New arrivals and Collection grids: tag + discount pills, quick view on
+// Product card for the Deals and product listing grids: tag + discount pills, quick view on
 // hover and the price stacked over the old price. `product.photo` is { src, crop?, blend? } (see data/listings.js).
 function ListingCard({ product }) {
   const { addItem } = useCart()
   const [wished, setWished] = useState(false)
+  const [quickView, setQuickView] = useState(false)
   const to = `/products/${product.slug}`
   const { src, crop, blend } = product.photo
   const blendClass = blend ? 'mix-blend-multiply' : ''
@@ -47,12 +49,15 @@ function ListingCard({ product }) {
         >
           <Icon src={heartIcon} />
         </button>
-        <Link
-          to={to}
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={`Quick view: ${product.name}`}
+          onClick={() => setQuickView(true)}
           className="absolute inset-x-3 bottom-3 hidden translate-y-[55px] rounded-[10px] border border-line bg-white py-2.5 text-center text-[13px] leading-[normal] font-semibold text-[#111] opacity-0 transition duration-200 group-hover:translate-y-0 group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100 lg:block"
         >
           Quick view
-        </Link>
+        </button>
       </div>
 
       <div className="flex min-h-[135px] flex-1 flex-col gap-1 px-1 pb-1">
@@ -87,6 +92,8 @@ function ListingCard({ product }) {
           </button>
         </div>
       </div>
+
+      {quickView && <QuickView product={product} onClose={() => setQuickView(false)} />}
     </article>
   )
 }

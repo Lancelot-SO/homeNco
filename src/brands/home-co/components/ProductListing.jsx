@@ -4,18 +4,19 @@ import cartIcon from '../assets/icons/cart-white-16.svg'
 import close10 from '../assets/icons/close-10.svg'
 import close9 from '../assets/icons/close-9.svg'
 import filterIcon from '../assets/icons/filter-16.svg'
-import { sortOptions } from '../data/listings'
+import toggleOff from '../assets/icons/toggle-off-44.svg'
+import toggleOn from '../assets/icons/toggle-on-44.svg'
+import { filterOptions, sortOptions } from '../data/listings'
 import { formatPrice } from '../data/home'
 import { useCart } from '../../../shared/context/cart'
 import Icon from '../../../shared/components/Icon'
 import Dialog, { Grabber } from './Dialog'
-import FilterPanel, { FilterGroups, SortSelect } from './FilterPanel'
+import FilterPanel from './FilterPanel'
 import ListingCard from './ListingCard'
 import ListingHero from './ListingHero'
-import { activeChips, emptyFilters, matchesFilters, matchesQuery } from './listingFilters'
+import { activeChips, emptyFilters, isAnyPrice, matchesFilters, matchesQuery, toggleIn } from './listingFilters'
 import MobilePageBar from './MobilePageBar'
 import PromoTile from './PromoTile'
-
 
 const container = 'mx-auto max-w-[1728px] lg:px-10 2xl:px-14'
 const firstPage = 10
@@ -40,7 +41,7 @@ function QuickFilters({ options, active, onChange }) {
               selected ? 'bg-brand text-white' : 'bg-[#f5f5f5] text-ink hover:bg-line'
             }`}
           >
-            <img src={option.thumb} alt="" className="hidden size-[34px] rounded-full lg:block" />
+            <img src={option.thumb} alt="" className="hidden size-[34px] rounded-full object-cover lg:block" />
             {option.mobileLabel ? (
               <>
                 <span className="lg:hidden">{option.mobileLabel}</span>
@@ -139,32 +140,111 @@ function ListRow({ product }) {
   )
 }
 
-function FilterSheet({ state, update, setFilters, products, resultCount, onClose }) {
-  const titleId = useId()
+const sheet = filterOptions.sheet
+const sheetHeading = 'text-[13px] leading-[1.5] font-semibold text-[#6b6b6b]'
+
+function SheetChips({ label, children }) {
+  const id = useId()
   return (
-    <Dialog onClose={onClose} labelledBy={titleId} className="rounded-t-[18px]">
-      <div className="flex flex-col gap-5 px-4 pt-3 pb-5">
+    <>
+      <h3 id={id} className={sheetHeading}>
+        {label}
+      </h3>
+      <div role="group" aria-labelledby={id} className="flex flex-wrap gap-2">
+        {children}
+      </div>
+    </>
+  )
+}
+
+function SheetChip({ selected, onClick, children }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`rounded-[10px] border px-[14px] py-2 text-[13px] leading-[1.5] font-medium whitespace-nowrap transition-colors ${
+        selected ? 'border-brand bg-brand text-white' : 'border-line bg-white text-[#111]'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+// Mobile "Filter & sort" sheet: a shorter set of the filters, as tappable chips and switches.
+function FilterSheet({ state, update, setFilters, resultCount, onClose }) {
+  const titleId = useId()
+  const { filters } = state
+  const samePrice = (range) => filters.price[0] === range[0] && filters.price[1] === range[1]
+  const anyPrice = filterOptions.pricePresets[0].range
+  return (
+    <Dialog onClose={onClose} labelledBy={titleId} className="rounded-t-[24px]">
+      <div className="flex flex-col gap-[18px] px-5 pt-3 pb-6">
         <Grabber />
-        <div className="flex items-center justify-between">
-          <h2 id={titleId} className="text-[18px] leading-[1.3] font-semibold text-ink">
+        <div className="flex items-start justify-between leading-[1.5] font-semibold whitespace-nowrap">
+          <h2 id={titleId} className="text-[20px] text-[#111]">
             Filter & sort
           </h2>
-          <button type="button" onClick={onClose} className="text-[14px] leading-[1.4] font-medium text-ink underline">
-            Close
+          <button type="button" onClick={() => update({ filters: emptyFilters, sort: sortOptions[0].id })} className="text-[14px] text-[#6b6b6b] hover:text-ink">
+            Reset
           </button>
         </div>
-        <SortSelect sort={state.sort} onSort={(sort) => update({ sort })} />
-        <FilterGroups filters={state.filters} onChange={setFilters} products={products} className="flex flex-col gap-6" />
-      </div>
-      <div className="sticky bottom-0 flex gap-2.5 border-t border-line bg-white px-4 py-3">
-        <button
-          type="button"
-          onClick={() => update({ filters: emptyFilters })}
-          className="rounded-[10px] border border-line px-5 py-[13px] text-[14px] leading-none font-medium text-ink"
-        >
-          Reset all
-        </button>
-        <button type="button" onClick={onClose} className="flex-1 rounded-[10px] bg-brand px-5 py-[13px] text-[14px] leading-none font-semibold text-white">
+
+        <SheetChips label="Sort by">
+          {sheet.sort.map((id) => (
+            <SheetChip key={id} selected={state.sort === id} onClick={() => update({ sort: id })}>
+              {sortOptions.find((option) => option.id === id).label}
+            </SheetChip>
+          ))}
+        </SheetChips>
+
+        {/* Tapping the selected price range again clears it. */}
+        <SheetChips label="Price (GHS)">
+          {sheet.price.map((option) => (
+            <SheetChip
+              key={option.id}
+              selected={!isAnyPrice(filters.price) && samePrice(option.range)}
+              onClick={() => setFilters((current) => ({ ...current, price: samePrice(option.range) ? anyPrice : option.range }))}
+            >
+              {option.label}
+            </SheetChip>
+          ))}
+        </SheetChips>
+
+        <SheetChips label="Size">
+          {sheet.size.map((size) => (
+            <SheetChip key={size} selected={filters.size.includes(size)} onClick={() => setFilters((current) => ({ ...current, size: toggleIn(current.size, size) }))}>
+              {size}
+            </SheetChip>
+          ))}
+        </SheetChips>
+
+        <SheetChips label="Works on">
+          {sheet.hob.map((id) => (
+            <SheetChip key={id} selected={filters.hob.includes(id)} onClick={() => setFilters((current) => ({ ...current, hob: toggleIn(current.hob, id) }))}>
+              {filterOptions.hob.find((option) => option.id === id).label}
+            </SheetChip>
+          ))}
+        </SheetChips>
+
+        {sheet.toggles.map((id) => (
+          <label key={id} className="flex cursor-pointer items-center justify-between gap-3">
+            <span className="text-[15px] leading-[1.5] font-medium text-[#111]">{filterOptions.toggles.find((toggle) => toggle.id === id).label}</span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={filters[id]}
+              onChange={() => setFilters((current) => ({ ...current, [id]: !current[id] }))}
+              className="peer sr-only"
+            />
+            <span className="shrink-0 rounded-[10px] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand">
+              <Icon src={filters[id] ? toggleOn : toggleOff} />
+            </span>
+          </label>
+        ))}
+
+        <button type="button" onClick={onClose} className="rounded-[10px] bg-brand px-5 py-4 text-[15px] leading-[normal] font-semibold whitespace-nowrap text-white">
           Show {resultCount} {resultCount === 1 ? 'result' : 'results'}
         </button>
       </div>
@@ -173,9 +253,13 @@ function FilterSheet({ state, update, setFilters, products, resultCount, onClose
 }
 
 // A whole listing page: banner, quick filters, search/sort/filter panel and the product grid.
-// Used by New arrivals and Collection; `listing` comes from data/listings.js.
-function ProductListing({ listing }) {
-  const [state, setState] = useState(initialState)
+// Used by New arrivals, Collection, Category and Shop; `listing` comes from data/listings.js.
+// `initialQuick` pre-selects one of the listing's quick filters.
+function ProductListing({ listing, initialQuick }) {
+  const [state, setState] = useState(() => ({
+    ...initialState,
+    quick: listing.quickFilters.some((option) => option.id === initialQuick) ? initialQuick : 'all',
+  }))
   const [view, setView] = useState('grid')
   const [sheetOpen, setSheetOpen] = useState(false)
 
@@ -330,7 +414,7 @@ function ProductListing({ listing }) {
         </button>
       </div>
 
-      {sheetOpen && <FilterSheet state={state} update={update} setFilters={setFilters} products={listing.products} resultCount={results.length} onClose={() => setSheetOpen(false)} />}
+      {sheetOpen && <FilterSheet state={state} update={update} setFilters={setFilters} resultCount={results.length} onClose={() => setSheetOpen(false)} />}
     </>
   )
 }

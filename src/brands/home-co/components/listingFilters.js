@@ -63,7 +63,7 @@ export function activeChips(filters) {
   for (const group of listGroups) {
     for (const id of filters[group]) {
       const option = filterOptions[group].find((item) => item.id === id)
-      chips.push({ key: `${group}:${id}`, label: option.label, clear: (current) => ({ ...current, [group]: current[group].filter((item) => item !== id) }) })
+      chips.push({ key: `${group}:${id}`, label: option?.label ?? id, clear: (current) => ({ ...current, [group]: current[group].filter((item) => item !== id) }) })
     }
   }
   if (!isAnyPrice(filters.price)) {

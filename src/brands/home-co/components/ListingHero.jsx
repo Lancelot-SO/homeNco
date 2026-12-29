@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 
 // Banner at the top of a product listing: a bordered card on mobile, a tinted band on desktop.
 function ListingHero({ listing, count }) {
+  const [saved, setSaved] = useState(false)
   const longTitle = listing.mobileTitle.length > 14
   return (
     <section className="px-3 pt-1 lg:bg-[#f9f7f5] lg:px-0 lg:pt-[29px] lg:pb-6">
@@ -32,11 +34,25 @@ function ListingHero({ listing, count }) {
             <span className="lg:hidden">{listing.mobileSubtitle(count)}</span>
             <span className="hidden lg:inline">{listing.subtitle(count)}</span>
           </p>
+          {/* Some banners use a tighter product shot in the small mobile tile. */}
+          {listing.mobileImage && <img src={listing.mobileImage} alt="" className="absolute top-[19px] right-[11px] size-[150px] rounded-[14px] object-cover lg:hidden" />}
           <img
             src={listing.image}
             alt=""
-            className="absolute top-[19px] right-[11px] size-[150px] rounded-[14px] object-cover lg:top-3 lg:right-0 lg:h-[276px] lg:w-[435px]"
+            className={`absolute top-[19px] right-[11px] size-[150px] rounded-[14px] object-cover lg:top-3 lg:h-[276px] lg:w-[435px] ${listing.mobileImage ? 'hidden lg:block' : ''} ${
+              listing.imageInset ? 'lg:right-0 2xl:right-[336px]' : 'lg:right-0'
+            }`}
           />
+          {listing.saveSearch && (
+            <button
+              type="button"
+              aria-pressed={saved}
+              onClick={() => setSaved((value) => !value)}
+              className="absolute top-[22px] right-0 hidden rounded-[10px] bg-[#111]/45 px-4 py-[9px] text-[14px] leading-[1.4] font-medium whitespace-pre text-[#6b6b6b] transition-colors hover:bg-[#111]/55 lg:block"
+            >
+              {saved ? '✓  Search saved' : '+  Save this search'}
+            </button>
+          )}
         </div>
       </div>
     </section>

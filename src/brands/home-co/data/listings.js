@@ -2,6 +2,7 @@
 import airFryer from '../assets/images/air-fryer.png'
 import bundleImage from '../assets/images/bundle.png'
 import castIronSet from '../assets/images/cast-iron-set.jpg'
+import heroCookware from '../assets/images/category-hero-cookware.png'
 import thumbAll from '../assets/images/chip-thumb-all.png'
 import thumbAppliances from '../assets/images/chip-thumb-appliances.png'
 import thumbCookware from '../assets/images/chip-thumb-cookware.png'
@@ -9,6 +10,7 @@ import thumbDining from '../assets/images/chip-thumb-dining.png'
 import thumbStorage from '../assets/images/chip-thumb-storage.png'
 import creamDutchOven from '../assets/images/cream-dutch-oven.png'
 import dinnerware from '../assets/images/dinnerware.png'
+import dutchOven from '../assets/images/dutch-oven.png'
 import electricKettle from '../assets/images/electric-kettle.png'
 import fryingPan24 from '../assets/images/frying-pan-24cm.png'
 import lifestyleCooking from '../assets/images/lifestyle-cooking.png'
@@ -25,7 +27,9 @@ const homeImage = Object.fromEntries([...featuredProducts, ...newArrivals].map((
 
 // Catalogue entry. `type`, `brand`, `hob`, `features`, `colour` and `size` feed the filter panel;
 // `addedDaysAgo` feeds the sort options.
-// `photo` options: `crop` zooms in (sizes relative to the tile height), `blend` multiplies the photo into the grey tile.
+// `photo` options: `crop` zooms in (sizes relative to the tile height), `blend` multiplies the photo into the grey tile,
+// `large` is the bigger shot used by the quick view.
+// `text` and `options` ({ label, values, initial }) are shown in the quick view.
 const product = (slug, name, category, type, price, rating, reviews, image, { photo, ...extra } = {}) => ({
   slug,
   name,
@@ -46,12 +50,13 @@ const product = (slug, name, category, type, price, rating, reviews, image, { ph
 })
 
 const allHobs = ['gas', 'electric', 'induction', 'ceramic']
+const wokText = 'Raised honeycomb surface so food releases easily. Two sturdy handles, rinses clean in seconds.'
 
 const catalogue = Object.fromEntries(
   [
     product('vegetable-chopper', 'Vegetable chopper, 12 blades', 'Utensils', 'utensils', 165, 4.8, 1204, vegetableChopperSet, { photo: { crop: { height: '131.58%', top: '-25%' } }, features: ['dishwasher-safe'], colour: 'black', sameDay: true, addedDaysAgo: 3 }),
     product('rotary-grater', 'Rotary cheese & veg grater', 'Utensils', 'utensils', 140, 4.8, 488, null, { photo: { crop: { height: '217.39%', top: '-47.83%' } }, features: ['dishwasher-safe'], colour: 'silver', addedDaysAgo: 12 }),
-    product('honeycomb-wok-set', 'Honeycomb wok set, 4 sizes', 'Cookware', 'pots-woks', 1450, 4.7, 302, null, { brand: 'prestige', hob: allHobs, features: ['non-stick', 'dishwasher-safe'], colour: 'silver', size: '30cm+', addedDaysAgo: 5 }),
+    product('honeycomb-wok-set', 'Honeycomb wok set, 4 sizes', 'Cookware', 'pots-woks', 1450, 4.7, 302, null, { brand: 'prestige', hob: allHobs, features: ['non-stick', 'dishwasher-safe'], colour: 'silver', size: ['32cm', '30cm+'], addedDaysAgo: 5 }),
     product('slow-juicer', 'Slow juicer', 'Appliances', 'appliances', 890, 4.6, 842, null, { brand: 'tefal', colour: 'red', sameDay: true, addedDaysAgo: 9 }),
     product('glass-jug-blender', 'Glass jug blender, 1.5L', 'Appliances', 'appliances', 520, 4.8, 219, null, { brand: 'tefal', colour: 'silver', sameDay: true, addedDaysAgo: 15 }),
     product('sonifer-stainless-blender', 'Sonifer Stainless Blender', 'Appliances', 'appliances', 650, 4.9, 156, soniferBlender, { brand: 'prestige', colour: 'silver', addedDaysAgo: 6 }),
@@ -72,11 +77,14 @@ const catalogue = Object.fromEntries(
     product('stainless-steel-stockpot', 'Stainless Steel Stockpot', 'Cookware', 'saucepans', 680, 4.8, 488, null, { oldPrice: 820, hob: allHobs, features: ['lid-included', 'dishwasher-safe'], colour: 'silver', size: '26cm', addedDaysAgo: 22 }),
     product('stainless-stockpot-20cm', 'Stainless Stockpot, 20cm', 'Cookware', 'saucepans', 520, 4.7, 98, homeImage['stainless-steel-stockpot'], { oldPrice: 590, hob: allHobs, features: ['lid-included', 'dishwasher-safe'], colour: 'silver', size: '20cm', addedDaysAgo: 5 }),
     product('stainless-stockpot-28cm', 'Stainless Stockpot, 28cm', 'Cookware', 'saucepans', 680, 4.7, 302, homeImage['stainless-steel-stockpot'], { hob: allHobs, features: ['lid-included', 'dishwasher-safe'], colour: 'silver', size: '28cm', addedDaysAgo: 3 }),
-    product('stainless-stockpot-32cm', 'Stainless Stockpot, 32cm', 'Cookware', 'saucepans', 890, 4.9, 156, homeImage['stainless-steel-stockpot'], { oldPrice: 990, brand: 'prestige', hob: allHobs, features: ['lid-included', 'dishwasher-safe'], colour: 'silver', size: '30cm+', addedDaysAgo: 13 }),
-    product('honeycomb-stainless-wok', 'Honeycomb Stainless Wok', 'Cookware', 'pots-woks', 680, 4.8, 1204, creamDutchOven, { photo: { blend: true }, oldPrice: 820, brand: 'prestige', hob: [...allHobs, 'oven-safe'], features: ['non-stick', 'lid-included'], colour: 'white', size: '28cm', sameDay: true, addedDaysAgo: 30 }),
-    product('honeycomb-stainless-wok-36cm', 'Honeycomb Stainless Wok, 36cm', 'Cookware', 'pots-woks', 890, 4.8, 402, creamDutchOven, { photo: { blend: true }, brand: 'prestige', hob: [...allHobs, 'oven-safe'], features: ['non-stick', 'lid-included'], colour: 'white', size: '30cm+', addedDaysAgo: 17 }),
+    product('stainless-stockpot-32cm', 'Stainless Stockpot, 32cm', 'Cookware', 'saucepans', 890, 4.9, 156, homeImage['stainless-steel-stockpot'], { oldPrice: 990, brand: 'prestige', hob: allHobs, features: ['lid-included', 'dishwasher-safe'], colour: 'silver', size: ['32cm', '30cm+'], addedDaysAgo: 13 }),
+    product('honeycomb-stainless-wok', 'Honeycomb Stainless Wok', 'Cookware', 'pots-woks', 680, 4.8, 1204, creamDutchOven, { photo: { blend: true, large: dutchOven }, text: wokText, options: { label: 'Size', values: ['28cm', '32cm', '36cm'], initial: '32cm' }, oldPrice: 820, brand: 'prestige', hob: [...allHobs, 'oven-safe'], features: ['non-stick', 'lid-included'], colour: 'white', size: '28cm', sameDay: true, addedDaysAgo: 30 }),
+    product('honeycomb-stainless-wok-36cm', 'Honeycomb Stainless Wok, 36cm', 'Cookware', 'pots-woks', 890, 4.8, 402, creamDutchOven, { photo: { blend: true, large: dutchOven }, text: wokText, brand: 'prestige', hob: [...allHobs, 'oven-safe'], features: ['non-stick', 'lid-included'], colour: 'white', size: ['36cm', '30cm+'], addedDaysAgo: 17 }),
   ].map((item) => [item.slug, item]),
 )
+
+// Every listing product, for pages that look products up by slug.
+export const listingCatalogue = Object.values(catalogue)
 
 const discountOf = (item) => (item.oldPrice ? `-${Math.round((1 - item.price / item.oldPrice) * 100)}%` : undefined)
 
@@ -137,6 +145,19 @@ export const filterOptions = {
     { id: 'silver', label: 'Silver', hex: '#b3b3b3' },
   ],
   size: ['20cm', '24cm', '26cm', '28cm', '30cm+'].map((size) => ({ id: size, label: size })),
+  // The shorter set of choices in the mobile "Filter & sort" sheet.
+  sheet: {
+    sort: ['best-selling', 'price-asc', 'price-desc', 'newest', 'top-rated'],
+    price: [
+      { id: 'under-200', label: 'Under 200', range: [priceBounds.min, 200] },
+      { id: '200-500', label: '200 – 500', range: [200, 500] },
+      { id: '500-1000', label: '500 – 1,000', range: [500, 1000] },
+      { id: '1000-plus', label: '1,000+', range: [1000, priceBounds.max] },
+    ],
+    size: ['20cm', '24cm', '28cm', '32cm', '36cm'],
+    hob: ['gas', 'electric', 'induction'],
+    toggles: ['inStock', 'sameDay', 'onSale'],
+  },
   toggles: [
     { id: 'inStock', label: 'In stock only', chip: 'In stock' },
     { id: 'sameDay', label: 'Same-day delivery (Accra)', chip: 'Same-day delivery' },
@@ -312,3 +333,157 @@ const upgradeYourKitchen = {
 
 export const collections = { [upgradeYourKitchen.slug]: upgradeYourKitchen }
 export const defaultCollection = upgradeYourKitchen
+
+/* ---------- 2.1 Category listings and Shop ---------- */
+
+const everything = Object.values(catalogue).map((item) => pick(item.slug))
+const byPopularity = (products) => ranked([...products].sort((a, b) => b.reviews - a.reviews))
+const named = (pattern) => (item) => pattern.test(item.name)
+
+// Quick-filter ids are the slugs used by the `?type=` links on the Categories page and in the menus.
+const cookware = {
+  slug: 'cookware',
+  title: 'Cookware',
+  highlight: 'Built to Last.',
+  mobileTitle: 'Cookware',
+  breadcrumbs: [{ label: 'Home', to: '/' }, { label: 'Shop', to: '/shop' }, { label: 'Cookware' }],
+  subtitle: (count) => `${count} pots, pans, woks and stockpots made for everyday Ghanaian cooking.`,
+  mobileSubtitle: (count) => `${count} products`,
+  image: heroCookware,
+  mobileImage: dutchOven,
+  // The desktop banner leaves room on the right for the "Save this search" button.
+  imageInset: true,
+  saveSearch: true,
+  quickFilters: [
+    { id: 'all', label: 'All cookware', mobileLabel: 'All', thumb: thumbAll, match: () => true },
+    { id: 'woks', label: 'Woks', thumb: thumbCookware, match: named(/wok/i) },
+    { id: 'frying-pans', label: 'Frying pans', thumb: thumbAppliances, match: named(/frying pan/i) },
+    { id: 'stockpots', label: 'Stockpots', thumb: thumbCookware, match: named(/stockpot/i) },
+    { id: 'cookware-sets', label: 'Cookware sets', thumb: thumbDining, match: (item) => item.category === 'Cookware' && /\bset\b/i.test(item.name) },
+    { id: 'utensils', label: 'Utensils', thumb: thumbStorage, match: byCategory('Utensils') },
+  ],
+  promo: bundlePromo,
+  products: ranked([
+    pick('honeycomb-stainless-wok', { tag: 'Best seller' }),
+    pick('stainless-steel-stockpot'),
+    pick('stainless-stockpot-28cm', newTag),
+    pick('non-stick-frying-pan-28cm', { tag: 'Hot deal' }),
+    pick('kosdecor-mint-cookware-set', { reviews: 219 }),
+    pick('stainless-stockpot-32cm', { tag: 'Family size' }),
+    pick('stainless-stockpot-20cm'),
+    pick('honeycomb-stainless-wok-36cm', { tag: 'Best seller' }),
+    pick('non-stick-frying-pan-24cm'),
+    pick('silicone-utensil-set', { tag: 'Pairs well', photo: { src: utensilSetDark, blend: true } }),
+    pick('honeycomb-wok-set', newTag),
+    pick('cast-iron-cookware-set'),
+  ]),
+}
+
+// A listing for one of the smaller categories. `types` become the quick filters; ones with no products are left out.
+const categoryListing = ({ slug, name, title, highlight, subtitle, image, match, types }) => {
+  const products = byPopularity(everything.filter(match))
+  const quickFilters = types
+    .map(([label, pattern]) => ({ id: label.toLowerCase().replace(/[^a-z0-9]+/g, '-'), label, match: named(pattern) }))
+    .map((filter) => ({ ...filter, thumb: products.find(filter.match)?.photo.src }))
+    .filter((filter) => filter.thumb)
+  return {
+    slug,
+    title,
+    highlight,
+    mobileTitle: name,
+    breadcrumbs: [{ label: 'Home', to: '/' }, { label: 'Shop', to: '/shop' }, { label: name }],
+    subtitle,
+    mobileSubtitle: (count) => `${count} ${count === 1 ? 'product' : 'products'}`,
+    image,
+    quickFilters: [{ id: 'all', label: `All ${name.toLowerCase()}`, mobileLabel: 'All', thumb: thumbAll, match: () => true }, ...quickFilters],
+    products,
+  }
+}
+
+const appliances = categoryListing({
+  slug: 'kitchen-appliances',
+  name: 'Appliances',
+  title: 'Kitchen Appliances',
+  highlight: 'Made Easy.',
+  subtitle: (count) => `${count} air fryers, blenders, kettles and cookers for faster everyday cooking.`,
+  image: heroBlender,
+  match: byCategory('Appliances'),
+  types: [['Air fryers', /air fryer/i], ['Blenders', /blender/i], ['Kettles', /kettle/i], ['Rice cookers', /rice cooker/i], ['Juicers', /juicer/i]],
+})
+
+const utensils = categoryListing({
+  slug: 'utensils-tools',
+  name: 'Utensils & tools',
+  title: 'Utensils & Tools',
+  highlight: 'For Every Task.',
+  subtitle: (count) => `${count} utensil sets, knives and gadgets that make prep quicker.`,
+  image: homeImage['silicone-utensil-set'],
+  match: byCategory('Utensils'),
+  types: [['Utensil sets', /utensil set/i], ['Knives', /knife/i], ['Boards', /board/i], ['Gadgets', /chopper|grater/i]],
+})
+
+const dining = categoryListing({
+  slug: 'dining-tableware',
+  name: 'Dining',
+  title: 'Dining & Tableware',
+  highlight: 'Set the Table.',
+  subtitle: (count) => `${count} dinner sets and glasses for everyday meals and guests.`,
+  image: dinnerware,
+  match: byCategory('Dining'),
+  types: [['Dinner sets', /dinner set/i], ['Glasses', /tumbler|glass/i], ['Cutlery', /cutlery/i], ['Serveware', /serv/i]],
+})
+
+const storage = categoryListing({
+  slug: 'storage-organisation',
+  name: 'Storage',
+  title: 'Storage & Organisation',
+  highlight: 'Neat and Tidy.',
+  subtitle: (count) => `${count} jars, containers and helpers that keep the home in order.`,
+  image: homeImage['storage-jars-set-of-3'],
+  match: (item) => item.type === 'storage-home',
+  types: [['Containers', /container/i], ['Jars', /jar/i], ['Laundry baskets', /basket/i], ['Shelving', /shel|stool/i]],
+})
+
+const knives = categoryListing({
+  slug: 'knives-blocks',
+  name: 'Knives',
+  title: 'Knives & Blocks',
+  highlight: 'Stay Sharp.',
+  subtitle: (count) => `${count} ${count === 1 ? 'knife set' : 'knife sets'} for clean, confident prep.`,
+  image: homeImage['6-piece-knife-block'],
+  match: named(/knife/i),
+  types: [['Knife blocks', /knife block/i], ['Chef’s knives', /chef/i], ['Sharpeners', /sharpen/i]],
+})
+
+export const shopListing = {
+  slug: 'shop',
+  title: 'Shop All',
+  highlight: 'Kitchen & Home.',
+  mobileTitle: 'Shop all',
+  breadcrumbs: [{ label: 'Home', to: '/' }, { label: 'Shop' }],
+  subtitle: (count) => `${count} products for cooking, dining and the home · free delivery in Accra over GHS 500`,
+  mobileSubtitle: (count) => `${count} products`,
+  image: heroBlender,
+  quickFilters: [
+    { id: 'all', label: 'All products', mobileLabel: 'All', thumb: thumbAll, match: () => true },
+    ...categoryQuickFilters,
+    { id: 'utensils', label: 'Utensils', thumb: homeImage['silicone-utensil-set'], match: byCategory('Utensils') },
+  ],
+  promo: bundlePromo,
+  products: byPopularity(everything),
+}
+
+// Keyed by the category slugs used on the Categories page and on the home page.
+export const categoryListings = {
+  cookware,
+  'pots-pans': cookware,
+  'kitchen-appliances': appliances,
+  'utensils-tools': utensils,
+  'cutlery-utensils': utensils,
+  'cooking-tools': utensils,
+  'dining-tableware': dining,
+  'plates-dinnerware': dining,
+  'storage-organisation': storage,
+  'storage-containers': storage,
+  'knives-blocks': knives,
+}
