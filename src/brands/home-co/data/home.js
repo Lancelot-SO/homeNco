@@ -88,7 +88,7 @@ export const footerColumns = [
     links: [
       { label: 'Shop All', to: '/shop' },
       { label: 'New Arrivals', to: '/new-arrivals' },
-      { label: 'Bestsellers', to: '/bestsellers' },
+      { label: 'Bestsellers', to: '/collections/best-sellers' },
       { label: 'Special Offers', to: '/deals' },
     ],
   },

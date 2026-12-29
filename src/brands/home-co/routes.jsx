@@ -1,5 +1,13 @@
 import { Outlet, Route } from 'react-router'
 import AccountGate from './account/AccountGate'
+import About from './pages/About'
+import Contact from './pages/Contact'
+import Faqs from './pages/Faqs'
+import DeliveryInfo from './pages/DeliveryInfo'
+import ReturnsInfo from './pages/ReturnsInfo'
+import PrivacyPolicy from './pages/PrivacyPolicy'
+import Terms from './pages/Terms'
+import NotFound from './pages/NotFound'
 import AccountProvider from './account/AccountProvider'
 import CheckoutProvider from './checkout/CheckoutProvider'
 import SignIn from './pages/SignIn'
@@ -31,7 +39,6 @@ import Deals from './pages/Deals'
 import Home from './pages/Home'
 import HomePrevious from './pages/HomePrevious'
 import NewArrivals from './pages/NewArrivals'
-import NotBuilt from './pages/NotBuilt'
 import OrderConfirmation from './pages/OrderConfirmation'
 import OrderDetail from './pages/OrderDetail'
 import Orders from './pages/Orders'
@@ -82,6 +89,13 @@ export const homeCoRoutes = (
       <Route path="account/refer" element={<ReferFriend />} />
     </Route>
     <Route path="wishlist" element={<Wishlist />} />
+    <Route path="about" element={<About />} />
+    <Route path="contact" element={<Contact />} />
+    <Route path="faqs" element={<Faqs />} />
+    <Route path="delivery" element={<DeliveryInfo />} />
+    <Route path="returns" element={<ReturnsInfo />} />
+    <Route path="privacy" element={<PrivacyPolicy />} />
+    <Route path="terms" element={<Terms />} />
     <Route path="track-order" element={<TrackOrder />} />
     <Route path="orders" element={<Orders />} />
     <Route path="orders/:id" element={<OrderDetail />} />
@@ -91,7 +105,7 @@ export const homeCoRoutes = (
     <Route path="bundles/:slug" element={<Bundle />} />
     <Route path="collections/:slug" element={<Collection />} />
     <Route path="coming-soon" element={<ComingSoon />} />
-    <Route path="*" element={<NotBuilt />} />
+    <Route path="*" element={<NotFound />} />
     </Route>
   </Route>
 )

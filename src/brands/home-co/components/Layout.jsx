@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useSearchParams } from 'react-router'
 import AddedToBasket from './AddedToBasket'
+import ChatWidget from './ChatWidget'
 import CookieConsent from './CookieConsent'
 import Footer from './Footer'
 import Header from './Header'
@@ -94,6 +95,7 @@ function Layout() {
       {modal === 'region' && <RegionCurrencyDialog region={region} onSave={saveRegion} onClose={() => setModal(null)} />}
       {modal === 'welcome' && <WelcomeOffer onClose={closeWelcome} onClaim={() => markWelcome('claimed')} />}
       <AddedToBasket />
+      <ChatWidget />
     </div>
   )
 }
