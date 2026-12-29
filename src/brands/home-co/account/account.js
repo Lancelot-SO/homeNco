@@ -15,7 +15,7 @@ export const AccountContext = createContext(null)
 //   updateAddress(id, patch), removeAddress(id), setDefaultAddress(id)
 //   payments                  [{ id, type: 'momo' | 'card', network | brand, label, last4, expiry, isDefault, ... }]
 //                             Never pass a full card number or CVV: store brand, last4 and expiry only.
-//   addPayment(payment), removePayment(id), setDefaultPayment(id)
+//   addPayment(payment), updatePayment(id, patch), removePayment(id), setDefaultPayment(id)
 //   settings                  free-form object of preferences (notifications, language, ...)
 //   updateSettings(patch)     shallow merge
 export function useAccount() {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { useAccount } from '../account/account'
 import { AuthPasswordField } from '../components/AuthField'
 import { AuthNote, AuthSimpleHeading, AuthSimpleLayout } from '../components/AuthLayout'
 import { primaryButton, secondaryButton, textLink } from '../components/authStyles'
@@ -21,6 +22,7 @@ function Rule({ met, children }) {
 
 function NewPassword() {
   const navigate = useNavigate()
+  const { signIn } = useAccount()
   // Both values stay in this component's state only and are dropped on submit: the mock stores no password.
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -31,7 +33,7 @@ function NewPassword() {
 
   useEffect(() => {
     if (!saved) return undefined
-    const timer = window.setTimeout(() => navigate('/account/sign-in', { replace: true, state: { passwordUpdated: true } }), redirectDelay)
+    const timer = window.setTimeout(() => navigate('/account', { replace: true }), redirectDelay)
     return () => window.clearTimeout(timer)
   }, [saved, navigate])
 
@@ -42,6 +44,8 @@ function NewPassword() {
     if (next.password || next.confirm) return
     setPassword('')
     setConfirm('')
+    // As the design says, the shopper stays signed in on this device after choosing a new password.
+    signIn()
     setSaved(true)
   }
 
@@ -52,12 +56,12 @@ function NewPassword() {
       </Link>
       {saved ? (
         <>
-          <AuthSimpleHeading title="Password updated">You can now sign in with your new password.</AuthSimpleHeading>
+          <AuthSimpleHeading title="Password updated">You’re signed in on this device with your new password.</AuthSimpleHeading>
           <AuthNote role="status" className="rounded-[10px]">
-            For your security, we’ve signed you out of other devices. Taking you to sign in…
+            For your security, we’ve signed you out of other devices. Taking you to your account…
           </AuthNote>
-          <Link to="/account/sign-in" replace state={{ passwordUpdated: true }} className={primaryButton.compact}>
-            Continue to sign in
+          <Link to="/account" replace className={primaryButton.compact}>
+            Go to my account
           </Link>
         </>
       ) : (

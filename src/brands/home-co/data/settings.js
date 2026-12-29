@@ -183,6 +183,15 @@ export function validateCard({ number, expiry, cvv, name }) {
   return errors
 }
 
+// Checks the parts of a saved method that can be edited: the name, and a card's expiry.
+export function validateSavedPayment({ type, name, expiry }) {
+  const errors = {}
+  if (!String(name ?? '').trim()) errors.name = type === 'card' ? 'Enter the name on the card' : 'Enter the name on the wallet'
+  const expiryIssue = type === 'card' ? expiryError(expiry) : null
+  if (expiryIssue) errors.expiry = expiryIssue
+  return errors
+}
+
 // "08 / 28" → "08/28", the only form of the expiry that is saved.
 export const savedExpiry = (expiry) => {
   const number = digits(expiry)

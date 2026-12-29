@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAccount } from '../account/account'
 import AccountShell from '../components/AccountShell'
 import SavedPaymentAddDialog from '../components/SavedPaymentAddDialog'
+import SavedPaymentEditDialog from '../components/SavedPaymentEditDialog'
 import SavedPaymentCard from '../components/SavedPaymentCard'
 import { SettingsToast } from '../components/SettingsField'
 import { paymentCopy } from '../data/settings'
@@ -26,6 +27,7 @@ function AddButton({ copy, onClick }) {
 function SavedPayments() {
   const { user, payments, removePayment, setDefaultPayment } = useAccount()
   const [adding, setAdding] = useState(null) // 'momo' | 'card'
+  const [editing, setEditing] = useState(null) // id of the method being edited
   const [notice, setNotice] = useState(null)
 
   useEffect(() => {
@@ -58,6 +60,7 @@ function SavedPayments() {
                   key={payment.id}
                   payment={payment}
                   holder={user.name}
+                  onEdit={(item) => setEditing(item.id)}
                   onSetDefault={(id) => {
                     setDefaultPayment(id)
                     say('Default payment method updated')
@@ -89,6 +92,16 @@ function SavedPayments() {
           onAdded={() => {
             setAdding(null)
             say('Payment method saved')
+          }}
+        />
+      )}
+      {editing && payments.some((payment) => payment.id === editing) && (
+        <SavedPaymentEditDialog
+          payment={payments.find((payment) => payment.id === editing)}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null)
+            say('Payment method updated')
           }}
         />
       )}

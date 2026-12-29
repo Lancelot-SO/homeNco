@@ -83,6 +83,13 @@ function AccountProvider({ children }) {
     setState((current) => ({ ...current, payments: withItem(current.payments, stored) }))
     return stored
   }, [])
+  const updatePayment = useCallback((id, patch) => {
+    const { number: _number, cvv: _cvv, cvc: _cvc, ...safe } = patch
+    setState((current) => {
+      const payments = current.payments.map((entry) => (entry.id === id ? { ...entry, ...safe, id } : entry))
+      return { ...current, payments: safe.isDefault ? withDefault(payments, id) : payments }
+    })
+  }, [])
   const removePayment = useCallback((id) => setState((current) => ({ ...current, payments: without(current.payments, id) })), [])
   const setDefaultPayment = useCallback((id) => setState((current) => ({ ...current, payments: withDefault(current.payments, id) })), [])
 
@@ -101,10 +108,11 @@ function AccountProvider({ children }) {
       removeAddress,
       setDefaultAddress,
       addPayment,
+      updatePayment,
       removePayment,
       setDefaultPayment,
     }),
-    [state, signIn, register, signOut, deleteAccount, updateProfile, updateSettings, addAddress, updateAddress, removeAddress, setDefaultAddress, addPayment, removePayment, setDefaultPayment],
+    [state, signIn, register, signOut, deleteAccount, updateProfile, updateSettings, addAddress, updateAddress, removeAddress, setDefaultAddress, addPayment, updatePayment, removePayment, setDefaultPayment],
   )
 
   return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>

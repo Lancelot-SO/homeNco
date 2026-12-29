@@ -1,13 +1,12 @@
 import { useId, useState } from 'react'
-import { describePayment, previewNote } from '../data/settings'
+import { describePayment } from '../data/settings'
 import { textButton } from './overlayStyles'
 
 // One saved method: a compact row with a "⋯" menu on mobile, a card with its actions listed on desktop.
 // Removing asks for confirmation inside the card.
-function SavedPaymentCard({ payment, holder, onSetDefault, onRemove }) {
+function SavedPaymentCard({ payment, holder, onEdit, onSetDefault, onRemove }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
-  const [editNote, setEditNote] = useState(false)
   const actionsId = useId()
   const method = describePayment(payment, holder)
   const number = `···· ${payment.last4}`
@@ -54,7 +53,7 @@ function SavedPaymentCard({ payment, holder, onSetDefault, onRemove }) {
           </div>
         ) : (
           <div className="flex flex-wrap gap-x-4 gap-y-1">
-            <button type="button" onClick={() => setEditNote(true)} className={`${textButton} text-[#111]`}>
+            <button type="button" onClick={() => onEdit(payment)} className={`${textButton} text-[#111]`}>
               Edit
             </button>
             <button type="button" onClick={() => setConfirming(true)} className={`${textButton} text-[#6b6b6b]`}>
@@ -66,11 +65,6 @@ function SavedPaymentCard({ payment, holder, onSetDefault, onRemove }) {
               </button>
             )}
           </div>
-        )}
-        {editNote && !confirming && (
-          <p role="status" className="text-[12px] leading-[1.5] text-[#6b6b6b] italic">
-            Editing a saved method: {previewNote.toLowerCase()}
-          </p>
         )}
       </div>
     </li>
