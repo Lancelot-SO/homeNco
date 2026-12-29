@@ -159,7 +159,7 @@ function BestSellers() {
                   <span className="text-[12px] leading-[1.4] text-[#5b5853] lg:text-[17px] lg:leading-[normal] lg:font-bold lg:text-[#111]">{formatPrice(product.price)}</span>
                   <s className="hidden text-[13px] text-[#6b6b6b] lg:inline">{formatPrice(product.oldPrice)}</s>
                 </p>
-                <button type="button" onClick={addItem} aria-label={`Add ${product.name} to basket`} className={`${brandButton} mt-1 hidden px-4 py-[9px] text-[13px] leading-[normal] lg:block`}>
+                <button type="button" onClick={() => addItem(product)} aria-label={`Add ${product.name} to basket`} className={`${brandButton} mt-1 hidden px-4 py-[9px] text-[13px] leading-[normal] lg:block`}>
                   Add to basket
                 </button>
               </div>

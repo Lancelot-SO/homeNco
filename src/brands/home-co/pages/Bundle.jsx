@@ -35,8 +35,10 @@ function BundleDetails({ bundle }) {
     .join('; ')}.`
 
   const addBundle = () => {
-    // The mock basket only counts items, so add one per product in the bundle.
-    chosen.forEach(() => addItem())
+    addItem(
+      { slug: `bundle-${bundle.slug}`, name: bundle.name, price, oldPrice: total, image: chosen[0].item.photo.src, to: `/bundles/${bundle.slug}` },
+      { option: chosen.map(({ option }) => option.label).join(' · ') },
+    )
     setAdded(true)
   }
 

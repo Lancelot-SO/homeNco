@@ -45,7 +45,7 @@ function ProductDetail({ product }) {
   useEffect(() => () => window.clearTimeout(addedTimer.current), [])
 
   const addToBasket = () => {
-    for (let unit = 0; unit < quantity; unit += 1) addItem()
+    addItem(product, { quantity, option: [colour, size].filter(Boolean).join(' · ') || undefined })
     setAdded(true)
     window.clearTimeout(addedTimer.current)
     addedTimer.current = window.setTimeout(() => setAdded(false), 2000)

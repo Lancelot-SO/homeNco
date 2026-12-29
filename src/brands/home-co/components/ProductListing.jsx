@@ -131,7 +131,7 @@ function ListRow({ product }) {
       <button
         type="button"
         aria-label={`Add ${product.name} to basket`}
-        onClick={addItem}
+        onClick={() => addItem(product)}
         className="shrink-0 rounded-[10px] bg-brand p-[11px] transition-colors hover:bg-[#5a2410]"
       >
         <Icon src={cartIcon} />
@@ -172,7 +172,7 @@ function SheetChip({ selected, onClick, children }) {
   )
 }
 
-// Mobile "Filter & sort" sheet: a shorter set of the filters, as tappable chips and switches.
+// Mobile "Filter & sort" sheet: the same filters as the desktop panel, as tappable chips and switches.
 function FilterSheet({ state, update, setFilters, resultCount, onClose }) {
   const titleId = useId()
   const { filters } = state
@@ -224,6 +224,30 @@ function FilterSheet({ state, update, setFilters, resultCount, onClose }) {
           {sheet.hob.map((id) => (
             <SheetChip key={id} selected={filters.hob.includes(id)} onClick={() => setFilters((current) => ({ ...current, hob: toggleIn(current.hob, id) }))}>
               {filterOptions.hob.find((option) => option.id === id).label}
+            </SheetChip>
+          ))}
+        </SheetChips>
+
+        {/* Groups beyond the 2.3 design, kept so mobile can filter on everything desktop can. */}
+        {sheet.moreGroups.map((group) => (
+          <SheetChips key={group.id} label={group.label}>
+            {filterOptions[group.id].map((option) => (
+              <SheetChip
+                key={option.id}
+                selected={filters[group.id].includes(option.id)}
+                onClick={() => setFilters((current) => ({ ...current, [group.id]: toggleIn(current[group.id], option.id) }))}
+              >
+                {option.label}
+              </SheetChip>
+            ))}
+          </SheetChips>
+        ))}
+
+        {/* Tapping the selected rating again clears it. */}
+        <SheetChips label="Customer rating">
+          {filterOptions.rating.map((option) => (
+            <SheetChip key={option.id} selected={filters.rating === option.id} onClick={() => setFilters((current) => ({ ...current, rating: current.rating === option.id ? null : option.id }))}>
+              {option.chip}
             </SheetChip>
           ))}
         </SheetChips>

@@ -1,0 +1,195 @@
+// Mock checkout data and validation. Replace the data with Supabase queries in the backend phase.
+import { basketTotals, formatMoney, freeDeliveryThreshold, standardDeliveryFee } from './basket'
+import { formatPrice } from './home'
+
+export { formatMoney }
+
+// "32cm · Qty 1" under a basket line.
+export const itemMeta = (item) => [item.option, `Qty ${item.quantity}`].filter(Boolean).join(' · ')
+
+// "Thu 26 Nov", a number of days from today.
+const arrivalDate = (days) => {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  return date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')
+}
+
+// `regions` limits where an option is offered; without it the option is nationwide.
+// Standard delivery follows the basket's rule: free from the free-delivery threshold, otherwise the standard fee.
+const deliveryMethods = [
+  { id: 'same-day', name: 'Same-day', shortName: 'Same-day', label: 'Same-day delivery', note: 'Accra · order before 12pm', arrival: 'Arrives today when you order before 12pm.', fee: 25, regions: ['Greater Accra'] },
+  { id: 'standard', name: 'Standard', shortName: 'Standard', label: 'Standard delivery', note: `Arrives ${arrivalDate(3)}`, arrival: `Arrives ${arrivalDate(3)}.`, fee: null },
+  { id: 'express', name: 'Nationwide express', shortName: 'Express', label: 'Nationwide express', note: '1–2 days · all regions', arrival: 'Arrives in 1–2 days.', fee: 45 },
+]
+
+export const getDeliveryOptions = (subtotal) =>
+  deliveryMethods.map((option) => ({ ...option, fee: option.fee ?? (subtotal >= freeDeliveryThreshold ? 0 : standardDeliveryFee) }))
+export const getDeliveryOption = (id, subtotal) => getDeliveryOptions(subtotal).find((option) => option.id === id)
+export const deliversTo = (option, region) => !option.regions || !region || option.regions.includes(region)
+export const feeLabel = (fee) => (fee ? formatPrice(fee) : 'Free')
+
+// `method` + `network` are what gets stored in details.payment; `payWith` completes "Pay GHS 949.50 …".
+export const paymentOptions = [
+  { id: 'mtn', method: 'momo', network: 'mtn', name: 'MTN Mobile Money', shortName: 'MTN MoMo', badge: { label: 'MoMo', tone: 'dark' }, note: 'Approve the prompt on your phone', shortNote: 'Approve the PIN prompt', payWith: 'with MoMo' },
+  { id: 'telecel', method: 'momo', network: 'telecel', name: 'Telecel Cash', shortName: 'Telecel Cash', badge: { label: 'Telecel', tone: 'red' }, note: 'Pay from your Telecel Cash wallet', shortNote: 'Pay from your wallet', payWith: 'with Telecel Cash' },
+  { id: 'at', method: 'momo', network: 'at', name: 'AT Money', shortName: 'AT Money', badge: { label: 'AT', tone: 'blue' }, note: 'Pay from your AT Money wallet', shortNote: 'Pay from your wallet', payWith: 'with AT Money' },
+  { id: 'card', method: 'card', network: '', name: 'Debit or credit card', shortName: 'Card', note: 'Visa, Mastercard · 3-D Secure', shortNote: 'Visa, Mastercard', payWith: 'by card' },
+  { id: 'bank', method: 'bank', network: '', name: 'Bank transfer', shortName: 'Bank transfer', badge: { label: 'Bank', tone: 'grey' }, note: 'Pay to a one-time account number. Confirmed instantly.', payWith: 'by bank transfer' },
+  { id: 'ussd', method: 'ussd', network: '', name: 'Pay with USSD', shortName: 'USSD', badge: { label: 'USSD', tone: 'grey' }, note: 'Dial a short code from any phone. No internet needed.', payWith: 'with USSD' },
+]
+
+export const getPaymentOption = (payment) =>
+  paymentOptions.find((option) => option.method === payment?.method && (option.method !== 'momo' || option.network === payment.network))
+
+// Mobile money and cards are approved in the payment dialog; bank transfer and USSD are paid after the order is placed.
+export const needsApproval = (payment) => payment?.method === 'momo' || payment?.method === 'card'
+
+export const regions = [
+  { name: 'Greater Accra', cities: ['Accra', 'East Legon', 'Osu', 'Madina', 'Spintex', 'Tema', 'Kasoa'] },
+  { name: 'Ashanti', cities: ['Kumasi', 'Obuasi', 'Ejisu', 'Mampong'] },
+  { name: 'Western', cities: ['Takoradi', 'Sekondi', 'Tarkwa'] },
+  { name: 'Western North', cities: ['Sefwi Wiawso', 'Bibiani'] },
+  { name: 'Central', cities: ['Cape Coast', 'Winneba', 'Mankessim'] },
+  { name: 'Eastern', cities: ['Koforidua', 'Nkawkaw', 'Akosombo'] },
+  { name: 'Volta', cities: ['Ho', 'Keta', 'Hohoe'] },
+  { name: 'Oti', cities: ['Dambai', 'Nkwanta'] },
+  { name: 'Northern', cities: ['Tamale', 'Yendi'] },
+  { name: 'Savannah', cities: ['Damongo', 'Salaga'] },
+  { name: 'North East', cities: ['Nalerigu', 'Walewale'] },
+  { name: 'Upper East', cities: ['Bolgatanga', 'Bawku', 'Navrongo'] },
+  { name: 'Upper West', cities: ['Wa', 'Tumu'] },
+  { name: 'Bono', cities: ['Sunyani', 'Berekum'] },
+  { name: 'Bono East', cities: ['Techiman', 'Kintampo'] },
+  { name: 'Ahafo', cities: ['Goaso', 'Bechem'] },
+]
+
+export const citiesIn = (region) => regions.find((entry) => entry.name === region)?.cities ?? []
+
+// What the mock sign-in fills in, standing in for a saved account.
+export const mockAccount = {
+  contact: { name: 'Ama Mensah', phone: '+233 24 123 4567', email: 'ama.mensah@gmail.com' },
+  delivery: { region: 'Greater Accra', city: 'East Legon', gps: 'GA-492-7413', address: 'No. 14 Lagos Avenue, near A&C Mall' },
+  payment: { momoNumber: '024 123 4567' },
+}
+
+const digits = (value) => String(value ?? '').replace(/\D/g, '')
+const filled = (value) => String(value ?? '').trim() !== ''
+
+export const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(value ?? '').trim())
+// 024 123 4567 or +233 24 123 4567.
+export const isGhanaPhone = (value) => /^(?:233|0)[25]\d{8}$/.test(digits(value))
+export const isGpsAddress = (value) => /^[A-Za-z]{2}-?\d{3,4}-?\d{4}$/.test(String(value ?? '').trim())
+
+export const formatMomoNumber = (value) => {
+  const number = digits(value).slice(0, 10)
+  return [number.slice(0, 3), number.slice(3, 6), number.slice(6)].filter(Boolean).join(' ')
+}
+
+export const formatCardNumber = (value) => digits(value).slice(0, 19).replace(/(\d{4})(?=\d)/g, '$1 ')
+
+// "08 / 28"; a first digit above 1 can only be a single-digit month.
+export const formatExpiry = (value) => {
+  let number = digits(value).slice(0, 4)
+  if (/^[2-9]/.test(number)) number = `0${number}`.slice(0, 4)
+  return number.length > 2 ? `${number.slice(0, 2)} / ${number.slice(2)}` : number
+}
+
+export const formatCvc = (value) => digits(value).slice(0, 4)
+
+export const cardBrand = (number) => {
+  const value = digits(number)
+  if (/^4/.test(value)) return 'Visa'
+  if (/^(5[1-5]|2[2-7])/.test(value)) return 'Mastercard'
+  return null
+}
+
+export const cardLast4 = (number) => digits(number).slice(-4)
+
+const passesLuhn = (number) => {
+  let sum = 0
+  for (let index = 0; index < number.length; index += 1) {
+    let digit = Number(number[number.length - 1 - index])
+    if (index % 2 === 1) {
+      digit *= 2
+      if (digit > 9) digit -= 9
+    }
+    sum += digit
+  }
+  return sum % 10 === 0
+}
+
+const cardNumberError = (value) => {
+  const number = digits(value)
+  if (!number) return 'Enter your card number'
+  if (!cardBrand(number)) return 'We accept Visa and Mastercard'
+  if (number.length < 13 || !passesLuhn(number)) return 'Check the card number'
+  return null
+}
+
+const expiryError = (value) => {
+  const number = digits(value)
+  if (!number) return 'Enter the expiry date'
+  const month = Number(number.slice(0, 2))
+  if (number.length !== 4 || month < 1 || month > 12) return 'Use MM / YY'
+  const now = new Date()
+  const year = 2000 + Number(number.slice(2))
+  if (year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth() + 1)) return 'This card has expired'
+  return null
+}
+
+// Fields grouped by the checkout section they belong to.
+export const sectionFields = {
+  contact: ['email', 'phone'],
+  address: ['name', 'region', 'city', 'gps', 'address'],
+  delivery: ['deliveryMethod'],
+  payment: ['momoNumber', 'cardNumber', 'cardExpiry', 'cardCvc', 'cardName'],
+}
+
+// Returns { field: message } for everything that still needs fixing; an empty object means the order can be placed.
+export function validateCheckout(details) {
+  const { contact, delivery, payment } = details
+  const errors = {}
+  const check = (field, message) => {
+    if (message) errors[field] = message
+  }
+
+  check('email', filled(contact.email) && !isEmail(contact.email) && 'Enter a valid email address')
+  check('phone', !filled(contact.phone) ? 'Enter a phone number we can reach you on' : !isGhanaPhone(contact.phone) && 'Enter a Ghana number, e.g. 024 123 4567')
+
+  check('name', String(contact.name ?? '').trim().length < 2 && 'Enter the name of the person receiving the order')
+  check('region', !citiesIn(delivery.region).length && 'Choose your region')
+  check('city', !filled(delivery.city) && 'Enter your city or area')
+  check('gps', filled(delivery.gps) && !isGpsAddress(delivery.gps) && 'Use the format GA-492-7413')
+  check('address', String(delivery.address ?? '').trim().length < 5 && 'Enter your street, house number and a landmark')
+
+  const option = deliveryMethods.find((method) => method.id === delivery.method)
+  check('deliveryMethod', !option ? 'Choose a delivery method' : !deliversTo(option, delivery.region) && `${option.name} delivery isn’t available in ${delivery.region}`)
+
+  if (!getPaymentOption(payment)) check('paymentMethod', 'Choose how you’d like to pay')
+  if (payment.method === 'momo') {
+    check('momoNumber', !filled(payment.momoNumber) ? 'Enter your mobile money number' : !isGhanaPhone(payment.momoNumber) && 'Enter a 10-digit number, e.g. 024 123 4567')
+  }
+  if (payment.method === 'card') {
+    const card = payment.card ?? {}
+    check('cardNumber', cardNumberError(card.number))
+    check('cardExpiry', expiryError(card.expiry))
+    check('cardCvc', !/^\d{3,4}$/.test(String(card.cvc ?? '')) && 'Enter the 3 digits on the back')
+    check('cardName', String(card.name ?? '').trim().length < 2 && 'Enter the name on the card')
+  }
+  return errors
+}
+
+export const isCheckoutValid = (details) => Object.keys(validateCheckout(details)).length === 0
+
+// Order totals at checkout: the basket's subtotal and discount, with the delivery fee chosen here.
+export function checkoutTotals({ items, promo, fee = 0 }) {
+  const { subtotal, discount, delivery, total } = basketTotals({ items, promo, deliveryFee: fee })
+  return { subtotal, discount, delivery, total }
+}
+
+// "Free delivery · −10%", the line under the total in the mobile pay bar.
+export function totalsNote({ subtotal, discount, delivery }) {
+  const parts = [delivery ? `Delivery ${formatPrice(delivery)}` : 'Free delivery']
+  if (discount > 0 && subtotal > 0) parts.push(`−${Math.round((discount / subtotal) * 100)}%`)
+  return parts.join(' · ')
+}

@@ -129,7 +129,7 @@ function Compare() {
                       product={item}
                       added={addedSlug === item.slug}
                       onAddToBasket={() => {
-                        addItem()
+                        addItem(item)
                         setAddedSlug(item.slug)
                       }}
                       onRemove={() => remove(item.slug)}

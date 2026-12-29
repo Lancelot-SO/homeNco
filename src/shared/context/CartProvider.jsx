@@ -1,10 +1,89 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CartContext } from './cart'
 
-// Mock basket: starts at the 3 items shown in the design until the backend exists.
-function CartProvider({ children }) {
-  const [count, setCount] = useState(3)
-  const value = useMemo(() => ({ count, addItem: () => setCount((c) => c + 1) }), [count])
+const storageKey = 'basket.v1'
+
+const read = () => {
+  try {
+    return JSON.parse(window.localStorage.getItem(storageKey))
+  } catch {
+    return null
+  }
+}
+
+// A basket line is a snapshot of the product, so the basket works for any brand's catalogue.
+const toLine = (product, quantity, option) => ({
+  key: option ? `${product.slug}|${option}` : product.slug,
+  slug: product.slug,
+  name: product.name,
+  price: product.price,
+  oldPrice: product.oldPrice,
+  image: product.photo?.src ?? product.image,
+  to: product.to ?? `/products/${product.slug}`,
+  option,
+  quantity,
+})
+
+// Mock basket kept in localStorage until the backend exists. `initialItems` seeds a first visit:
+// [{ product, quantity, option }].
+function CartProvider({ children, initialItems = [] }) {
+  const [state, setState] = useState(() => {
+    const saved = read()
+    if (saved?.items) return saved
+    return { items: initialItems.map(({ product, quantity = 1, option }) => toLine(product, quantity, option)), promo: null }
+  })
+  const [lastAdded, setLastAdded] = useState(null)
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(state))
+    } catch {
+      // Storage can be unavailable (private mode); the basket then lasts for the page view.
+    }
+  }, [state])
+
+  const addItem = useCallback((product, { quantity = 1, option } = {}) => {
+    if (!product?.slug) return
+    const line = toLine(product, quantity, option)
+    setState((current) => {
+      const existing = current.items.find((item) => item.key === line.key)
+      const items = existing
+        ? current.items.map((item) => (item.key === line.key ? { ...item, quantity: item.quantity + quantity } : item))
+        : [...current.items, line]
+      return { ...current, items }
+    })
+    setLastAdded(line)
+  }, [])
+
+  const updateQuantity = useCallback((key, quantity) => {
+    setState((current) => ({
+      ...current,
+      items: quantity < 1 ? current.items.filter((item) => item.key !== key) : current.items.map((item) => (item.key === key ? { ...item, quantity } : item)),
+    }))
+  }, [])
+
+  const removeItem = useCallback((key) => updateQuantity(key, 0), [updateQuantity])
+  const clear = useCallback(() => setState({ items: [], promo: null }), [])
+  const setPromo = useCallback((promo) => setState((current) => ({ ...current, promo })), [])
+  const dismissLastAdded = useCallback(() => setLastAdded(null), [])
+
+  const value = useMemo(
+    () => ({
+      items: state.items,
+      promo: state.promo,
+      count: state.items.reduce((sum, item) => sum + item.quantity, 0),
+      subtotal: state.items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+      addItem,
+      updateQuantity,
+      removeItem,
+      clear,
+      setPromo,
+      lastAdded,
+      dismissLastAdded,
+    }),
+    [state, lastAdded, addItem, updateQuantity, removeItem, clear, setPromo, dismissLastAdded],
+  )
+
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }
 

@@ -145,7 +145,7 @@ export const filterOptions = {
     { id: 'silver', label: 'Silver', hex: '#b3b3b3' },
   ],
   size: ['20cm', '24cm', '26cm', '28cm', '30cm+'].map((size) => ({ id: size, label: size })),
-  // The shorter set of choices in the mobile "Filter & sort" sheet.
+  // Choices in the mobile "Filter & sort" sheet. sort/price/size/hob follow the design; moreGroups reuse the desktop options.
   sheet: {
     sort: ['best-selling', 'price-asc', 'price-desc', 'newest', 'top-rated'],
     price: [
@@ -156,7 +156,13 @@ export const filterOptions = {
     ],
     size: ['20cm', '24cm', '28cm', '32cm', '36cm'],
     hob: ['gas', 'electric', 'induction'],
-    toggles: ['inStock', 'sameDay', 'onSale'],
+    moreGroups: [
+      { id: 'category', label: 'Category' },
+      { id: 'brand', label: 'Brand' },
+      { id: 'features', label: 'Features' },
+      { id: 'colour', label: 'Colour' },
+    ],
+    toggles: ['inStock', 'sameDay', 'onSale', 'payOnDelivery'],
   },
   toggles: [
     { id: 'inStock', label: 'In stock only', chip: 'In stock' },

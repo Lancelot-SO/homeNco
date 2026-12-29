@@ -1,8 +1,14 @@
-import { Route } from 'react-router'
+import { Outlet, Route } from 'react-router'
+import CheckoutProvider from './checkout/CheckoutProvider'
+import CheckoutLayout from './components/CheckoutLayout'
 import Layout from './components/Layout'
 import Bundle from './pages/Bundle'
+import Cart from './pages/Cart'
 import Categories from './pages/Categories'
 import CategoryListing from './pages/CategoryListing'
+import Checkout from './pages/Checkout'
+import CheckoutReview from './pages/CheckoutReview'
+import CheckoutStart from './pages/CheckoutStart'
 import Collection from './pages/Collection'
 import ComingSoon from './pages/ComingSoon'
 import Compare from './pages/Compare'
@@ -11,14 +17,23 @@ import Home from './pages/Home'
 import HomePrevious from './pages/HomePrevious'
 import NewArrivals from './pages/NewArrivals'
 import NotBuilt from './pages/NotBuilt'
+import OrderConfirmation from './pages/OrderConfirmation'
+import PaymentFailed from './pages/PaymentFailed'
 import Product from './pages/Product'
 import ProductReviews from './pages/ProductReviews'
 import Search from './pages/Search'
 import Shop from './pages/Shop'
 
 // HOME & CO. (kitchen & home) is mounted at the site root.
+// The checkout steps use their own slim layout; everything else uses the store layout.
 export const homeCoRoutes = (
-  <Route element={<Layout />}>
+  <Route element={<CheckoutProvider><Outlet /></CheckoutProvider>}>
+    <Route path="checkout" element={<CheckoutLayout />}>
+      <Route index element={<Checkout />} />
+      <Route path="start" element={<CheckoutStart />} />
+      <Route path="review" element={<CheckoutReview />} />
+    </Route>
+    <Route element={<Layout />}>
     <Route index element={<Home />} />
     <Route path="home-classic" element={<HomePrevious />} />
     <Route path="search" element={<Search />} />
@@ -29,10 +44,14 @@ export const homeCoRoutes = (
     <Route path="categories/:slug" element={<CategoryListing />} />
     <Route path="products/:slug" element={<Product />} />
     <Route path="products/:slug/reviews" element={<ProductReviews />} />
+    <Route path="cart" element={<Cart />} />
+    <Route path="checkout/failed" element={<PaymentFailed />} />
+    <Route path="checkout/confirmation" element={<OrderConfirmation />} />
     <Route path="compare" element={<Compare />} />
     <Route path="bundles/:slug" element={<Bundle />} />
     <Route path="collections/:slug" element={<Collection />} />
     <Route path="coming-soon" element={<ComingSoon />} />
     <Route path="*" element={<NotBuilt />} />
+    </Route>
   </Route>
 )

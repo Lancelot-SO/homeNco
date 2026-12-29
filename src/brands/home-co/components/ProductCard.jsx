@@ -56,7 +56,7 @@ function ProductCard({ product }) {
         <button
           type="button"
           aria-label={`Add ${product.name} to basket`}
-          onClick={addItem}
+          onClick={() => addItem(product)}
           className="col-start-2 row-start-4 rounded-[10px] bg-brand p-2 transition-colors hover:bg-[#5a2410] lg:row-span-4 lg:row-start-1 lg:p-2.5"
         >
           <Icon src={cartWhite} mobileSrc={mobileCartWhite} />

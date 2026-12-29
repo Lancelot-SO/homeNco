@@ -89,7 +89,7 @@ function BundleCard({ bundle }) {
         </p>
         <button
           type="button"
-          onClick={addItem}
+          onClick={() => addItem({ slug: `bundle-${bundle.slug}`, name: bundle.name, price: bundle.price, oldPrice: bundle.oldPrice, image: bundle.image, to: `/bundles/${bundle.slug}` })}
           aria-label={`Add ${bundle.name} bundle to basket`}
           className="hidden rounded-[10px] bg-brand px-6 py-[14px] text-[14px] font-semibold text-white transition-colors hover:bg-[#5a2410] lg:block"
         >

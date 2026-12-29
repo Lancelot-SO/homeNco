@@ -35,8 +35,10 @@ function QuickView({ product, onClose }) {
   }
 
   const addToBasket = () => {
-    for (let count = 0; count < quantity; count += 1) addItem()
+    addItem(product, { quantity, option })
     setAdded(true)
+    // Hand over to the "added to basket" panel rather than stacking two dialogs.
+    onClose()
   }
 
   return (

@@ -46,7 +46,7 @@ export function ProductBuyBox({ product, quantity, onQuantity, added, onAdd, not
           </button>
         </div>
         {!outOfStock && (
-          <Link to="/checkout" onClick={onAdd} className="flex items-center gap-2.5 rounded-[10px] bg-white py-3 pr-[18px] pl-5 text-[14px] leading-none font-semibold whitespace-nowrap text-[#1f1d1a] transition-colors hover:bg-[#f5f5f5]">
+          <Link to="/checkout/start" onClick={onAdd} className="flex items-center gap-2.5 rounded-[10px] bg-white py-3 pr-[18px] pl-5 text-[14px] leading-none font-semibold whitespace-nowrap text-[#1f1d1a] transition-colors hover:bg-[#f5f5f5]">
             Buy now
             <Icon src={arrowRight} />
           </Link>
