@@ -1,1 +1,23 @@
 @import "tailwindcss";
+@import "@fontsource-variable/dm-sans/opsz.css";
+
+@theme {
+  --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand: #3d1505;
+  --color-ink: #1c1c1c;
+  --color-body: #545454;
+  --color-muted: #737373;
+  --color-tile: #eeeeee;
+  --color-line: #eaeaea;
+  --color-sale: #b42318;
+  --color-star: #e3a300;
+}
+
+@layer base {
+  body {
+    font-variation-settings: "opsz" 14;
+    color: var(--color-ink);
+    background: #fff;
+  }
+}
