@@ -13,6 +13,7 @@ import WriteReviewDialog from '../components/WriteReviewDialog'
 import { getProduct, getProductDetail } from '../data/products'
 import Icon from '../../../shared/components/Icon'
 import { useCart } from '../../../shared/context/cart'
+import { useWishlist } from '../../../shared/context/wishlist'
 
 const container = 'mx-auto w-full max-w-[1728px] px-3 lg:px-10 2xl:px-14'
 
@@ -32,7 +33,8 @@ function ProductDetail({ product }) {
   const { addItem } = useCart()
   const detail = getProductDetail(product)
 
-  const [wished, setWished] = useState(false)
+  const wishlist = useWishlist()
+  const wished = wishlist.has(product.slug)
   const [colour, setColour] = useState(detail.colours[0]?.name)
   const [size, setSize] = useState(detail.sizes?.initial ?? detail.sizes?.values[0])
   const [quantity, setQuantity] = useState(1)
@@ -91,7 +93,7 @@ function ProductDetail({ product }) {
             product={product}
             detail={detail}
             wished={wished}
-            onToggleWish={() => setWished((value) => !value)}
+            onToggleWish={() => wishlist.toggle(product)}
             colour={colour}
             onColour={setColour}
             size={size}

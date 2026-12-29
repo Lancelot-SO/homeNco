@@ -1,16 +1,17 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import cartWhite from '../assets/icons/cart-white-18.svg'
 import heartIcon from '../assets/icons/heart.svg'
 import mobileCartWhite from '../assets/icons/m-cart-white-15.svg'
 import { useCart } from '../../../shared/context/cart'
+import { useWishlist } from '../../../shared/context/wishlist'
 import { formatPrice } from '../data/home'
 import Icon from '../../../shared/components/Icon'
 import Photo from '../../../shared/components/Photo'
 
 function ProductCard({ product }) {
   const { addItem } = useCart()
-  const [wished, setWished] = useState(false)
+  const wishlist = useWishlist()
+  const wished = wishlist.has(product.slug)
   const to = `/products/${product.slug}`
   const isSale = Boolean(product.oldPrice)
 
@@ -29,7 +30,7 @@ function ProductCard({ product }) {
           type="button"
           aria-label={`Save ${product.name} to wishlist`}
           aria-pressed={wished}
-          onClick={() => setWished((value) => !value)}
+          onClick={() => wishlist.toggle(product)}
           className={`absolute top-3 right-3 hidden rounded-full p-2 transition-colors lg:block ${wished ? 'bg-[#f4d9d4]' : 'bg-white hover:bg-[#f6f5f2]'}`}
         >
           <Icon src={heartIcon} />

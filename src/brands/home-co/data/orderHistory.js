@@ -185,14 +185,8 @@ export const orderPeriods = [
 
 export const ordersPerPage = 5
 
-export const accountTabs = [
-  { label: 'Overview', to: '/account' },
-  { label: 'Orders', to: '/orders' },
-  { label: 'Wishlist', to: '/wishlist' },
-  { label: 'Addresses', to: '/account/addresses' },
-  { label: 'Payments', to: '/account/payments' },
-  { label: 'Settings', to: '/account/settings' },
-]
+// Kept here for the order pages; the list lives in data/account.js.
+export { accountTabs } from './account'
 
 export const cancellationReasons = [
   { id: 'mistake', label: 'Ordered by mistake' },

@@ -3,13 +3,16 @@ import BrandPlaceholder from './brands/BrandPlaceholder'
 import { brands } from './brands/brands'
 import { homeCoRoutes } from './brands/home-co/routes'
 import { seedBasket } from './brands/home-co/data/basket'
+import { seedWishlist } from './brands/home-co/data/wishlist'
 import CartProvider from './shared/context/CartProvider'
+import WishlistProvider from './shared/context/WishlistProvider'
 
 const unbuiltBrands = brands.filter((brand) => brand.id !== 'home-co')
 
 function App() {
   return (
     <CartProvider initialItems={seedBasket}>
+      <WishlistProvider initialItems={seedWishlist}>
       <BrowserRouter>
         <Routes>
           {unbuiltBrands.map((brand) => (
@@ -18,6 +21,7 @@ function App() {
           {homeCoRoutes}
         </Routes>
       </BrowserRouter>
+      </WishlistProvider>
     </CartProvider>
   )
 }

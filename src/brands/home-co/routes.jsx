@@ -1,5 +1,19 @@
 import { Outlet, Route } from 'react-router'
+import AccountGate from './account/AccountGate'
+import AccountProvider from './account/AccountProvider'
 import CheckoutProvider from './checkout/CheckoutProvider'
+import SignIn from './pages/SignIn'
+import Register from './pages/Register'
+import ForgotPassword from './pages/ForgotPassword'
+import NewPassword from './pages/NewPassword'
+import WhatsAppCode from './pages/WhatsAppCode'
+import Account from './pages/Account'
+import Wishlist from './pages/Wishlist'
+import Addresses from './pages/Addresses'
+import AddressForm from './pages/AddressForm'
+import AccountSettings from './pages/AccountSettings'
+import SavedPayments from './pages/SavedPayments'
+import ReferFriend from './pages/ReferFriend'
 import CheckoutLayout from './components/CheckoutLayout'
 import Layout from './components/Layout'
 import OrdersProvider from './orders/OrdersProvider'
@@ -33,7 +47,7 @@ import TrackOrder from './pages/TrackOrder'
 // HOME & CO. (kitchen & home) is mounted at the site root.
 // The checkout steps use their own slim layout; everything else uses the store layout.
 export const homeCoRoutes = (
-  <Route element={<CheckoutProvider><OrdersProvider><Outlet /></OrdersProvider></CheckoutProvider>}>
+  <Route element={<AccountProvider><CheckoutProvider><OrdersProvider><Outlet /></OrdersProvider></CheckoutProvider></AccountProvider>}>
     <Route path="checkout" element={<CheckoutLayout />}>
       <Route index element={<Checkout />} />
       <Route path="start" element={<CheckoutStart />} />
@@ -53,6 +67,21 @@ export const homeCoRoutes = (
     <Route path="cart" element={<Cart />} />
     <Route path="checkout/failed" element={<PaymentFailed />} />
     <Route path="checkout/confirmation" element={<OrderConfirmation />} />
+    <Route path="account/sign-in" element={<SignIn />} />
+    <Route path="account/register" element={<Register />} />
+    <Route path="account/forgot-password" element={<ForgotPassword />} />
+    <Route path="account/new-password" element={<NewPassword />} />
+    <Route path="account/whatsapp-code" element={<WhatsAppCode />} />
+    <Route element={<AccountGate />}>
+      <Route path="account" element={<Account />} />
+      <Route path="account/addresses" element={<Addresses />} />
+      <Route path="account/addresses/new" element={<AddressForm />} />
+      <Route path="account/addresses/:id/edit" element={<AddressForm />} />
+      <Route path="account/payments" element={<SavedPayments />} />
+      <Route path="account/settings" element={<AccountSettings />} />
+      <Route path="account/refer" element={<ReferFriend />} />
+    </Route>
+    <Route path="wishlist" element={<Wishlist />} />
     <Route path="track-order" element={<TrackOrder />} />
     <Route path="orders" element={<Orders />} />
     <Route path="orders/:id" element={<OrderDetail />} />

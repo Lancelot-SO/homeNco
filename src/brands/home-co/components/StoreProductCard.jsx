@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import cartIcon from '../assets/icons/cart-white-16.svg'
 import heartIcon from '../assets/icons/heart-14.svg'
 import { useCart } from '../../../shared/context/cart'
+import { useWishlist } from '../../../shared/context/wishlist'
 import { formatPrice } from '../data/home'
 import Icon from '../../../shared/components/Icon'
 
@@ -13,7 +13,8 @@ const pill = 'rounded-full px-2 py-[5px] text-[11px] leading-none font-semibold 
 // is a white-background photo multiplied into the tile.
 function StoreProductCard({ product, className = '' }) {
   const { addItem } = useCart()
-  const [wished, setWished] = useState(false)
+  const wishlist = useWishlist()
+  const wished = wishlist.has(product.slug)
   const to = `/products/${product.slug}`
 
   return (
@@ -30,7 +31,7 @@ function StoreProductCard({ product, className = '' }) {
           type="button"
           aria-label={`Save ${product.name} to wishlist`}
           aria-pressed={wished}
-          onClick={() => setWished((value) => !value)}
+          onClick={() => wishlist.toggle(product)}
           className={`absolute top-2.5 right-2 rounded-[10px] p-[7px] transition-colors ${wished ? 'bg-[#f4d9d4]' : 'bg-white/90 hover:bg-white'}`}
         >
           <Icon src={heartIcon} />
