@@ -2,6 +2,7 @@ import { Outlet, Route } from 'react-router'
 import CheckoutProvider from './checkout/CheckoutProvider'
 import CheckoutLayout from './components/CheckoutLayout'
 import Layout from './components/Layout'
+import OrdersProvider from './orders/OrdersProvider'
 import Bundle from './pages/Bundle'
 import Cart from './pages/Cart'
 import Categories from './pages/Categories'
@@ -18,16 +19,21 @@ import HomePrevious from './pages/HomePrevious'
 import NewArrivals from './pages/NewArrivals'
 import NotBuilt from './pages/NotBuilt'
 import OrderConfirmation from './pages/OrderConfirmation'
+import OrderDetail from './pages/OrderDetail'
+import Orders from './pages/Orders'
 import PaymentFailed from './pages/PaymentFailed'
 import Product from './pages/Product'
 import ProductReviews from './pages/ProductReviews'
+import ReturnRequest from './pages/ReturnRequest'
+import ReturnStatus from './pages/ReturnStatus'
 import Search from './pages/Search'
 import Shop from './pages/Shop'
+import TrackOrder from './pages/TrackOrder'
 
 // HOME & CO. (kitchen & home) is mounted at the site root.
 // The checkout steps use their own slim layout; everything else uses the store layout.
 export const homeCoRoutes = (
-  <Route element={<CheckoutProvider><Outlet /></CheckoutProvider>}>
+  <Route element={<CheckoutProvider><OrdersProvider><Outlet /></OrdersProvider></CheckoutProvider>}>
     <Route path="checkout" element={<CheckoutLayout />}>
       <Route index element={<Checkout />} />
       <Route path="start" element={<CheckoutStart />} />
@@ -47,6 +53,11 @@ export const homeCoRoutes = (
     <Route path="cart" element={<Cart />} />
     <Route path="checkout/failed" element={<PaymentFailed />} />
     <Route path="checkout/confirmation" element={<OrderConfirmation />} />
+    <Route path="track-order" element={<TrackOrder />} />
+    <Route path="orders" element={<Orders />} />
+    <Route path="orders/:id" element={<OrderDetail />} />
+    <Route path="orders/:id/return" element={<ReturnRequest />} />
+    <Route path="returns/:id" element={<ReturnStatus />} />
     <Route path="compare" element={<Compare />} />
     <Route path="bundles/:slug" element={<Bundle />} />
     <Route path="collections/:slug" element={<Collection />} />
