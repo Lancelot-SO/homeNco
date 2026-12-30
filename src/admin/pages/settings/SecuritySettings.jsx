@@ -11,20 +11,15 @@ import { settingsTable } from '../../components/settings/table'
 import { downloadCsv } from '../../data/csv'
 import { ordersCsvRows } from '../../data/orders'
 import { backupChoices, recentActivity, seedSettingsStores, signInOptions } from '../../data/settings'
-import { seedStaff, storeLabel } from '../../data/settingsStaff'
 import { useOrders } from '../../session/orders'
 
 const { headCell, cell } = settingsTable
 
-// One file with the stores, the team, the activity log and every order.
+// One file with the stores, the activity log and every order. (The team list joins it when this export reads from the database.)
 const storeDataRows = (orders) => [
   ['Stores'],
   ['Store', 'Sells', 'Address', 'Products', 'Status'],
   ...seedSettingsStores.map((store) => [store.name, store.category, store.address, store.products, store.status === 'live' ? 'Live' : 'Coming soon']),
-  [],
-  ['Staff'],
-  ['Name', 'Contact', 'Role', 'Stores', 'Status'],
-  ...seedStaff.map((member) => [member.name, member.contact, member.role, storeLabel(member.stores), member.invited ? 'Invited' : 'Active']),
   [],
   ['Recent activity'],
   ['When', 'Who', 'What', 'Where'],

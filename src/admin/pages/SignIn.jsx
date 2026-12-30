@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
 import panelImage from '../assets/images/sign-in-panel.png'
 import AuthLayout from '../components/AuthLayout'
 import Button from '../components/Button'
@@ -9,24 +9,45 @@ import { emailError } from '../data/staff'
 import { adminReturnPath, useAdmin } from '../session/admin'
 
 function SignIn() {
-  const { signedIn } = useAdmin()
+  const { status, accountEmail, signIn, signOut } = useAdmin()
   const location = useLocation()
-  const navigate = useNavigate()
   const [email, setEmail] = useState('')
-  // The password stays in this component's state only: the mock never checks, stores or sends it.
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState({})
+  const [busy, setBusy] = useState(false)
 
-  if (signedIn) return <Navigate to={adminReturnPath(location.state?.from)} replace />
+  if (status === 'loading') return null
+  if (status === 'staff') return <Navigate to={adminReturnPath(location.state?.from)} replace />
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
+    if (busy) return
     const next = { email: emailError(email), password: password ? '' : 'Enter your password' }
     setErrors(next)
     if (next.email || next.password) return
-    setPassword('')
-    // Staff sign-ins are confirmed with a WhatsApp code.
-    navigate('/admin/verify', { state: { email: email.trim(), from: location.state?.from } })
+    setBusy(true)
+    const result = await signIn({ email: email.trim(), password })
+    setBusy(false)
+    if (result.error) setErrors({ password: result.error })
+    else setPassword('')
+  }
+
+  // Signed in with an account that is not on the team (a shopper's account, or staff who were removed).
+  if (status === 'not-staff') {
+    return (
+      <AuthLayout image={panelImage} gap="gap-4">
+        <h1 className="text-[32px] leading-[1.15] font-semibold tracking-[-0.015em] text-[#111]">No admin access</h1>
+        <p role="alert" className="text-[15px] leading-[1.5] text-[#6b6b6b]">
+          {accountEmail} is signed in, but it isn’t a staff account. Ask the store owner to invite this email address, or sign in with a different account.
+        </p>
+        <Button className="w-full px-4 py-[15px] text-[15px] leading-[1.5]" size={null} onClick={signOut}>
+          Sign out and use another account
+        </Button>
+        <Link to="/" className={`${textLink} text-[13px]`}>
+          Back to the shop
+        </Link>
+      </AuthLayout>
+    )
   }
 
   const edit = (field, setValue) => (event) => {
@@ -73,8 +94,8 @@ function SignIn() {
         <Link to="/admin/forgot-password" className={`${textLink} text-[13px]`}>
           Forgot password?
         </Link>
-        <Button type="submit" className="w-full px-4 py-[15px] text-[15px] leading-[1.5]" size={null}>
-          Sign in
+        <Button type="submit" disabled={busy} className="w-full px-4 py-[15px] text-[15px] leading-[1.5]" size={null}>
+          {busy ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>
     </AuthLayout>

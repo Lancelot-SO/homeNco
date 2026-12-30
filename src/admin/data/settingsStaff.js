@@ -1,22 +1,40 @@
-import { invite } from './staff'
 import { stores } from './stores'
+
+export const allStores = 'all'
 
 // Roles a member of staff can be given; the owner is the signed-in admin and cannot be changed here.
 export const staffRoles = ['Manager', 'Packer', 'Rider']
+// The access level behind each role (the database knows owner, manager and staff).
+export const roleAccess = { Owner: 'owner', Manager: 'manager', Packer: 'staff', Rider: 'staff' }
+const accessTitles = { owner: 'Owner', manager: 'Manager', staff: 'Packer' }
+
+// Rows of the team table, from the database's staff and staff_invites records.
+// `stores` is one store id or 'all' (the screens offer one store or all of them).
+export const toMember = (row) => ({
+  id: row.user_id,
+  name: row.full_name,
+  contact: row.email || row.phone || '',
+  role: row.job_title || accessTitles[row.role],
+  stores: row.store_ids?.[0] ?? allStores,
+  lastActive: '',
+  owner: row.role === 'owner',
+})
+export const toInvite = (row) => ({
+  id: row.id,
+  name: row.full_name || row.email,
+  contact: row.email,
+  role: row.job_title || accessTitles[row.role],
+  stores: row.store_ids?.[0] ?? allStores,
+  lastActive: '',
+  invited: true,
+  expired: new Date(row.created_at).getTime() < Date.now() - 7 * 24 * 60 * 60 * 1000,
+})
+export const storeIdsOf = (value) => (value === allStores ? null : [value])
 
 export const roleTones = { Owner: 'highlight', Manager: 'info', Packer: 'neutral', Rider: 'neutral' }
 
-export const allStores = 'all'
 export const storeChoices = [{ value: allStores, label: 'All stores' }, ...stores.map((store) => ({ value: store.id, label: store.name }))]
 export const storeLabel = (value) => storeChoices.find((choice) => choice.value === value)?.label ?? 'All stores'
-
-// The team under the owner. `contact` is the email or phone the invite went to; `invited` means not accepted yet.
-export const seedStaff = [
-  { id: 'esi', name: 'Esi Quaye', contact: 'esi@homeandco.com.gh', role: 'Manager', stores: allStores, lastActive: '12 min ago' },
-  { id: 'kwabena', name: 'Kwabena Asare', contact: '024 771 3302', role: 'Packer', stores: 'home-co', lastActive: '1 h ago' },
-  { id: 'yaw', name: 'Yaw Asante', contact: '', role: 'Rider', stores: 'home-co', lastActive: 'On route' },
-  { id: 'adwoa', name: 'Adwoa Mensah', contact: invite.email, role: invite.role, stores: 'miss-keela', lastActive: '', invited: true },
-]
 
 // What each role can do: true, false, or a limit to show instead of the tick.
 export const permissionRoles = ['Owner', 'Manager', 'Packer', 'Rider']

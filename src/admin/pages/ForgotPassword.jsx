@@ -6,19 +6,28 @@ import AuthLayout, { AuthHeading } from '../components/AuthLayout'
 import Button from '../components/Button'
 import Field from '../components/Field'
 import { textLink } from '../components/styles'
-import { emailOrPhoneError } from '../data/staff'
+import { emailError } from '../data/staff'
+import { useAdmin } from '../session/admin'
 
 function ForgotPassword() {
   const navigate = useNavigate()
+  const { sendPasswordReset } = useAdmin()
   const [contact, setContact] = useState('')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  const submit = (event) => {
+  // The link is emailed; resets by WhatsApp are not connected yet.
+  const submit = async (event) => {
     event.preventDefault()
-    const problem = emailOrPhoneError(contact)
+    if (busy) return
+    const problem = contact.trim() && !contact.includes('@') ? 'Enter your email address. Resets by WhatsApp are coming soon' : emailError(contact).replace('work email', 'email address')
     setError(problem)
-    // Nothing is sent in the mock; the sign-in screen confirms where the link would go.
-    if (!problem) navigate('/admin/sign-in', { state: { resetSent: contact.trim() } })
+    if (problem) return
+    setBusy(true)
+    const result = await sendPasswordReset(contact.trim())
+    setBusy(false)
+    if (result.error) setError(result.error)
+    else navigate('/admin/sign-in', { state: { resetSent: contact.trim() } })
   }
 
   return (
@@ -34,7 +43,7 @@ function ForgotPassword() {
       <AuthHeading>Reset your password</AuthHeading>
       <form onSubmit={submit} noValidate className="flex w-full flex-col gap-[18px]">
         <Field
-          label="Email or WhatsApp"
+          label="Email"
           name="contact"
           type="text"
           inputMode="email"
@@ -51,8 +60,8 @@ function ForgotPassword() {
           }}
           error={error}
         />
-        <Button type="submit" size="block">
-          Send reset link
+        <Button type="submit" size="block" disabled={busy}>
+          {busy ? 'Sending…' : 'Send reset link'}
         </Button>
       </form>
     </AuthLayout>

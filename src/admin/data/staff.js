@@ -1,21 +1,4 @@
-// The member of staff the mock admin signs in as, and what the sign-in screens show.
-export const seedAdmin = {
-  name: 'Store owner',
-  initials: 'SO',
-  role: 'Owner · all stores',
-  access: 'Admin · full access',
-  email: 'owner@homeandco.com.gh',
-  phone: '+233 20 738 6135',
-}
-
-export const seedSessions = [
-  { id: 'macbook', device: 'MacBook · Chrome', detail: 'Accra · this device', current: true },
-  { id: 'iphone', device: 'iPhone · Safari', detail: 'Accra · 2 h ago' },
-  { id: 'samsung', device: 'Samsung · Chrome', detail: 'Kumasi · 3 days ago' },
-]
-
-// Pending invite shown on the accept-invite screen.
-export const invite = { email: 'adwoa@homeandco.com.gh', invitedBy: 'Store owner', role: 'Manager', store: 'Miss Keela', expiresIn: '6 days' }
+// Helpers for the staff sign-in, invite and profile screens.
 
 // "+233 20 738 6135" → "+233 20 ••• 6135"
 export const maskPhone = (phone) => {
