@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Notifications">
+<rect x="0.5" y="0.5" width="39" height="39" rx="9.5" stroke="#E7E5E1"/>
+<g id="HC Icon / bell">
+<path id="Vector" d="M18.5 26H21.5M15.875 23.375V19.25C15.875 18.156 16.3096 17.1068 17.0832 16.3332C17.8568 15.5596 18.906 15.125 20 15.125C21.094 15.125 22.1432 15.5596 22.9168 16.3332C23.6904 17.1068 24.125 18.156 24.125 19.25V23.375L25.25 24.5H14.75L15.875 23.375Z" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#1F1D1A"/>
+</g>
+<circle id="Ellipse" cx="28" cy="12" r="4" fill="#A80000"/>
+</g>
+</svg>

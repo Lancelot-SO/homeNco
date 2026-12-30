@@ -1,0 +1,35 @@
+import { useState } from 'react'
+import SettingsCard from '../../components/settings/SettingsCard'
+import SettingsPage from '../../components/settings/SettingsPage'
+import ToggleRow from '../../components/settings/ToggleRow'
+import { notificationGroups } from '../../data/settings'
+
+function NotificationSettings() {
+  const [on, setOn] = useState(() => Object.fromEntries(notificationGroups.flatMap((group) => group.items.map((item) => [item.id, item.on]))))
+  const [saved, setSaved] = useState(false)
+
+  return (
+    <SettingsPage title="Notifications" description="What you and your customers get told, and where." onSave={() => setSaved(true)} saved={saved && 'Notification settings saved.'}>
+      {notificationGroups.map((group) => (
+        <SettingsCard key={group.title} title={group.title}>
+          <div className="flex flex-col">
+            {group.items.map((item) => (
+              <ToggleRow
+                key={item.id}
+                title={item.name}
+                description={item.detail}
+                checked={on[item.id]}
+                onChange={(value) => {
+                  setOn({ ...on, [item.id]: value })
+                  setSaved(false)
+                }}
+              />
+            ))}
+          </div>
+        </SettingsCard>
+      ))}
+    </SettingsPage>
+  )
+}
+
+export default NotificationSettings

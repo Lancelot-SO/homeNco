@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
+import { adminRoutes } from './admin/routes'
 import BrandPlaceholder from './brands/BrandPlaceholder'
 import { brands } from './brands/brands'
 import { homeCoRoutes } from './brands/home-co/routes'
@@ -15,6 +16,7 @@ function App() {
       <WishlistProvider initialItems={seedWishlist}>
       <BrowserRouter>
         <Routes>
+          {adminRoutes}
           {unbuiltBrands.map((brand) => (
             <Route key={brand.id} path={`${brand.path}/*`} element={<BrandPlaceholder brand={brand} />} />
           ))}
