@@ -1,21 +1,16 @@
-// Mock content for the "All categories" page. Replace with Supabase queries in the backend phase.
-import airFryer from '../assets/images/air-fryer.png'
-import dinnerware from '../assets/images/dinnerware.png'
-import dutchOven from '../assets/images/dutch-oven.png'
-import knifeBlock from '../assets/images/knife-block.png'
-import storageJars from '../assets/images/storage-jars.png'
-import utensilSet from '../assets/images/utensil-set.png'
+// The "All categories" page. Categories and product counts come from the database.
+import { catalogueCategories, catalogueProducts } from './catalogue'
+import { categoryListings } from './listings'
 
-export const totalProducts = 468
+export const totalProducts = catalogueProducts().length
 
-export const allCategories = [
-  { slug: 'cookware', name: 'Cookware', count: 128, image: dutchOven, types: ['Woks', 'Stockpots', 'Frying pans', 'Cookware sets'] },
-  { slug: 'kitchen-appliances', name: 'Kitchen appliances', shortName: 'Appliances', count: 96, image: airFryer, types: ['Air fryers', 'Blenders', 'Kettles', 'Rice cookers'] },
-  { slug: 'utensils-tools', name: 'Utensils & tools', count: 74, image: utensilSet, types: ['Utensil sets', 'Knives', 'Boards', 'Gadgets'] },
-  { slug: 'dining-tableware', name: 'Dining & tableware', shortName: 'Dining', count: 112, image: dinnerware, types: ['Dinner sets', 'Glasses', 'Cutlery', 'Serveware'] },
-  { slug: 'storage-organisation', name: 'Storage & organisation', shortName: 'Storage', count: 58, image: storageJars, types: ['Containers', 'Jars', 'Laundry baskets', 'Shelving'] },
-  { slug: 'knives-blocks', name: 'Knives & blocks', shortName: 'Knives', count: 24, image: knifeBlock, types: ['Knife blocks', 'Chef’s knives', 'Sharpeners'] },
-]
+// Each category with the number of products its page lists. Empty categories are left out.
+export const allCategories = catalogueCategories()
+  .map((category) => {
+    const listed = categoryListings[category.slug]?.products ?? []
+    return { ...category, count: listed.length, image: category.image ?? listed[0]?.photo.src }
+  })
+  .filter((category) => category.count > 0)
 
 // `featured` is the dark card on desktop.
 export const collections = [

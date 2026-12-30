@@ -1,95 +1,64 @@
-// Mock content for the Deals, New arrivals and Collection pages. Replace with Supabase queries in the backend phase.
+// Content for the Deals, New arrivals, Collection, Shop and category pages.
+// The products come from the database; which ones each page features, and in what order, is still set here.
 import airFryer from '../assets/images/air-fryer.png'
 import bundleImage from '../assets/images/bundle.png'
-import castIronSet from '../assets/images/cast-iron-set.jpg'
 import heroCookware from '../assets/images/category-hero-cookware.png'
 import thumbAll from '../assets/images/chip-thumb-all.png'
 import thumbAppliances from '../assets/images/chip-thumb-appliances.png'
 import thumbCookware from '../assets/images/chip-thumb-cookware.png'
 import thumbDining from '../assets/images/chip-thumb-dining.png'
 import thumbStorage from '../assets/images/chip-thumb-storage.png'
-import creamDutchOven from '../assets/images/cream-dutch-oven.png'
 import dinnerware from '../assets/images/dinnerware.png'
 import dutchOven from '../assets/images/dutch-oven.png'
-import electricKettle from '../assets/images/electric-kettle.png'
-import fryingPan24 from '../assets/images/frying-pan-24cm.png'
 import lifestyleCooking from '../assets/images/lifestyle-cooking.png'
 import heroBlender from '../assets/images/listing-hero-blender.png'
-import potsPans from '../assets/images/pots-pans.jpg'
-import ribbedTumblers from '../assets/images/ribbed-tumblers.png'
-import riceCooker from '../assets/images/rice-cooker.png'
-import soniferBlender from '../assets/images/sonifer-blender.jpg'
 import utensilSetDark from '../assets/images/utensil-set-collection.png'
-import vegetableChopperSet from '../assets/images/vegetable-chopper-set.jpg'
-import { featuredProducts, newArrivals } from './home'
+import { catalogueCategories, catalogueProducts } from './catalogue'
 
-const homeImage = Object.fromEntries([...featuredProducts, ...newArrivals].map((item) => [item.slug, item.photo.src]))
+// The brand filter uses short ids; the catalogue stores the brand's name.
+const brandIds = { 'HOME & CO. Essentials': 'essentials', Tefal: 'tefal', Prestige: 'prestige' }
+// Filter group for a product that has none set yet.
+const typeOfCategory = { Cookware: 'pots-woks', Appliances: 'appliances', Utensils: 'utensils', Dining: 'dining', Storage: 'storage-home', Home: 'storage-home' }
 
-// Catalogue entry. `type`, `brand`, `hob`, `features`, `colour` and `size` feed the filter panel;
-// `addedDaysAgo` feeds the sort options.
-// `photo` options: `crop` zooms in (sizes relative to the tile height), `blend` multiplies the photo into the grey tile,
-// `large` is the bigger shot used by the quick view.
-// `text` and `options` ({ label, values, initial }) are shown in the quick view.
-const product = (slug, name, category, type, price, rating, reviews, image, { photo, ...extra } = {}) => ({
-  slug,
-  name,
-  category,
-  type,
-  price,
-  rating,
-  reviews,
-  photo: { src: image ?? homeImage[slug], ...photo },
-  brand: 'essentials',
-  hob: [],
-  features: [],
-  inStock: true,
-  sameDay: false,
-  payOnDelivery: true,
-  addedDaysAgo: 20,
-  ...extra,
+// A catalogue product as the listing pages use it. `type`, `brand`, `hob`, `features`, `colour` and `size` feed
+// the filter panel; `addedDaysAgo` feeds the sort options; `text` and `options` are shown in the quick view.
+const toListing = (product) => ({
+  slug: product.slug,
+  name: product.name,
+  category: product.category,
+  categorySlug: product.categorySlug,
+  type: product.type ?? typeOfCategory[product.category],
+  price: product.price,
+  oldPrice: product.oldPrice,
+  rating: product.rating,
+  reviews: product.reviews,
+  photo: product.photo,
+  brand: brandIds[product.brand] ?? 'essentials',
+  hob: product.hob,
+  features: product.features,
+  colour: product.colour,
+  size: product.size,
+  inStock: product.inStock,
+  sameDay: product.sameDay,
+  payOnDelivery: product.payOnDelivery,
+  addedDaysAgo: product.addedDaysAgo,
+  tag: product.isNew ? 'New' : undefined,
+  text: product.summary,
+  options: product.sizes,
 })
 
-const allHobs = ['gas', 'electric', 'induction', 'ceramic']
-const wokText = 'Raised honeycomb surface so food releases easily. Two sturdy handles, rinses clean in seconds.'
-
-const catalogue = Object.fromEntries(
-  [
-    product('vegetable-chopper', 'Vegetable chopper, 12 blades', 'Utensils', 'utensils', 165, 4.8, 1204, vegetableChopperSet, { photo: { crop: { height: '131.58%', top: '-25%' } }, features: ['dishwasher-safe'], colour: 'black', sameDay: true, addedDaysAgo: 3 }),
-    product('rotary-grater', 'Rotary cheese & veg grater', 'Utensils', 'utensils', 140, 4.8, 488, null, { photo: { crop: { height: '217.39%', top: '-47.83%' } }, features: ['dishwasher-safe'], colour: 'silver', addedDaysAgo: 12 }),
-    product('honeycomb-wok-set', 'Honeycomb wok set, 4 sizes', 'Cookware', 'pots-woks', 1450, 4.7, 302, null, { brand: 'prestige', hob: allHobs, features: ['non-stick', 'dishwasher-safe'], colour: 'silver', size: ['32cm', '30cm+'], addedDaysAgo: 5 }),
-    product('slow-juicer', 'Slow juicer', 'Appliances', 'appliances', 890, 4.6, 842, null, { brand: 'tefal', colour: 'red', sameDay: true, addedDaysAgo: 9 }),
-    product('glass-jug-blender', 'Glass jug blender, 1.5L', 'Appliances', 'appliances', 520, 4.8, 219, null, { brand: 'tefal', colour: 'silver', sameDay: true, addedDaysAgo: 15 }),
-    product('sonifer-stainless-blender', 'Sonifer Stainless Blender', 'Appliances', 'appliances', 650, 4.9, 156, soniferBlender, { brand: 'prestige', colour: 'silver', addedDaysAgo: 6 }),
-    product('cast-iron-cookware-set', 'Cast iron cookware set, 4 pieces', 'Cookware', 'pots-woks', 1250, 4.7, 98, castIronSet, { photo: { crop: { height: '256.41%', top: '-56.41%' } }, brand: 'prestige', hob: [...allHobs, 'oven-safe'], features: ['lid-included'], colour: 'charcoal', size: '24cm', payOnDelivery: false, addedDaysAgo: 18 }),
-    product('kosdecor-mint-cookware-set', 'Kosdecor Mint Cookware Set', 'Cookware', 'saucepans', 560, 4.8, 402, potsPans, { hob: ['gas', 'electric', 'induction'], features: ['lid-included', 'dishwasher-safe'], colour: 'silver', size: '24cm', addedDaysAgo: 2 }),
-    product('portable-washing-machine', 'Portable washing machine', 'Appliances', 'appliances', 780, 4.6, 611, null, { colour: 'white', payOnDelivery: false, addedDaysAgo: 4 }),
-    product('stackable-stool', 'Stackable stool', 'Home', 'storage-home', 120, 4.7, 689, null, { colour: 'white', sameDay: true, addedDaysAgo: 21 }),
-    product('stainless-electric-kettle', 'Stainless Electric Kettle', 'Appliances', 'appliances', 299, 4.7, 2310, electricKettle, { oldPrice: 449, brand: 'tefal', colour: 'silver', sameDay: true, addedDaysAgo: 24 }),
-    product('electric-rice-cooker', 'Electric Rice Cooker', 'Appliances', 'pressure-cookers', 379, 4.7, 913, riceCooker, { oldPrice: 520, brand: 'tefal', features: ['non-stick', 'lid-included'], colour: 'white', addedDaysAgo: 26 }),
-    product('ribbed-tumblers-set-of-4', 'Ribbed Tumblers, Set of 4', 'Dining', 'dining', 120, 4.6, 510, ribbedTumblers, { oldPrice: 145, features: ['dishwasher-safe'], colour: 'white', sameDay: true, addedDaysAgo: 7 }),
-    product('digital-air-fryer', 'Digital Air Fryer, 5.5L', 'Appliances', 'appliances', 899, 4.8, 1076, airFryer, { oldPrice: 1290, brand: 'tefal', features: ['non-stick', 'dishwasher-safe'], colour: 'black', sameDay: true, addedDaysAgo: 28 }),
-    product('storage-jars-set-of-3', 'Storage Jars, Set of 3', 'Storage', 'storage-home', 210, 4.8, 1033, null, { features: ['lid-included', 'dishwasher-safe'], colour: 'white', sameDay: true, addedDaysAgo: 11 }),
-    product('12-piece-dinner-set', '12-Piece Dinner Set', 'Dining', 'dining', 480, 4.7, 356, dinnerware, { features: ['dishwasher-safe'], colour: 'white', inStock: false, addedDaysAgo: 1 }),
-    product('6-piece-knife-block', '6-Piece Knife Block Set', 'Utensils', 'utensils', 640, 4.8, 402, null, { brand: 'prestige', colour: 'black', addedDaysAgo: 14 }),
-    product('silicone-utensil-set', 'Silicone Utensil Set', 'Utensils', 'utensils', 230, 4.7, 689, null, { oldPrice: 275, features: ['dishwasher-safe'], colour: 'black', sameDay: true, addedDaysAgo: 16 }),
-    product('non-stick-frying-pan-28cm', 'Non-Stick Frying Pan, 28cm', 'Cookware', 'pots-woks', 185, 4.6, 842, null, { oldPrice: 230, brand: 'tefal', hob: ['gas', 'electric', 'induction'], features: ['non-stick'], colour: 'black', size: '28cm', sameDay: true, addedDaysAgo: 19 }),
-    product('non-stick-frying-pan-24cm', 'Non-Stick Frying Pan, 24cm', 'Cookware', 'pots-woks', 155, 4.6, 611, fryingPan24, { photo: { blend: true }, brand: 'tefal', hob: ['gas', 'electric', 'induction'], features: ['non-stick'], colour: 'black', size: '24cm', sameDay: true, addedDaysAgo: 6 }),
-    product('stainless-steel-stockpot', 'Stainless Steel Stockpot', 'Cookware', 'saucepans', 680, 4.8, 488, null, { oldPrice: 820, hob: allHobs, features: ['lid-included', 'dishwasher-safe'], colour: 'silver', size: '26cm', addedDaysAgo: 22 }),
-    product('stainless-stockpot-20cm', 'Stainless Stockpot, 20cm', 'Cookware', 'saucepans', 520, 4.7, 98, homeImage['stainless-steel-stockpot'], { oldPrice: 590, hob: allHobs, features: ['lid-included', 'dishwasher-safe'], colour: 'silver', size: '20cm', addedDaysAgo: 5 }),
-    product('stainless-stockpot-28cm', 'Stainless Stockpot, 28cm', 'Cookware', 'saucepans', 680, 4.7, 302, homeImage['stainless-steel-stockpot'], { hob: allHobs, features: ['lid-included', 'dishwasher-safe'], colour: 'silver', size: '28cm', addedDaysAgo: 3 }),
-    product('stainless-stockpot-32cm', 'Stainless Stockpot, 32cm', 'Cookware', 'saucepans', 890, 4.9, 156, homeImage['stainless-steel-stockpot'], { oldPrice: 990, brand: 'prestige', hob: allHobs, features: ['lid-included', 'dishwasher-safe'], colour: 'silver', size: ['32cm', '30cm+'], addedDaysAgo: 13 }),
-    product('honeycomb-stainless-wok', 'Honeycomb Stainless Wok', 'Cookware', 'pots-woks', 680, 4.8, 1204, creamDutchOven, { photo: { blend: true, large: dutchOven }, text: wokText, options: { label: 'Size', values: ['28cm', '32cm', '36cm'], initial: '32cm' }, oldPrice: 820, brand: 'prestige', hob: [...allHobs, 'oven-safe'], features: ['non-stick', 'lid-included'], colour: 'white', size: '28cm', sameDay: true, addedDaysAgo: 30 }),
-    product('honeycomb-stainless-wok-36cm', 'Honeycomb Stainless Wok, 36cm', 'Cookware', 'pots-woks', 890, 4.8, 402, creamDutchOven, { photo: { blend: true, large: dutchOven }, text: wokText, brand: 'prestige', hob: [...allHobs, 'oven-safe'], features: ['non-stick', 'lid-included'], colour: 'white', size: ['36cm', '30cm+'], addedDaysAgo: 17 }),
-  ].map((item) => [item.slug, item]),
-)
+const catalogue = Object.fromEntries(catalogueProducts().map((product) => [product.slug, toListing(product)]))
+const imageOf = (slug) => catalogue[slug]?.photo.src
 
 // Every listing product, for pages that look products up by slug.
 export const listingCatalogue = Object.values(catalogue)
 
 const discountOf = (item) => (item.oldPrice ? `-${Math.round((1 - item.price / item.oldPrice) * 100)}%` : undefined)
 
-// Picks a catalogue product, optionally overriding fields for one page (a tag, a sale price, ...).
+// Picks a catalogue product, optionally overriding how one page presents it (a tag, a different photo).
+// Prices always come from the catalogue. A product that is no longer in the catalogue gives null.
 const pick = (slug, overrides = {}) => {
+  if (!catalogue[slug]) return null
   const item = { ...catalogue[slug], ...overrides }
   return { ...item, discount: discountOf(item) }
 }
@@ -191,7 +160,7 @@ export const bundles = [
     price: 799,
     oldPrice: 865,
     saving: 'GHS 66',
-    image: homeImage['non-stick-frying-pan-28cm'],
+    image: imageOf('non-stick-frying-pan-28cm'),
   },
   {
     slug: 'kitchen-starter',
@@ -224,16 +193,21 @@ export const dealsHero = {
   image: airFryer,
 }
 
-export const deals = [
+// Every discounted product: the featured ones first, then the rest.
+const featuredDeals = [
   pick('digital-air-fryer', { tag: 'Deal' }),
-  pick('sonifer-stainless-blender', { tag: 'Deal', price: 449, oldPrice: 610, rating: 4.5, reviews: 388 }),
   pick('stainless-electric-kettle', { tag: 'Deal' }),
   pick('electric-rice-cooker', { tag: 'Ending soon', endingSoon: true }),
   pick('non-stick-frying-pan-28cm'),
-  pick('6-piece-knife-block', { price: 560, oldPrice: 760 }),
+  pick('6-piece-knife-block'),
   pick('ribbed-tumblers-set-of-4'),
-  pick('silicone-utensil-set', { price: 199 }),
-]
+  pick('silicone-utensil-set'),
+].filter(Boolean)
+
+export const deals = [
+  ...featuredDeals,
+  ...Object.keys(catalogue).filter((slug) => !featuredDeals.some((item) => item.slug === slug)).map((slug) => pick(slug)),
+].filter((item) => item.oldPrice)
 
 export const dealTabs = [
   { id: 'all', label: 'All deals', mobileLabel: 'All', match: () => true },
@@ -256,7 +230,7 @@ const categoryQuickFilters = [
 ]
 
 const newTag = { tag: 'New' }
-const ranked = (products) => products.map((item, rank) => ({ ...item, rank }))
+const ranked = (products) => products.filter(Boolean).map((item, rank) => ({ ...item, rank }))
 
 export const newArrivalsListing = {
   title: 'Fresh Finds,',
@@ -320,7 +294,7 @@ const upgradeYourKitchen = {
     pick('stainless-steel-stockpot'),
     pick('stainless-stockpot-28cm', newTag),
     pick('non-stick-frying-pan-28cm', { tag: 'Hot deal' }),
-    pick('kosdecor-mint-cookware-set', { reviews: 219 }),
+    pick('kosdecor-mint-cookware-set'),
     pick('stainless-stockpot-32cm', { tag: 'Family size' }),
     pick('stainless-stockpot-20cm'),
     pick('honeycomb-stainless-wok-36cm', { tag: 'Best seller' }),
@@ -374,7 +348,7 @@ const cookware = {
     pick('stainless-steel-stockpot'),
     pick('stainless-stockpot-28cm', newTag),
     pick('non-stick-frying-pan-28cm', { tag: 'Hot deal' }),
-    pick('kosdecor-mint-cookware-set', { reviews: 219 }),
+    pick('kosdecor-mint-cookware-set'),
     pick('stainless-stockpot-32cm', { tag: 'Family size' }),
     pick('stainless-stockpot-20cm'),
     pick('honeycomb-stainless-wok-36cm', { tag: 'Best seller' }),
@@ -423,7 +397,7 @@ const utensils = categoryListing({
   title: 'Utensils & Tools',
   highlight: 'For Every Task.',
   subtitle: (count) => `${count} utensil sets, knives and gadgets that make prep quicker.`,
-  image: homeImage['silicone-utensil-set'],
+  image: imageOf('silicone-utensil-set'),
   match: byCategory('Utensils'),
   types: [['Utensil sets', /utensil set/i], ['Knives', /knife/i], ['Boards', /board/i], ['Gadgets', /chopper|grater/i]],
 })
@@ -445,7 +419,7 @@ const storage = categoryListing({
   title: 'Storage & Organisation',
   highlight: 'Neat and Tidy.',
   subtitle: (count) => `${count} jars, containers and helpers that keep the home in order.`,
-  image: homeImage['storage-jars-set-of-3'],
+  image: imageOf('storage-jars-set-of-3'),
   match: (item) => item.type === 'storage-home',
   types: [['Containers', /container/i], ['Jars', /jar/i], ['Laundry baskets', /basket/i], ['Shelving', /shel|stool/i]],
 })
@@ -456,7 +430,7 @@ const knives = categoryListing({
   title: 'Knives & Blocks',
   highlight: 'Stay Sharp.',
   subtitle: (count) => `${count} ${count === 1 ? 'knife set' : 'knife sets'} for clean, confident prep.`,
-  image: homeImage['6-piece-knife-block'],
+  image: imageOf('6-piece-knife-block'),
   match: named(/knife/i),
   types: [['Knife blocks', /knife block/i], ['Chef’s knives', /chef/i], ['Sharpeners', /sharpen/i]],
 })
@@ -473,14 +447,14 @@ export const shopListing = {
   quickFilters: [
     { id: 'all', label: 'All products', mobileLabel: 'All', thumb: thumbAll, match: () => true },
     ...categoryQuickFilters,
-    { id: 'utensils', label: 'Utensils', thumb: homeImage['silicone-utensil-set'], match: byCategory('Utensils') },
+    { id: 'utensils', label: 'Utensils', thumb: imageOf('silicone-utensil-set'), match: byCategory('Utensils') },
   ],
   promo: bundlePromo,
   products: byPopularity(everything),
 }
 
 // Keyed by the category slugs used on the Categories page and on the home page.
-export const categoryListings = {
+const featuredCategoryListings = {
   cookware,
   'pots-pans': cookware,
   'kitchen-appliances': appliances,
@@ -493,3 +467,23 @@ export const categoryListings = {
   'storage-containers': storage,
   'knives-blocks': knives,
 }
+
+// Categories added in the admin get a plain listing of their own.
+const plainCategoryListings = Object.fromEntries(
+  catalogueCategories()
+    .filter((category) => !featuredCategoryListings[category.slug])
+    .map((category) => [
+      category.slug,
+      categoryListing({
+        slug: category.slug,
+        name: category.name,
+        title: category.name,
+        subtitle: (count) => `${count} ${count === 1 ? 'product' : 'products'} in ${category.name.toLowerCase()}.`,
+        image: category.image ?? everything.find((item) => item.categorySlug === category.slug)?.photo.src ?? heroBlender,
+        match: (item) => item.categorySlug === category.slug,
+        types: [],
+      }),
+    ]),
+)
+
+export const categoryListings = { ...plainCategoryListings, ...featuredCategoryListings }
