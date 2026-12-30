@@ -22,12 +22,14 @@ function Rule({ met, children }) {
 
 function NewPassword() {
   const navigate = useNavigate()
-  const { signIn } = useAccount()
-  // Both values stay in this component's state only and are dropped on submit: the mock stores no password.
+  // The emailed reset link signs the shopper in and brings them here.
+  const { signedIn, setNewPassword } = useAccount()
+  // Both values stay in this component's state until the new password is sent to Supabase Auth.
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [errors, setErrors] = useState({})
   const [saved, setSaved] = useState(false)
+  const [busy, setBusy] = useState(false)
 
   const matches = password !== '' && password === confirm
 
@@ -37,15 +39,22 @@ function NewPassword() {
     return () => window.clearTimeout(timer)
   }, [saved, navigate])
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
+    if (busy) return
     const next = { password: passwordError(password), confirm: !confirm ? 'Enter the password again' : matches ? '' : 'The passwords don’t match' }
     setErrors(next)
     if (next.password || next.confirm) return
+    setBusy(true)
+    // As the design says, the shopper stays signed in on this device and is signed out everywhere else.
+    const result = await setNewPassword(password)
+    setBusy(false)
+    if (result.error) {
+      setErrors({ password: result.error })
+      return
+    }
     setPassword('')
     setConfirm('')
-    // As the design says, the shopper stays signed in on this device after choosing a new password.
-    signIn()
     setSaved(true)
   }
 
@@ -62,6 +71,13 @@ function NewPassword() {
           </AuthNote>
           <Link to="/account" replace className={primaryButton.compact}>
             Go to my account
+          </Link>
+        </>
+      ) : !signedIn ? (
+        <>
+          <AuthSimpleHeading title="This link has expired">Reset links work once and expire after a short while. Ask for a new one and we’ll email it to you.</AuthSimpleHeading>
+          <Link to="/account/forgot-password" className={primaryButton.compact}>
+            Send a new link
           </Link>
         </>
       ) : (

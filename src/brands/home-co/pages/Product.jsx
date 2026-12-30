@@ -10,6 +10,7 @@ import ProductNotifyForm from '../components/ProductNotifyForm'
 import ProductRecommendations from '../components/ProductRecommendations'
 import ProductReviewsSummary from '../components/ProductReviewsSummary'
 import WriteReviewDialog from '../components/WriteReviewDialog'
+import { variantFor } from '../data/catalogue'
 import { getProduct, getProductDetail } from '../data/products'
 import Icon from '../../../shared/components/Icon'
 import { useCart } from '../../../shared/context/cart'
@@ -46,8 +47,13 @@ function ProductDetail({ product }) {
 
   useEffect(() => () => window.clearTimeout(addedTimer.current), [])
 
+  // The size and colour picked decide the price and whether it can be bought: each combination has its own stock.
+  const option = [colour, size].filter(Boolean).join(' · ') || undefined
+  const variant = variantFor({ slug: product.slug, option })
+  const chosen = variant ? { ...product, price: variant.price, oldPrice: product.oldPrice > variant.price ? product.oldPrice : undefined, inStock: variant.available > 0 } : product
+
   const addToBasket = () => {
-    addItem(product, { quantity, option: [colour, size].filter(Boolean).join(' · ') || undefined })
+    addItem(chosen, { quantity, option })
     setAdded(true)
     window.clearTimeout(addedTimer.current)
     addedTimer.current = window.setTimeout(() => setAdded(false), 2000)
@@ -85,7 +91,7 @@ function ProductDetail({ product }) {
         </nav>
 
         <div className="pt-1 lg:pt-4">
-          <ProductGallery images={detail.gallery} label={detail.label} name={product.name} dimmed={!product.inStock} />
+          <ProductGallery images={detail.gallery} label={detail.label} name={product.name} dimmed={!chosen.inStock} />
         </div>
 
         <div className="flex flex-col gap-4 pt-2 lg:grid lg:grid-cols-[650fr_954fr] lg:gap-3 lg:pt-3">
@@ -101,7 +107,7 @@ function ProductDetail({ product }) {
           />
           <div className="flex min-w-0 flex-col gap-4 lg:gap-3">
             <ProductBuyBox
-              product={product}
+              product={chosen}
               quantity={quantity}
               onQuantity={setQuantity}
               added={added}
@@ -109,7 +115,7 @@ function ProductDetail({ product }) {
               notifyOpen={notifyOpen}
               onNotify={() => (notifyOpen ? setNotifyOpen(false) : openNotify())}
             />
-            {!product.inStock && notifyOpen && <ProductNotifyForm key={notifyKey} product={product} restockDate={product.restockDate} />}
+            {!chosen.inStock && notifyOpen && <ProductNotifyForm key={notifyKey} product={chosen} restockDate={product.restockDate} />}
             <ProductReviewsSummary product={product} reviews={detail.reviewList} onWriteReview={() => setReviewOpen(true)} />
           </div>
         </div>
@@ -117,7 +123,7 @@ function ProductDetail({ product }) {
         <ProductRecommendations products={detail.related} />
       </div>
 
-      <ProductStickyBar product={product} added={added} onAdd={addToBasket} onNotify={openNotify} />
+      <ProductStickyBar product={chosen} added={added} onAdd={addToBasket} onNotify={openNotify} />
       <WriteReviewDialog open={reviewOpen} onClose={() => setReviewOpen(false)} product={product} />
     </>
   )

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useAccount } from '../account/account'
 import { deleteAccountCopy, isDeleteConfirmed } from '../data/settings'
@@ -8,7 +8,7 @@ import { SettingsField } from './SettingsField'
 
 // "5.13 Delete account": a sheet on mobile, a modal on desktop.
 // Contract: <DeleteAccountDialog onClose={fn} /> (rendered only while open)
-// The delete button stays disabled until DELETE is typed; confirming wipes the mock account and goes home.
+// The delete button stays disabled until DELETE is typed; confirming deletes the account, which sends the shopper home.
 function DeleteAccountDialog({ onClose }) {
   const { deleteAccount } = useAccount()
   const navigate = useNavigate()
@@ -16,20 +16,19 @@ function DeleteAccountDialog({ onClose }) {
   const titleId = useId()
   const confirmed = isDeleteConfirmed(typed)
 
-  // The account is wiped once this page has been left: wiping it first would let the
-  // account gate redirect to sign-in before the move to the home page happens.
-  const leaving = useRef(false)
-  useEffect(
-    () => () => {
-      if (leaving.current) deleteAccount()
-    },
-    [deleteAccount],
-  )
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
-    if (!confirmed) return
-    leaving.current = true
+    if (!confirmed || busy) return
+    setBusy(true)
+    const result = await deleteAccount()
+    if (result.error) {
+      setBusy(false)
+      setError(result.error)
+      return
+    }
     navigate('/')
   }
 
@@ -51,6 +50,7 @@ function DeleteAccountDialog({ onClose }) {
           placeholder="Delete"
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
+          error={error}
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
@@ -58,7 +58,7 @@ function DeleteAccountDialog({ onClose }) {
         <div className="flex flex-col gap-[14px] lg:flex-row-reverse lg:justify-start lg:gap-2.5">
           <button
             type="submit"
-            disabled={!confirmed}
+            disabled={!confirmed || busy}
             className="inline-flex items-center justify-center rounded-[10px] bg-sale px-5 py-[15px] text-[15px] leading-[1.5] font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#912018] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sale disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-sale lg:px-[22px] lg:py-[13px] lg:text-[14px]"
           >
             Delete account

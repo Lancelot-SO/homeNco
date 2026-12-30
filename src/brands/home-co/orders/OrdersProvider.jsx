@@ -1,64 +1,78 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useAccount } from '../account/account'
 import { useCheckout } from '../checkout/checkout'
-import { orderHistory } from '../data/orderHistory'
-import { seedReturns } from '../data/returns'
 import { OrdersContext } from './orders'
-
-const storageKey = 'homeco.orders.v1'
-
-const read = () => {
-  try {
-    return JSON.parse(window.localStorage.getItem(storageKey))
-  } catch {
-    return null
-  }
-}
+import { cancelOrder as sendCancel, fetchMyOrders, requestReturn } from './orderApi'
 
 const normalise = (id = '', prefix) => {
   const value = String(id).trim().toUpperCase().replace(/\s+/g, '')
   return value.startsWith(`${prefix}-`) ? value : `${prefix}-${value.replace(new RegExp(`^${prefix}`), '')}`
 }
 
-// Mock order history for HOME & CO. Cancellations and returns made here are kept in localStorage; nothing is sent anywhere.
+// A signed-in shopper's orders and returns, read from the database. A visitor who is not signed in only has the
+// order they have just placed in this browser session (order tracking looks others up by number and phone).
 function OrdersProvider({ children }) {
+  const { customerId, signedIn } = useAccount()
   const { lastOrder } = useCheckout()
-  const [state, setState] = useState(() => ({ changes: {}, returns: [], ...read() }))
+  // What was loaded, tagged with the shopper it belongs to, so one shopper's orders are never shown to the next.
+  const [loaded, setLoaded] = useState({ customerId: null, orders: [], error: null })
+  const [attempt, setAttempt] = useState(0)
+  const lastOrderId = lastOrder?.id
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(state))
-    } catch {
-      // Storage can be unavailable; the changes then last for the page view.
+    if (!customerId) return undefined
+    let active = true
+    fetchMyOrders().then(
+      (orders) => active && setLoaded({ customerId, orders, error: null }),
+      (failure) => active && setLoaded({ customerId, orders: [], error: failure.message }),
+    )
+    return () => {
+      active = false
     }
-  }, [state])
+    // An order placed a moment ago belongs in the list too.
+  }, [customerId, attempt, lastOrderId])
+
+  const mine = Boolean(customerId) && loaded.customerId === customerId
+  const loading = signedIn && !mine
+  const error = mine ? loaded.error : null
+  const refresh = useCallback(() => setAttempt((current) => current + 1), [])
 
   const orders = useMemo(() => {
-    const placed = lastOrder && !orderHistory.some((order) => order.id === lastOrder.id) ? [{ status: 'processing', ...lastOrder }] : []
-    return [...placed, ...orderHistory].map((order) => ({ ...order, ...state.changes[order.id] }))
-  }, [lastOrder, state.changes])
+    if (signedIn) return mine ? loaded.orders : []
+    return lastOrder ? [lastOrder] : []
+  }, [signedIn, mine, loaded.orders, lastOrder])
 
-  const returns = useMemo(() => [...state.returns, ...seedReturns], [state.returns])
+  const returns = useMemo(() => orders.flatMap((order) => order.returns ?? []).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)), [orders])
 
   const getOrder = useCallback((id) => orders.find((order) => order.id.toUpperCase() === normalise(id, 'HC')), [orders])
   const getReturn = useCallback((id) => returns.find((item) => item.id.toUpperCase() === normalise(id, 'R')), [returns])
   const getOrderReturn = useCallback((orderId) => returns.find((item) => item.orderId === orderId), [returns])
 
-  const cancelOrder = useCallback((id, details = {}) => {
-    setState((current) => ({
-      ...current,
-      changes: { ...current.changes, [id]: { status: 'cancelled', cancellation: { ...details, at: new Date().toISOString() } } },
-    }))
-  }, [])
+  const replaceOrder = useCallback((next) => setLoaded((current) => ({ ...current, orders: current.orders.map((order) => (order.id === next.id ? next : order)) })), [])
 
-  const createReturn = useCallback((request) => {
-    const created = { id: `R-${String(Date.now()).slice(-4)}`, createdAt: new Date().toISOString(), status: 'requested', ...request }
-    setState((current) => ({ ...current, returns: [created, ...current.returns] }))
-    return created
-  }, [])
+  const cancelOrder = useCallback(
+    async (id, details = {}) => {
+      const cancelled = await sendCancel(id, details)
+      replaceOrder(cancelled)
+      return cancelled
+    },
+    [replaceOrder],
+  )
+
+  const createReturn = useCallback(
+    async (request) => {
+      const order = orders.find((candidate) => candidate.id === request.orderId)
+      if (!order) throw new Error('We can’t find that order')
+      const created = await requestReturn(order, request)
+      replaceOrder({ ...order, returns: [created, ...(order.returns ?? [])], returnId: created.id })
+      return created
+    },
+    [orders, replaceOrder],
+  )
 
   const value = useMemo(
-    () => ({ orders, returns, getOrder, getReturn, getOrderReturn, cancelOrder, createReturn }),
-    [orders, returns, getOrder, getReturn, getOrderReturn, cancelOrder, createReturn],
+    () => ({ orders, returns, loading, error, refresh, getOrder, getReturn, getOrderReturn, cancelOrder, createReturn }),
+    [orders, returns, loading, error, refresh, getOrder, getReturn, getOrderReturn, cancelOrder, createReturn],
   )
 
   return <OrdersContext.Provider value={value}>{children}</OrdersContext.Provider>

@@ -1,147 +1,21 @@
-// Mock past orders. Replace with Supabase queries in the backend phase.
-import airFryerPhoto from '../assets/images/air-fryer.png'
-import dinnerSetPhoto from '../assets/images/dinnerware.png'
-import wokPhoto from '../assets/images/dutch-oven.png'
-import kettlePhoto from '../assets/images/electric-kettle.png'
-import fryingPanPhoto from '../assets/images/frying-pan.png'
-import tumblersPhoto from '../assets/images/ribbed-tumblers.png'
-import riceCookerPhoto from '../assets/images/rice-cooker.png'
-import stockpotPhoto from '../assets/images/stockpot.jpg'
-import utensilsPhoto from '../assets/images/utensil-set.png'
-import { mockOrder } from './orders'
-
-const line = (slug, name, price, image, { option, quantity = 1 } = {}) => ({
-  key: option ? `${slug}|${option}` : slug,
-  slug,
-  name,
-  price,
-  image,
-  option,
-  quantity,
-  to: `/products/${slug}`,
-})
-
-// The mock account's saved details; every past order went to the same address.
-const { contact } = mockOrder.details
-const delivery = mockOrder.details.delivery
-const momo = mockOrder.details.payment
-
-// Newest first. Each order has the shape of a checkout order (see checkout/checkout.js):
-//   id, placedAt, items [{ key, slug, name, price, image, option, quantity, to }], subtotal, discount, delivery, total,
+// Statuses, dates and progress steps for the order history pages. The orders come from the database (orders/orderApi.js).
+//
+// An order has the shape of a checkout order (see checkout/checkout.js):
+//   id, placedAt, items [{ key, itemId, slug, name, price, image, option, quantity, to }], subtotal, discount, delivery, total,
 //   details { contact, delivery, payment }
 // plus:
-//   status        'processing' | 'packed' | 'out-for-delivery' | 'delivered' | 'cancelled' | 'returned'
-//   arrives       "Thu 26 Nov", the promised day; arrivalWindow "1:30 – 2:30pm" once a rider has it
-//   events        ISO times of the steps reached so far: { payment, packed, out, delivered }
-//   rider         { name, vehicle } once the order is out for delivery
-//   paymentRef    the payment processor's reference
-//   reviewed      true once the customer has reviewed the order (the list then offers "View details" instead of "Write a review")
-//   returnId      id of a return opened for the order (see data/returns.js); the order stays 'delivered' while it runs
-// A cancelled order also carries cancellation { reason, note, at } (added by useOrders().cancelOrder).
-export const orderHistory = [
-  {
-    ...mockOrder,
-    // Same three lines as the confirmation page's order, with the photos the order screens draw.
-    items: mockOrder.items.map((item, index) => ({ ...item, image: [wokPhoto, utensilsPhoto, tumblersPhoto][index] })),
-    status: 'out-for-delivery',
-    arrivalWindow: '1:30 – 2:30pm',
-    events: { payment: '2026-11-22T16:13:00', packed: '2026-11-23T11:05:00', out: '2026-11-24T09:40:00' },
-    rider: { name: 'Yaw Asante', vehicle: 'Motorbike GR 2241-24' },
-    paymentRef: 'PSK_8c1d02e',
-  },
-  {
-    id: 'HC-10311',
-    placedAt: '2026-10-02T10:24:00',
-    arrives: 'Mon 5 Oct',
-    items: [line('electric-rice-cooker', 'Electric Rice Cooker', 455, riceCookerPhoto)],
-    subtotal: 455,
-    discount: 0,
-    delivery: 0,
-    total: 455,
-    details: { mode: 'account', contact, delivery, payment: momo },
-    status: 'delivered',
-    events: { payment: '2026-10-02T10:25:00', packed: '2026-10-03T09:15:00', out: '2026-10-05T08:50:00', delivered: '2026-10-05T12:32:00' },
-    rider: { name: 'Kojo Antwi', vehicle: 'Motorbike GT 7712-23' },
-    paymentRef: 'PSK_51b7e9a',
-  },
-  {
-    id: 'HC-10276',
-    placedAt: '2026-09-18T18:41:00',
-    arrives: 'Mon 21 Sep',
-    items: [
-      line('stainless-electric-kettle', 'Stainless Electric Kettle', 310, kettlePhoto),
-      line('ribbed-tumblers-set-of-4', 'Ribbed Tumblers, Set of 4', 145, tumblersPhoto),
-    ],
-    subtotal: 455,
-    discount: 0,
-    delivery: 0,
-    total: 455,
-    details: { mode: 'account', contact, delivery, payment: { method: 'card', network: '' } },
-    status: 'delivered',
-    returnId: 'R-2291',
-    events: { payment: '2026-09-18T18:42:00', packed: '2026-09-19T10:02:00', out: '2026-09-21T09:12:00', delivered: '2026-09-21T13:47:00' },
-    rider: { name: 'Yaw Asante', vehicle: 'Motorbike GR 2241-24' },
-    paymentRef: 'PSK_2f90c44',
-  },
-  {
-    id: 'HC-10107',
-    placedAt: '2026-07-14T13:05:00',
-    arrives: 'Fri 17 Jul',
-    items: [
-      line('digital-air-fryer', 'Digital Air Fryer, 5.5L', 1090, airFryerPhoto),
-      line('stainless-electric-kettle', 'Stainless Electric Kettle', 349, kettlePhoto),
-    ],
-    subtotal: 1439,
-    discount: 0,
-    delivery: 0,
-    total: 1439,
-    details: { mode: 'account', contact, delivery, payment: momo },
-    status: 'delivered',
-    events: { payment: '2026-07-14T13:06:00', packed: '2026-07-15T09:30:00', out: '2026-07-17T08:20:00', delivered: '2026-07-17T11:58:00' },
-    rider: { name: 'Kojo Antwi', vehicle: 'Motorbike GT 7712-23' },
-    paymentRef: 'PSK_a04d7c1',
-  },
-  {
-    id: 'HC-10044',
-    placedAt: '2026-06-03T09:48:00',
-    arrives: 'Sat 6 Jun',
-    items: [
-      line('12-piece-dinner-set', '12-Piece Dinner Set', 495, dinnerSetPhoto),
-      line('ribbed-tumblers-set-of-4', 'Ribbed Tumblers, Set of 4', 145, tumblersPhoto),
-      line('silicone-utensil-set', 'Silicone Utensil Set', 230, utensilsPhoto),
-      line('non-stick-frying-pan-28cm', 'Non-Stick Frying Pan, 28cm', 235, fryingPanPhoto),
-    ],
-    subtotal: 1105,
-    discount: 0,
-    delivery: 0,
-    total: 1105,
-    details: { mode: 'account', contact, delivery, payment: { ...momo, network: 'telecel', momoNumber: '020 555 0182' } },
-    status: 'delivered',
-    reviewed: true,
-    events: { payment: '2026-06-03T09:49:00', packed: '2026-06-04T10:10:00', out: '2026-06-06T09:05:00', delivered: '2026-06-06T14:21:00' },
-    rider: { name: 'Yaw Asante', vehicle: 'Motorbike GR 2241-24' },
-    paymentRef: 'PSK_77e1b3d',
-  },
-  {
-    id: 'HC-10012',
-    placedAt: '2026-04-21T15:30:00',
-    arrives: 'Fri 24 Apr',
-    items: [line('stainless-steel-stockpot', 'Stainless Steel Stockpot', 680, stockpotPhoto)],
-    subtotal: 680,
-    discount: 0,
-    delivery: 0,
-    total: 680,
-    details: { mode: 'account', contact, delivery, payment: momo },
-    status: 'delivered',
-    reviewed: true,
-    events: { payment: '2026-04-21T15:31:00', packed: '2026-04-22T09:44:00', out: '2026-04-24T08:35:00', delivered: '2026-04-24T12:10:00' },
-    rider: { name: 'Kojo Antwi', vehicle: 'Motorbike GT 7712-23' },
-    paymentRef: 'PSK_c93a5f0',
-  },
-]
+//   status         'processing' | 'packed' | 'out-for-delivery' | 'delivered' | 'cancelled'
+//   paymentStatus  'awaiting' | 'paid' | 'failed' | 'refunded' | 'partially_refunded'
+//   arrives        "Thu 26 Nov", the promised day; arrivalWindow "1:30 – 2:30pm" once a rider has it
+//   events         ISO times of the steps reached so far: { payment, packed, out, delivered }
+//   rider          { name, vehicle, phone } once the order is out for delivery
+//   paymentRef     the payment processor's reference
+//   returns        returns opened for the order; returnId is the latest one's id
+//   cancellation   { reason, note, at } on a cancelled order
 
 // Status pills. 'return' is not an order status: it is shown while a return for a delivered order is open.
 export const orderStatuses = {
+  'awaiting-payment': { label: 'Awaiting payment', pill: 'bg-[#fff5db] text-[#996600]' },
   processing: { label: 'Packing your order', pill: 'bg-[#fff5db] text-[#996600]' },
   packed: { label: 'Packed', pill: 'bg-[#fff5db] text-[#996600]' },
   'out-for-delivery': { label: 'Out for delivery', pill: 'bg-[#fff5db] text-[#996600]' },
@@ -153,9 +27,12 @@ export const orderStatuses = {
 
 const closedReturn = ['refunded', 'completed', 'closed', 'cancelled', 'rejected']
 
-// The status key to show for an order: its own status, or 'return' while a return is open.
+const awaitingPayment = (order) => order.status === 'processing' && Boolean(order.paymentStatus) && !['paid', 'refunded', 'partially_refunded'].includes(order.paymentStatus)
+
+// The status key to show for an order: its own status, 'awaiting-payment' until the money arrives, or 'return' while a return is open.
 // `orderReturn` is what useOrders().getOrderReturn(order.id) gives (may be undefined).
 export const displayStatus = (order, orderReturn) => {
+  if (awaitingPayment(order)) return 'awaiting-payment'
   if (order.status !== 'delivered') return order.status
   if (orderReturn) return closedReturn.includes(orderReturn.status) ? 'returned' : 'return'
   return order.returnId ? 'return' : 'delivered'
@@ -171,7 +48,7 @@ export const hasLeftWarehouse = (order) => order.status === 'out-for-delivery'
 // Tabs above the order list; `match` gets the display status key.
 export const orderFilters = [
   { id: 'all', label: 'All', match: () => true },
-  { id: 'in-progress', label: 'In progress', match: (status) => ['processing', 'packed', 'out-for-delivery'].includes(status) },
+  { id: 'in-progress', label: 'In progress', match: (status) => ['awaiting-payment', 'processing', 'packed', 'out-for-delivery'].includes(status) },
   { id: 'delivered', label: 'Delivered', match: (status) => status === 'delivered' },
   { id: 'returns', label: 'Returns', match: (status) => status === 'return' || status === 'returned' },
 ]
@@ -234,16 +111,16 @@ const stepLabels = { placed: 'Order placed', payment: 'Payment confirmed', packe
 const currentStep = { processing: 'packed', packed: 'out', 'out-for-delivery': 'out', delivered: null, returned: null }
 
 // Delivery progress of a past order: [{ id, label, note, state: 'done' | 'current' | 'pending' }].
-// Orders placed at checkout have no `events`; their first steps are timed from `placedAt`.
+// An order that has not been paid for waits at the payment step.
 export const orderHistoryTimeline = (order) => {
-  const placed = new Date(order.placedAt)
-  const events = { placed: order.placedAt, payment: new Date(placed.getTime() + 60_000).toISOString(), ...order.events }
-  const current = order.status in currentStep ? currentStep[order.status] : 'packed'
+  const unpaid = awaitingPayment(order)
+  const events = { placed: order.placedAt, ...order.events }
+  const current = unpaid ? 'payment' : order.status in currentStep ? currentStep[order.status] : 'packed'
   const currentIndex = current ? stepOrder.indexOf(current) : stepOrder.length
   return stepOrder.map((id, index) => {
     const state = index < currentIndex ? 'done' : index === currentIndex ? 'current' : 'pending'
-    const label = id === 'packed' && state === 'current' ? 'Packing your order' : stepLabels[id]
-    const note = state !== 'pending' && events[id] ? eventStamp(events[id]) : state === 'current' ? 'In progress' : '—'
+    const label = id === 'packed' && state === 'current' ? 'Packing your order' : id === 'payment' && state === 'current' ? 'Awaiting payment' : stepLabels[id]
+    const note = state !== 'pending' && events[id] ? eventStamp(events[id]) : state === 'current' ? (id === 'payment' ? 'We’ll confirm when it arrives' : 'In progress') : state === 'done' ? 'Done' : '—'
     return { id, label, note, state }
   })
 }

@@ -1,4 +1,4 @@
-// Mock checkout data and validation. Replace the data with Supabase queries in the backend phase.
+// Checkout options and validation. The database works out the final prices when the order is placed.
 import { basketTotals, formatMoney, freeDeliveryThreshold, standardDeliveryFee } from './basket'
 import { formatPrice } from './home'
 
@@ -64,13 +64,6 @@ export const regions = [
 ]
 
 export const citiesIn = (region) => regions.find((entry) => entry.name === region)?.cities ?? []
-
-// What the mock sign-in fills in, standing in for a saved account.
-export const mockAccount = {
-  contact: { name: 'Ama Mensah', phone: '+233 24 123 4567', email: 'ama.mensah@gmail.com' },
-  delivery: { region: 'Greater Accra', city: 'East Legon', gps: 'GA-492-7413', address: 'No. 14 Lagos Avenue, near A&C Mall' },
-  payment: { momoNumber: '024 123 4567' },
-}
 
 const digits = (value) => String(value ?? '').replace(/\D/g, '')
 const filled = (value) => String(value ?? '').trim() !== ''

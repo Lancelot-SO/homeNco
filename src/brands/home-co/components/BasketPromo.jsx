@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import checkIcon from '../assets/icons/basket-check-13.svg'
 import checkMobileIcon from '../assets/icons/basket-m-check-white-12.svg'
-import { checkPromo } from '../data/basket'
+import { checkDiscount } from '../orders/orderApi'
 import { useCart } from '../../../shared/context/cart'
 import Icon from '../../../shared/components/Icon'
 
@@ -9,23 +9,30 @@ const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 
 // Discount code field with its "applied" and error messages. The applied code lives in the basket.
 function BasketPromo() {
-  const { promo, setPromo } = useCart()
+  const { promo, setPromo, subtotal } = useCart()
+  const [busy, setBusy] = useState(false)
   const [code, setCode] = useState('')
   const [problem, setProblem] = useState(null)
   const inputId = useId()
   const errorId = useId()
 
-  const apply = (event) => {
+  const apply = async (event) => {
     event.preventDefault()
-    const result = checkPromo(code)
-    if (result.promo) {
-      setPromo(result.promo)
+    if (busy) return
+    if (!code.trim()) {
+      setProblem({ error: 'Enter a discount code.', shortError: 'Enter a discount code' })
+      return
+    }
+    setBusy(true)
+    try {
+      setPromo(await checkDiscount(code, subtotal))
       setCode('')
       setProblem(null)
-    } else {
+    } catch (failure) {
       setPromo(null)
-      setProblem(result)
+      setProblem({ error: failure.message, shortError: failure.message })
     }
+    setBusy(false)
   }
 
   return (
@@ -54,7 +61,7 @@ function BasketPromo() {
           aria-describedby={problem ? errorId : undefined}
           className="min-w-0 flex-1 bg-transparent text-[13px] leading-[1.45] text-[#111] uppercase outline-none placeholder:text-[#5b5853] placeholder:normal-case"
         />
-        <button type="submit" className={`shrink-0 rounded-[10px] bg-white px-4 py-2 text-[14px] leading-[1.4] font-medium text-[#1f1d1a] transition-colors hover:bg-[#1f1d1a] hover:text-white ${focusRing}`}>
+        <button type="submit" disabled={busy} className={`shrink-0 rounded-[10px] bg-white px-4 py-2 text-[14px] leading-[1.4] font-medium text-[#1f1d1a] transition-colors hover:bg-[#1f1d1a] hover:text-white ${focusRing}`}>
           Apply
         </button>
       </form>

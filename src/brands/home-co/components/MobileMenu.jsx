@@ -7,6 +7,8 @@ import logo from '../assets/icons/menu-logo-99.svg'
 import searchIcon from '../assets/icons/menu-search-18.svg'
 import { brands } from '../../brands'
 import Icon from '../../../shared/components/Icon'
+import { useAccount } from '../account/account'
+import { initials } from '../data/account'
 import { menuDeal, menuLinks, shopMenu } from '../data/search'
 
 const button = 'flex w-full items-center justify-center rounded-[10px] px-5 py-4 text-[15px] leading-[normal] font-semibold'
@@ -14,6 +16,7 @@ const button = 'flex w-full items-center justify-center rounded-[10px] px-5 py-4
 // Full-screen navigation opened from the hamburger on mobile.
 function MobileMenu({ id, onClose }) {
   const navigate = useNavigate()
+  const { user, signedIn, signOut } = useAccount()
   const [query, setQuery] = useState('')
 
   // The page behind must not scroll while the menu covers it.
@@ -24,6 +27,12 @@ function MobileMenu({ id, onClose }) {
       document.body.style.overflow = previous
     }
   }, [])
+
+  const onSignOut = () => {
+    onClose()
+    navigate('/')
+    signOut()
+  }
 
   const onSearch = (event) => {
     event.preventDefault()
@@ -110,15 +119,35 @@ function MobileMenu({ id, onClose }) {
           </ul>
         </nav>
 
-        <div className="flex flex-col gap-3 rounded-xl border border-line p-4">
-          <p className="text-[14px] leading-[1.5] text-[#4a4a4a]">Sign in for faster checkout, saved addresses and order updates on WhatsApp.</p>
-          <Link to="/account" className={`${button} bg-brand text-white`}>
-            Sign in
-          </Link>
-          <Link to="/account/register" className={`${button} border border-line bg-white text-[#111]`}>
-            Create account
-          </Link>
-        </div>
+        {signedIn ? (
+          <div className="flex flex-col gap-3 rounded-xl border border-line p-4">
+            <div className="flex items-center gap-3">
+              <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand text-[14px] leading-none font-semibold text-white">
+                {initials(user)}
+              </span>
+              <p className="flex min-w-0 flex-col leading-[1.5]">
+                <span className="truncate text-[15px] font-semibold text-[#111]">{user.name || 'Your account'}</span>
+                <span className="truncate text-[12px] text-[#6b6b6b]">{user.email}</span>
+              </p>
+            </div>
+            <Link to="/account" className={`${button} bg-brand text-white`}>
+              My account
+            </Link>
+            <button type="button" onClick={onSignOut} className={`${button} border border-line bg-white text-[#111]`}>
+              Sign out
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 rounded-xl border border-line p-4">
+            <p className="text-[14px] leading-[1.5] text-[#4a4a4a]">Sign in for faster checkout, saved addresses and order updates on WhatsApp.</p>
+            <Link to="/account" className={`${button} bg-brand text-white`}>
+              Sign in
+            </Link>
+            <Link to="/account/register" className={`${button} border border-line bg-white text-[#111]`}>
+              Create account
+            </Link>
+          </div>
+        )}
 
         <p className="flex items-start justify-between text-[14px] leading-[1.5] whitespace-nowrap text-[#111]">
           <span className="font-medium">Ghana · GHS ₵</span>

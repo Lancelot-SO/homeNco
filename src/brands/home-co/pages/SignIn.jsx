@@ -5,27 +5,34 @@ import { AuthCheckbox, AuthField, AuthPasswordField } from '../components/AuthFi
 import { AuthDivider, AuthNote, AuthTabbedLayout } from '../components/AuthLayout'
 import AuthOtherWays from '../components/AuthOtherWays'
 import { primaryButton, textLink } from '../components/authStyles'
-import { accountPerks, authImages, identifierError, safeReturnPath } from '../data/auth'
+import { accountPerks, authImages, identifierError, isGhanaPhone, safeReturnPath } from '../data/auth'
 
 function SignIn() {
   const { signedIn, signIn } = useAccount()
   const location = useLocation()
   const [identifier, setIdentifier] = useState('')
-  // The password stays in this component's state only: the mock never checks, stores or sends it.
+  // The password stays in this component's state until it is sent to Supabase Auth; it is never stored here.
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(true)
   const [errors, setErrors] = useState({})
+  const [busy, setBusy] = useState(false)
 
   // Also where a successful sign-in lands: back where the visitor came from, or the account page.
   if (signedIn) return <Navigate to={safeReturnPath(location.state?.from)} replace />
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
+    if (busy) return
     const next = { identifier: identifierError(identifier), password: password ? '' : 'Enter your password' }
+    // Accounts are signed in by email for now.
+    if (!next.identifier && isGhanaPhone(identifier)) next.identifier = 'Sign in with your email address. Phone sign-in is coming soon'
     setErrors(next)
     if (next.identifier || next.password) return
-    setPassword('')
-    signIn({ identifier: identifier.trim() })
+    setBusy(true)
+    const result = await signIn({ identifier: identifier.trim(), password, remember })
+    setBusy(false)
+    if (result.error) setErrors({ password: result.error })
+    else setPassword('')
   }
 
   const edit = (field, setValue) => (event) => {
@@ -80,12 +87,12 @@ function SignIn() {
           </AuthCheckbox>
           <span className="text-[14px] leading-[1.5] lg:hidden">{forgot}</span>
         </div>
-        <button type="submit" className={primaryButton.ink}>
-          Sign in
+        <button type="submit" disabled={busy} className={primaryButton.ink}>
+          {busy ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
       <AuthDivider />
-      <AuthOtherWays phone={identifier} />
+      <AuthOtherWays />
       <p className="text-center text-[14px] leading-[1.5] font-medium text-[#111] lg:text-left lg:leading-[normal] lg:text-[#1f1d1a]">
         New to HOME &amp; CO.?{' '}
         <Link to="/account/register" state={location.state} className={`${textLink} underline lg:font-medium lg:no-underline`}>

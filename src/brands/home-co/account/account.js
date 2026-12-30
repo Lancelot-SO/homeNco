@@ -2,15 +2,21 @@ import { createContext, useContext } from 'react'
 
 export const AccountContext = createContext(null)
 
-// Account API (see AccountProvider), available on every HOME & CO. route. Everything is a local mock.
-//   user                      { name, email, phone, memberSince, ... } or null when signed out
+// Account API (see AccountProvider), available on every HOME & CO. route.
+// Sign-in, profile and addresses are stored in Supabase; saved payment methods and preferences stay in this browser for now.
+// The functions marked async resolve to {} on success or { error: 'message for the shopper' }.
+//   user                      { id, name, email, phone, birthday, whatsappUpdates, memberSince } or null when signed out
 //   signedIn
-//   signIn({ identifier })    signs the mock shopper in (no password is checked, stored or sent); returns the user
-//   register(profile)         { name, email, phone, ... } → creates and signs in a new mock account; returns the user
+//   customerId                the shopper's customer record, once loaded (null until then and when signed out)
+//   signIn({ identifier, password, remember })      async. `identifier` is the email address
+//   register({ name, email, phone, password, whatsappUpdates })   async → { needsConfirmation }: a confirmation email was sent
 //   signOut()
-//   updateProfile(patch)
-//   deleteAccount()           signs out and wipes the stored account
-//   addresses                 [{ id, label, name, phone, region, city, gps, address, isDefault, ... }]
+//   sendPasswordReset(email)  async. Emails a link that opens /account/new-password
+//   setNewPassword(password)  async. For a shopper who arrived from that link
+//   changePassword({ current, next })   async → error also has `field`: 'current' | 'next'
+//   updateProfile(patch)      async → { emailPending }: a new email needs confirming from the link sent to it
+//   deleteAccount()           async. Removes the sign-in, addresses and wishlist; order records are kept
+//   addresses                 [{ id, label, name, phone, region, city, gps, address, isDefault }]
 //   addAddress(address)       returns the stored address (with id); the first address, or one with isDefault, becomes the default
 //   updateAddress(id, patch), removeAddress(id), setDefaultAddress(id)
 //   payments                  [{ id, type: 'momo' | 'card', network | brand, label, last4, expiry, isDefault, ... }]

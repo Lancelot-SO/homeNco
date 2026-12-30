@@ -1,8 +1,9 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { useAccount } from '../account/account'
 import { useCheckout } from '../checkout/checkout'
 import CheckoutEmpty from '../components/CheckoutEmpty'
-import { checkoutTotals, formatMoney, getDeliveryOption, isEmail, isGhanaPhone, mockAccount } from '../data/checkout'
+import { checkoutTotals, formatMoney, getDeliveryOption, isEmail, isGhanaPhone } from '../data/checkout'
 import { useCart } from '../../../shared/context/cart'
 
 const primaryButton =
@@ -45,11 +46,39 @@ function Field({ label, mobileLabel, error, ...props }) {
   )
 }
 
-// "3.9 Guest or sign in": choose between a (mock) account sign-in and guest checkout.
+// What a signed-in shopper's account fills in: their contact details and default address.
+const accountDetails = (user, addresses) => {
+  const address = addresses.find((entry) => entry.isDefault) ?? addresses[0]
+  return {
+    mode: 'account',
+    contact: { name: address?.name || user.name, phone: address?.phone || user.phone, email: user.email, whatsappUpdates: user.whatsappUpdates },
+    ...(address ? { delivery: { region: address.region, city: address.city, gps: address.gps, address: address.address } } : {}),
+  }
+}
+
+// "3.9 Guest or sign in": sign in to use saved details, or check out as a guest.
 function CheckoutStart() {
   const navigate = useNavigate()
   const { items, count, promo, subtotal } = useCart()
   const { details, update } = useCheckout()
+  const { signedIn, user, customerId, addresses, signIn: accountSignIn } = useAccount()
+  const [busy, setBusy] = useState(false)
+  const hasItems = items.length > 0
+
+  // Signed in (on arrival, or a moment ago with the form below): carry on with the account's details, once they
+  // have loaded. Details already entered for this account are kept.
+  useEffect(() => {
+    if (!signedIn || !customerId || !hasItems) return undefined
+    // Addresses arrive just after the profile.
+    const timer = window.setTimeout(
+      () => {
+        if (details.mode !== 'account') update(accountDetails(user, addresses))
+        navigate('/checkout', { replace: true })
+      },
+      addresses.length ? 0 : 600,
+    )
+    return () => window.clearTimeout(timer)
+  }, [signedIn, customerId, hasItems, addresses, user, details.mode, update, navigate])
 
   const [signIn, setSignIn] = useState({ identifier: '', password: '' })
   const [signInErrors, setSignInErrors] = useState({})
@@ -58,19 +87,30 @@ function CheckoutStart() {
   const [guestError, setGuestError] = useState('')
 
   if (items.length === 0) return <CheckoutEmpty />
+  if (signedIn) {
+    return (
+      <p role="status" className="px-4 py-24 text-center text-[14px] leading-[1.5] text-[#6b6b6b] lg:py-40 lg:text-[15px]">
+        Getting your saved details…
+      </p>
+    )
+  }
 
   const { total } = checkoutTotals({ items, promo, fee: getDeliveryOption(details.delivery.method, subtotal)?.fee })
 
-  // Mock sign-in: the fields are only checked for shape, nothing is sent or stored, and a sample account is loaded.
-  const submitSignIn = (event) => {
+  // Signs in to the shopper's account; the effect above then fills in their details and moves on.
+  const submitSignIn = async (event) => {
     event.preventDefault()
+    if (busy) return
     const errors = {}
-    if (!isContact(signIn.identifier)) errors.identifier = 'Enter your email address or phone number'
-    if (signIn.password.length < 6) errors.password = 'Enter your password (at least 6 characters)'
+    if (!isContact(signIn.identifier)) errors.identifier = 'Enter your email address'
+    else if (!isEmail(signIn.identifier)) errors.identifier = 'Sign in with your email address. Phone sign-in is coming soon'
+    if (!signIn.password) errors.password = 'Enter your password'
     setSignInErrors(errors)
     if (Object.keys(errors).length) return
-    update({ mode: 'account', ...mockAccount })
-    navigate('/checkout')
+    setBusy(true)
+    const result = await accountSignIn({ identifier: signIn.identifier.trim(), password: signIn.password })
+    setBusy(false)
+    if (result.error) setSignInErrors({ password: result.error })
   }
 
   const requestCode = () => {
@@ -80,7 +120,7 @@ function CheckoutStart() {
       return
     }
     setSignInErrors({})
-    setCodeNote('WhatsApp codes aren’t switched on in this preview yet. Sign in with your password or continue as guest.')
+    setCodeNote('WhatsApp codes are coming soon. Sign in with your password or continue as guest.')
   }
 
   const submitGuest = (event) => {
@@ -127,8 +167,8 @@ function CheckoutStart() {
             onChange={(event) => setSignIn({ ...signIn, password: event.target.value })}
             error={signInErrors.password}
           />
-          <button type="submit" className={primaryButton}>
-            Sign in and continue
+          <button type="submit" disabled={busy} className={primaryButton}>
+            {busy ? 'Signing in…' : 'Sign in and continue'}
           </button>
           <button type="button" onClick={requestCode} className={secondaryButton}>
             Get a code on WhatsApp

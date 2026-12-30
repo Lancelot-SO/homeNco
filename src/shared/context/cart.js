@@ -9,6 +9,7 @@ export const CartContext = createContext(null)
 //   addItem(product, { quantity = 1, option } = {})   product needs slug, name, price and photo.src or image
 //   updateQuantity(key, quantity)                      a quantity below 1 removes the line
 //   removeItem(key), clear()
+//   replace(entries)                                   swaps every line: [{ product, quantity, option }]
 //   promo, setPromo(promo | null)                      whatever object the basket page stores for an applied code
 //   lastAdded, dismissLastAdded()                      the line most recently added, for the "added to basket" notice
 export function useCart() {

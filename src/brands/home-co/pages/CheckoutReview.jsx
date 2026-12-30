@@ -57,6 +57,8 @@ function CheckoutReview() {
   const [paying, setPaying] = useState(false)
   // Completing the order empties the basket and the details; this keeps the guards below quiet while the page leaves.
   const [placed, setPlaced] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
 
   if (placed) return null
   if (items.length === 0) return <CheckoutEmpty />
@@ -68,18 +70,40 @@ function CheckoutReview() {
   const totals = checkoutTotals({ items, promo, fee: deliveryOption.fee })
   const [paymentTitle, paymentNote] = paymentLines(payment, paymentOption, totals.total)
 
-  const finish = () => {
-    setPlaced(true)
-    completeOrder({ total: totals.total, delivery: totals.delivery, discount: totals.discount })
-    navigate('/checkout/confirmation')
+  const finish = async () => {
+    if (busy) return
+    setPaying(false)
+    setBusy(true)
+    setProblem('')
+    try {
+      await completeOrder({ total: totals.total })
+      setPlaced(true)
+      navigate('/checkout/confirmation')
+    } catch (failure) {
+      setBusy(false)
+      setProblem(failure.message)
+      window.scrollTo({ top: 0 })
+    }
   }
-  const placeOrder = () => (needsApproval(payment) ? setPaying(true) : finish())
+  const placeOrder = () => {
+    if (busy) return
+    if (needsApproval(payment)) setPaying(true)
+    else finish()
+  }
 
   return (
     <>
       <CheckoutSteps title="Review your order" />
       <div className="mx-auto flex max-w-[1728px] items-start gap-4 px-3 pt-3 pb-[140px] lg:px-14 lg:pt-10 lg:pb-24">
         <div className="flex min-w-0 flex-1 flex-col gap-2.5 lg:gap-3">
+          {problem && (
+            <p role="alert" className="rounded-[12px] bg-[#fcf0ed] px-4 py-3 text-[14px] leading-[1.5] text-sale">
+              We couldn’t place your order. {problem}{' '}
+              <Link to="/cart" className="font-semibold underline">
+                Go to basket
+              </Link>
+            </p>
+          )}
           <ReviewCard title="Contact" editTo="/checkout#contact">
             <p className={plain}>{[contact.email, contact.phone].filter(Boolean).join(' · ')}</p>
             {contact.whatsappUpdates && <p className="hidden text-[14px] text-[#6b6b6b] lg:block">Order updates on WhatsApp</p>}
@@ -131,10 +155,10 @@ function CheckoutReview() {
           promo={promo}
           totals={totals}
           deliveryLabel={deliveryOption.label}
-          action={{ label: `Place order · ${formatMoney(totals.total)}`, onClick: placeOrder }}
+          action={{ label: busy ? 'Placing your order…' : `Place order · ${formatMoney(totals.total)}`, onClick: placeOrder }}
           terms="By placing your order you agree to our Terms and Returns Policy."
         />
-        <CheckoutStickyBar totals={totals} action={{ label: 'Place order', onClick: placeOrder }} />
+        <CheckoutStickyBar totals={totals} action={{ label: busy ? 'Placing…' : 'Place order', onClick: placeOrder }} />
       </div>
 
       <PaymentDialog

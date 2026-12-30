@@ -7,7 +7,8 @@ export const CheckoutContext = createContext(null)
 //   update(patch)        shallow-merges into `details`; nested objects are merged one level deep
 //   reset()
 //   lastOrder            snapshot of the most recent completed order, or null
-//   completeOrder(extra) snapshots basket + details as `lastOrder` (merging `extra`, e.g. totals), empties the basket, returns the order
+//   completeOrder({ total })  async: places the order in the database (`total` is what the shopper was shown), keeps it as
+//                             `lastOrder`, empties the basket and resolves to the order. Rejects with a message to show.
 //
 // details = {
 //   mode: 'guest' | 'account' | null,
@@ -16,7 +17,7 @@ export const CheckoutContext = createContext(null)
 //   payment:  { method: 'momo' | 'card' | 'bank' | 'ussd', network: 'mtn' | 'telecel' | 'at' | '', momoNumber, saveCard,
 //               card: { name, number, expiry, cvc } },               // card is held in memory only and never reaches an order
 // }
-// order = { id, placedAt, items, subtotal, promo, details, ...extra }
+// order: see data/orderHistory.js
 export function useCheckout() {
   const checkout = useContext(CheckoutContext)
   if (!checkout) throw new Error('useCheckout must be used inside <CheckoutProvider>')

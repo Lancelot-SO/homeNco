@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
+import { useAccount } from '../account/account'
 import { AuthField } from '../components/AuthField'
 import { AuthNote, AuthSimpleHeading, AuthSimpleLayout } from '../components/AuthLayout'
 import { primaryButton, secondaryButton, textLink } from '../components/authStyles'
@@ -11,12 +12,13 @@ const methods = [
 ]
 
 function ForgotPassword() {
-  const navigate = useNavigate()
+  const { sendPasswordReset } = useAccount()
+  const [busy, setBusy] = useState(false)
   const [method, setMethod] = useState('email')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [error, setError] = useState('')
-  // The address the (mock) link went to; nothing is actually sent.
+  // The address the reset link went to.
   const [sentTo, setSentTo] = useState('')
 
   const choose = (id) => {
@@ -25,14 +27,18 @@ function ForgotPassword() {
     setSentTo('')
   }
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
-    const problem = method === 'email' ? emailError(email) : phoneError(phone)
+    if (busy) return
+    // Codes by WhatsApp are not connected yet.
+    const problem = method === 'email' ? emailError(email) : phoneError(phone) || 'Reset by WhatsApp is coming soon. Use the email link for now'
     setError(problem)
     if (problem) return
-    if (method === 'email') setSentTo(email.trim())
-    // The number travels in router state, never in the URL.
-    else navigate('/account/whatsapp-code', { state: { phone, reset: true } })
+    setBusy(true)
+    const result = await sendPasswordReset(email.trim())
+    setBusy(false)
+    if (result.error) setError(result.error)
+    else setSentTo(email.trim())
   }
 
   return (
@@ -97,8 +103,8 @@ function ForgotPassword() {
             error={error}
           />
         )}
-        <button type="submit" className={primaryButton.compact}>
-          {method === 'email' ? (sentTo ? 'Send again' : 'Send reset link') : 'Send code'}
+        <button type="submit" disabled={busy} className={primaryButton.compact}>
+          {busy ? 'Sending…' : method === 'email' ? (sentTo ? 'Send again' : 'Send reset link') : 'Send code'}
         </button>
       </form>
 
@@ -110,12 +116,6 @@ function ForgotPassword() {
           </AuthNote>
         )}
       </div>
-      {sentTo && (
-        // Stands in for the emailed link so the rest of the flow can be reviewed.
-        <Link to="/account/new-password" className={`${textLink} text-[14px] leading-[1.5] text-[#111] underline`}>
-          Preview: open the reset link
-        </Link>
-      )}
 
       <p className="hidden text-[13px] leading-[1.5] text-[#6b6b6b] lg:block">{helpLine}</p>
       <Link to="/account/sign-in" className={`${secondaryButton} lg:hidden`}>

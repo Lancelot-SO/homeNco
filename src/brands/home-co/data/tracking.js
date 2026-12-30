@@ -1,5 +1,5 @@
-// Mock tracking data for /track-order. The courier, map and update texts live here; everything
-// about the order itself comes from the order. Replace with Supabase queries in the backend phase.
+// Copy and progress steps for /track-order. Everything about the order itself comes from the order.
+// The rider card and map are still placeholders until riders are assigned from the admin.
 import mapMobile from '../assets/images/track-m-map.webp'
 import mapDesktop from '../assets/images/track-map.webp'
 import riderPhotoMobile from '../assets/images/track-m-rider.webp'
@@ -109,10 +109,13 @@ export const trackingFor = (order) => {
   const arrives = deliveryDate(order)
 
   const placedAt = new Date(order.placedAt)
-  const paidAt = new Date(placedAt.getTime() + 60_000)
-  const packedAt = new Date(placedAt)
-  packedAt.setDate(packedAt.getDate() + 1)
-  packedAt.setHours(11, 5, 0, 0)
+  const paidAt = order.events?.payment ? new Date(order.events.payment) : new Date(placedAt.getTime() + 60_000)
+  let packedAt = new Date(placedAt)
+  if (order.events?.packed) packedAt = new Date(order.events.packed)
+  else {
+    packedAt.setDate(packedAt.getDate() + 1)
+    packedAt.setHours(11, 5, 0, 0)
+  }
   const deliveredAt = order.deliveredAt ? stamp(new Date(order.deliveredAt)) : arrives
   const cancelledAt = order.cancellation?.at ? stamp(new Date(order.cancellation.at)) : ''
 
@@ -124,7 +127,7 @@ export const trackingFor = (order) => {
     { id: 'placed', label: 'Order placed', time: stamp(placedAt), text: 'We’ve received your order' },
     { id: 'payment', label: 'Payment confirmed', pendingLabel: 'Awaiting payment', time: stamp(paidAt), text: `${paymentName(order.details?.payment)} payment of ${formatMoney(total)} received` },
     { id: 'packed', label: 'Packed', time: stamp(packedAt), text: 'Items checked and packed with care' },
-    { id: 'out', label: 'Out for delivery', time: status === 'out-for-delivery' ? 'Today · 9:40am' : arrives, text: `${rider.firstName} picked up your order from ${warehouse}` },
+    { id: 'out', label: 'Out for delivery', time: order.events?.out ? stamp(new Date(order.events.out)) : arrives, text: `${order.rider?.name?.split(' ')[0] ?? 'Our rider'} picked up your order from ${warehouse}` },
     { id: 'delivered', label: 'Delivered', time: deliveredAt, text: `Handed over at ${place}` },
   ]
 

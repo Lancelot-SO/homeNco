@@ -125,3 +125,13 @@ export function loadCatalogue() {
 export const catalogueProducts = () => state.products
 export const catalogueProduct = (slug) => state.bySlug.get(slug)
 export const catalogueCategories = () => state.categories
+
+// The variant a basket line stands for, or undefined for things the catalogue does not hold (bundles).
+// A line's option lists the chosen values ("Stainless · 32cm", or just "32cm").
+export function variantFor(line) {
+  const product = catalogueProduct(line.slug)
+  if (!product?.variants.length) return undefined
+  if (!line.option) return product.variants.find((variant) => variant.optionValues.includes(product.sizes?.initial)) ?? product.variants[0]
+  const chosen = line.option.split(' · ')
+  return product.variants.find((variant) => chosen.every((value) => variant.optionValues.includes(value)))
+}

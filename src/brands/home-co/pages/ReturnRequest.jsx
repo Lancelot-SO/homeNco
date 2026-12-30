@@ -101,6 +101,7 @@ function ReturnRequestForm({ order }) {
   const [method, setMethod] = useState(returnMethods[0].id)
   const [photos, setPhotos] = useState([])
   const [errors, setErrors] = useState({})
+  const [busy, setBusy] = useState(false)
 
   // Previews are local object URLs. Those of a submitted return are kept for its status page.
   const livePhotos = useRef(photos)
@@ -155,8 +156,9 @@ function ReturnRequestForm({ order }) {
     if (!error) goTo(step + 1)
   }
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
+    if (busy) return
     const found = check()
     setErrors(found)
     const firstBad = steps.findIndex((entry) => found[entry.id])
@@ -166,15 +168,16 @@ function ReturnRequestForm({ order }) {
       return
     }
     const attached = photoLabel ? photos : []
-    const created = createReturn({
-      orderId: order.id,
-      items: selection,
-      reason,
-      note: '',
-      method,
-      refund: { items: refund.items, delivery: refund.delivery, total: refund.total, to: refund.to },
-      photos: attached.map((photo) => ({ name: photo.name })),
-    })
+    setBusy(true)
+    let created
+    try {
+      created = await createReturn({ orderId: order.id, items: selection, reason, note: '', method })
+    } catch (failure) {
+      setBusy(false)
+      setStep(steps.length - 1)
+      setErrors({ method: failure.message })
+      return
+    }
     submitted.current = true
     keepReturnPhotos(created.id, attached)
     navigate(`/returns/${created.id}`)
