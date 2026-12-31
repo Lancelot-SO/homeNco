@@ -6,6 +6,7 @@ import SettingsPage from '../../components/settings/SettingsPage'
 import ToggleRow from '../../components/settings/ToggleRow'
 import { settingsTable } from '../../components/settings/table'
 import { currencyChoices, estimateRates, taxes } from '../../data/settings'
+import { useSetting } from '../../data/settingsStore'
 
 const { headCell, cell } = settingsTable
 const totalTax = taxes.reduce((sum, tax) => sum + tax.rate, 0)
@@ -13,9 +14,10 @@ const totalTax = taxes.reduce((sum, tax) => sum + tax.rate, 0)
 const codeOf = (currency) => currency.match(/\((\w+)\)/)?.[1]
 
 function CurrencySettings() {
-  const [form, setForm] = useState({ store: currencyChoices.store[0], estimates: currencyChoices.estimates[0], rounding: currencyChoices.rounding[0] })
-  const [rates, setRates] = useState(estimateRates)
-  const [vatIncluded, setVatIncluded] = useState(true)
+  const [stored, saveStored] = useSetting('currency')
+  const [form, setForm] = useState({ store: currencyChoices.store[0], estimates: stored.estimates ?? currencyChoices.estimates[0], rounding: stored.rounding ?? currencyChoices.rounding[0] })
+  const [rates, setRates] = useState({ ...estimateRates, ...stored.rates })
+  const [vatIncluded, setVatIncluded] = useState(stored.vatIncluded ?? true)
   const [rateError, setRateError] = useState('')
   const [saved, setSaved] = useState(false)
   const code = codeOf(form.estimates)
@@ -26,10 +28,11 @@ function CurrencySettings() {
     setSaved(false)
   }
 
-  const save = () => {
+  const save = async () => {
     const error = !code || Number(rates[code]) > 0 ? '' : `Enter how many GHS one ${code} is worth`
     setRateError(error)
-    setSaved(!error)
+    if (error) return setSaved(false)
+    setSaved(!(await saveStored({ estimates: form.estimates, rounding: form.rounding, rates, vatIncluded })).error)
   }
 
   return (

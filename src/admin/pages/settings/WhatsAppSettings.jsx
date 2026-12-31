@@ -12,6 +12,7 @@ import SettingsPage from '../../components/settings/SettingsPage'
 import ToggleRow from '../../components/settings/ToggleRow'
 import { settingsTable } from '../../components/settings/table'
 import { chatOptions, seedTemplates, templateUses, whatsapp } from '../../data/settings'
+import { useSetting } from '../../data/settingsStore'
 import { phoneError } from '../../data/staff'
 
 const { headCell, cell } = settingsTable
@@ -82,16 +83,22 @@ function TemplateModal({ taken, onSave, onClose }) {
 }
 
 function WhatsAppSettings() {
-  const [account, setAccount] = useState(whatsapp)
-  const [templates, setTemplates] = useState(seedTemplates)
-  const [chat, setChat] = useState(() => Object.fromEntries(chatOptions.map((option) => [option.id, option.on])))
+  const [stored, saveStored] = useSetting('whatsapp')
+  const [account, setAccount] = useState({ ...whatsapp, ...(stored.number ? { number: stored.number, displayName: stored.displayName } : {}) })
+  const [templates, setTemplates] = useState(stored.templates ?? seedTemplates)
+  const [chat, setChat] = useState(() => ({ ...Object.fromEntries(chatOptions.map((option) => [option.id, option.on])), ...stored.chat }))
+  // Saves `patch` and confirms with `message` once it is stored.
+  const store = async (patch, message) => {
+    setNotice('')
+    if (!(await saveStored(patch)).error) setNotice(message)
+  }
   // 'number' or 'template'.
   const [dialog, setDialog] = useState(null)
   const [notice, setNotice] = useState('')
 
   return (
     <>
-      <SettingsPage title="WhatsApp" description="Your WhatsApp Business number for chat, order updates and offers." onSave={() => setNotice('WhatsApp settings saved.')} saved={notice}>
+      <SettingsPage title="WhatsApp" description="Your WhatsApp Business number for chat, order updates and offers." onSave={() => store({ chat }, 'WhatsApp settings saved.')} saved={notice}>
         <SettingsCard title="WhatsApp Business" description={account.status}>
           <div className="flex flex-col gap-4">
             <ModalRow label="Number">{account.number}</ModalRow>
@@ -107,10 +114,7 @@ function WhatsAppSettings() {
             <Button
               variant="secondary"
               icon={chatIcon}
-              onClick={() => {
-                setAccount({ ...account, sent: account.sent + 1 })
-                setNotice(`Test message sent to ${account.number}.`)
-              }}
+              onClick={() => setNotice('WhatsApp isn’t connected yet, so no test message was sent.')}
             >
               Test message
             </Button>
@@ -183,7 +187,7 @@ function WhatsAppSettings() {
           onClose={() => setDialog(null)}
           onSave={(next) => {
             setAccount({ ...account, ...next })
-            setNotice(`Number changed to ${next.number}.`)
+            store(next, `Number changed to ${next.number}.`)
             setDialog(null)
           }}
         />
@@ -194,7 +198,7 @@ function WhatsAppSettings() {
           onClose={() => setDialog(null)}
           onSave={(template) => {
             setTemplates([...templates, template])
-            setNotice(`${template.name} sent to WhatsApp for review.`)
+            store({ templates: [...templates, template] }, `${template.name} saved. It goes to WhatsApp for review once WhatsApp is connected.`)
             setDialog(null)
           }}
         />
