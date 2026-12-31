@@ -57,7 +57,7 @@ const always = { mode: 'now', start: contentToday, end: contentToday }
 // The homepage hero plus the five "Offers and collections" banners, in the order the store shows them.
 // `secondary` is the hero's second button, which the banner editor previews but does not edit.
 export const banners = [
-  { id: 'hero', place: 'hero', name: 'Homepage hero', title: 'Beautiful living starts at home.', text: 'Kitchen essentials, cookware, dining pieces and home accessories.', button: 'Shop now', secondary: 'Browse categories', link: '/shop', image: null, schedule: always, history: published },
+  { id: 'hero', place: 'hero', name: 'Homepage hero', title: 'Upgrade Your Kitchen, Love Your Home.', text: 'Quality cookware, appliances and dining essentials for every home and every cook, delivered across Ghana.', button: 'Shop Now', link: '/shop', image: null, schedule: always, history: published },
   { id: 'upgrade-your-kitchen', place: 'offers', name: 'Upgrade your kitchen', title: 'Upgrade your kitchen', text: 'Cookware made to last, from stockpots to woks.', button: 'Shop cookware', link: '/collections/cookware', large: true, image: blackPot, asset: 'stockpot', schedule: always, history: published },
   { id: 'new-arrivals', place: 'offers', name: 'New Arrivals', title: 'New Arrivals', text: 'Fresh picks for your kitchen and home.', button: 'Shop new in', link: '/collections/new-arrivals', image: kettle, asset: 'kettle', schedule: always, history: published },
   { id: 'special-offers', place: 'offers', name: 'Special Offers', title: 'Special Offers', text: '30% off appliances with code APPLIANCE30.', button: 'Shop the sale', link: '/deals', image: airFryer, asset: 'air-fryer', schedule: always, history: published },
@@ -100,11 +100,12 @@ export const announcements = [
 
 // The storefront's main menu. A link with `categories` opens the category menu instead of going to an address.
 export const menuLinks = [
+  { id: 'home', label: 'Home', path: '/' },
   { id: 'shop', label: 'Shop', path: '', categories: 6 },
-  { id: 'new-arrivals', label: 'New arrivals', path: '/collections/new-arrivals' },
-  { id: 'best-sellers', label: 'Best sellers', path: '/collections/best-sellers' },
+  { id: 'categories', label: 'Categories', path: '/categories' },
   { id: 'deals', label: 'Deals', path: '/deals' },
-  { id: 'track', label: 'Track order', path: '/track' },
+  { id: 'about', label: 'About', path: '/about' },
+  { id: 'contact', label: 'Contact', path: '/contact' },
 ]
 
 export const pageStores = ['All stores', 'HOME & CO.', 'Nev Gray', 'Miss Keela']
@@ -133,7 +134,7 @@ export const mediaFilters = [
 // How the store's homepage appears in search results and shared links.
 export const seo = {
   domain: 'homeandco.com.gh',
-  title: 'HOME & CO. | Kitchen, cookware and home essentials in Ghana',
+  title: 'HOME & CO. — Everything your home needs',
   description: 'Shop cookware, appliances, dining and storage. Pay with MoMo or card. Same-day delivery in Accra.',
   titleLimit: 60,
   descriptionLimit: 160,

@@ -21,6 +21,7 @@ import Photo from '../../../shared/components/Photo'
 import ProductSection from '../components/ProductSection'
 import SectionHeading from '../components/SectionHeading'
 import { bundle, categories, featuredProducts, formatPrice, newArrivals, reviews } from '../data/home'
+import { defaultContent, defaultHeroMobileText, useSiteContent } from '../data/siteContent'
 
 const trustPoints = [
   { label: 'Fast Delivery', icon: truck20, mobileIcon: truck15 },
@@ -37,23 +38,34 @@ const services = [
 
 const container = 'mx-auto max-w-[1728px] px-4 lg:px-10 2xl:px-[72px]'
 
+// The hero's words, button and picture are set in the admin (Content → Hero). A headline with a comma breaks
+// there, and what follows the comma is drawn in the brand colour.
 function Hero() {
+  const { hero } = useSiteContent()
+  const comma = hero.title.indexOf(', ')
+  const [lead, accent] = comma > 0 ? [hero.title.slice(0, comma + 1), hero.title.slice(comma + 2)] : [hero.title, '']
+  // Short lines stay on one line each, as designed; longer ones may wrap.
+  const short = Math.max(lead.length, accent.length) <= 24
   return (
     <section className="relative flex flex-col bg-[#f9f7f5] pb-7 lg:h-[680px] lg:justify-center lg:bg-white lg:px-10 lg:py-[72px] 2xl:px-24">
-      <img src={heroImage} alt="" className="h-[280px] w-full object-cover lg:absolute lg:inset-0 lg:h-full" />
+      <img src={hero.image ?? heroImage} alt="" className="h-[280px] w-full object-cover lg:absolute lg:inset-0 lg:h-full" />
       <div className="relative flex flex-col items-start gap-[14px] px-5 pt-[34px] lg:gap-5 lg:self-start lg:rounded-3xl lg:bg-white/95 lg:px-11 lg:py-10 lg:drop-shadow-[0_12px_20px_#00000024]">
-        <h1 className="text-[32px] leading-[1.08] font-bold tracking-[-0.01em] text-ink lg:text-[54px] lg:leading-[1.02] lg:tracking-[-0.02em] lg:whitespace-nowrap">
-          Upgrade Your Kitchen, <br className="hidden lg:block" />
-          <span className="text-brand">Love Your Home.</span>
+        <h1 className={`text-[32px] leading-[1.08] font-bold tracking-[-0.01em] text-ink lg:text-[54px] lg:leading-[1.02] lg:tracking-[-0.02em] ${short ? 'lg:whitespace-nowrap' : 'lg:max-w-[640px]'}`}>
+          {lead}
+          {accent && (
+            <>
+              {' '}
+              <br className="hidden lg:block" />
+              <span className="text-brand">{accent}</span>
+            </>
+          )}
         </h1>
         <p className="text-[15px] leading-[1.45] text-body lg:w-[470px] lg:text-[17px]">
-          <span className="lg:hidden">Quality cookware, appliances and dining essentials, delivered across Ghana.</span>
-          <span className="hidden lg:inline">
-            Quality cookware, appliances and dining essentials for every home and every cook, delivered across Ghana.
-          </span>
+          <span className="lg:hidden">{hero.text === defaultContent.hero.text ? defaultHeroMobileText : hero.text}</span>
+          <span className="hidden lg:inline">{hero.text}</span>
         </p>
-        <ButtonLink to="/shop" className="px-6 py-[13px] text-[15px] leading-[normal] lg:px-[26px] lg:py-[14px]">
-          Shop Now
+        <ButtonLink to={hero.link} className="px-6 py-[13px] text-[15px] leading-[normal] lg:px-[26px] lg:py-[14px]">
+          {hero.button}
           <Icon src={arrowWhite15} />
         </ButtonLink>
         <ul className="flex flex-wrap items-center gap-x-[14px] gap-y-2 lg:gap-x-[22px] lg:pt-4">
@@ -188,8 +200,12 @@ function Services() {
 }
 
 function Home() {
+  // How the homepage is titled in the tab and in search results (admin: Content → Search & social).
+  const { seo } = useSiteContent()
   return (
     <>
+      <title>{seo.title}</title>
+      {seo.description && <meta name="description" content={seo.description} />}
       <Hero />
       <Categories />
       <ProductSection
