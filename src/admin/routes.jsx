@@ -6,7 +6,6 @@ import ForgotPassword from './pages/ForgotPassword'
 import More from './pages/More'
 import NotBuilt from './pages/NotBuilt'
 import Profile from './pages/Profile'
-import SignIn from './pages/SignIn'
 import StoreSetup from './pages/StoreSetup'
 import { ordersRoutes } from './routes/orders'
 import { paymentsRoutes } from './routes/payments'
@@ -24,12 +23,12 @@ import AdminProvider from './session/AdminProvider'
 import OrdersProvider from './session/OrdersProvider'
 
 // One admin for every store on the site, mounted at /admin.
-// The sign-in screens stand alone; everything else sits in the admin layout behind the sign-in gate.
+// The password and invite screens stand alone; everything else sits in the admin layout behind the sign-in gate.
 export const adminRoutes = (
   <Route path="admin" element={<AdminProvider><OrdersProvider><Outlet /></OrdersProvider></AdminProvider>}>
-    <Route path="sign-in" element={<SignIn />} />
-    {/* WhatsApp sign-in codes are not connected yet. */}
-    <Route path="verify" element={<Navigate to="/admin/sign-in" replace />} />
+    {/* Staff sign in on the shop's sign-in page, like everyone else, and land here. */}
+    <Route path="sign-in" element={<Navigate to="/account/sign-in" replace />} />
+    <Route path="verify" element={<Navigate to="/account/sign-in" replace />} />
     <Route path="forgot-password" element={<ForgotPassword />} />
     <Route path="invite" element={<AcceptInvite />} />
     <Route element={<AdminGate />}>

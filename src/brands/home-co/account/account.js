@@ -7,6 +7,7 @@ export const AccountContext = createContext(null)
 // The functions marked async resolve to {} on success or { error: 'message for the shopper' }.
 //   user                      { id, name, email, phone, birthday, whatsappUpdates, memberSince } or null when signed out
 //   signedIn
+//   isStaff                   whether the account is on the staff list (undefined while that is being checked); staff are sent to the admin
 //   customerId                the shopper's customer record, once loaded (null until then and when signed out)
 //   signIn({ identifier, password, remember })      async. `identifier` is the email address
 //   register({ name, email, phone, password, whatsappUpdates })   async → { needsConfirmation }: a confirmation email was sent

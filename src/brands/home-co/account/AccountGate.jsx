@@ -6,9 +6,12 @@ import { useAccount } from './account'
 // afterwards (the sign-in page reads `location.state.from`); someone who signs out or deletes their account
 // while on an account page goes to the home page instead.
 function AccountGate() {
-  const { signedIn } = useAccount()
+  const { signedIn, isStaff } = useAccount()
   const location = useLocation()
   const [arrivedSignedIn] = useState(signedIn)
+  // Staff have the admin instead of a shopper profile: the account icon takes them there.
+  if (signedIn && isStaff === undefined) return null
+  if (signedIn && isStaff && location.pathname === '/account') return <Navigate to="/admin" replace />
   if (signedIn) return <Outlet />
   if (arrivedSignedIn) return <Navigate to="/" replace />
   return <Navigate to="/account/sign-in" replace state={{ from: location.pathname + location.search }} />

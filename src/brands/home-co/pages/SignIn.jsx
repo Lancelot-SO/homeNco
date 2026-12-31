@@ -8,7 +8,7 @@ import { primaryButton, textLink } from '../components/authStyles'
 import { accountPerks, authImages, identifierError, isGhanaPhone, safeReturnPath } from '../data/auth'
 
 function SignIn() {
-  const { signedIn, signIn } = useAccount()
+  const { signedIn, isStaff, signIn } = useAccount()
   const location = useLocation()
   const [identifier, setIdentifier] = useState('')
   // The password stays in this component's state until it is sent to Supabase Auth; it is never stored here.
@@ -17,8 +17,18 @@ function SignIn() {
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
 
-  // Also where a successful sign-in lands: back where the visitor came from, or the account page.
-  if (signedIn) return <Navigate to={safeReturnPath(location.state?.from)} replace />
+  // Where a successful sign-in lands. One sign-in page serves everyone:
+  //   staff    → the admin (the admin page they were after, or the dashboard), unless they were in the
+  //              middle of something in the shop, such as checkout;
+  //   shoppers → back where they came from, or their account page. Never the admin.
+  if (signedIn) {
+    if (isStaff === undefined) return null
+    const from = location.state?.from
+    const toAdmin = typeof from === 'string' && /^\/admin(\/|\?|$)/.test(from)
+    const toAccount = typeof from !== 'string' || from === '/account'
+    if (isStaff) return <Navigate to={toAdmin ? from : toAccount ? '/admin' : safeReturnPath(from)} replace />
+    return <Navigate to={toAdmin ? '/account' : safeReturnPath(from)} replace />
+  }
 
   const submit = async (event) => {
     event.preventDefault()

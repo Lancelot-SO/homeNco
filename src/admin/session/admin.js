@@ -23,8 +23,5 @@ export function useAdmin() {
   return admin
 }
 
-// Where to land after signing in: the admin page the visitor was after (see AdminGate), or the dashboard.
-export const adminReturnPath = (from) => (typeof from === 'string' && /^\/admin(\/|\?|$)/.test(from) && !from.startsWith('/admin/sign-in') ? from : '/admin')
-
 // Whether a member of staff may open a section limited to 'manager' (owners and managers) or 'owner'.
 export const canSee = (user, min) => !min || (min === 'owner' ? user.roleKey === 'owner' : user.roleKey !== 'staff')

@@ -126,6 +126,8 @@ function AccountProvider({ children }) {
     }
   }, [])
 
+  const [team, setTeam] = useState({ userId: null, staff: false })
+
   const loadAddresses = useCallback(
     async (customerId) => {
     const { data, error } = await supabase.from('addresses').select('*').eq('customer_id', customerId).order('created_at')
@@ -158,6 +160,27 @@ function AccountProvider({ children }) {
   useEffect(() => {
     if (userId) store(window.localStorage, localKey(userId), JSON.stringify(local))
   }, [userId, local])
+
+  // Is this account on the staff list? Staff are sent to the admin instead of the shopper account pages.
+  useEffect(() => {
+    if (!userId) return undefined
+    let active = true
+    supabase
+      .from('staff')
+      .select('user_id')
+      .eq('user_id', userId)
+      .eq('is_active', true)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (error) console.error('Could not check the staff list', error)
+        if (active) setTeam({ userId, staff: Boolean(data) })
+      })
+    return () => {
+      active = false
+    }
+  }, [userId])
+  // true | false, or undefined while a signed-in account is still being checked.
+  const isStaff = !userId ? false : team.userId === userId ? team.staff : undefined
 
   const customerId = customer?.id ?? null
 
@@ -352,6 +375,7 @@ function AccountProvider({ children }) {
     () => ({
       user,
       signedIn: Boolean(user),
+      isStaff,
       customerId,
       addresses,
       payments: local.payments,
@@ -374,7 +398,7 @@ function AccountProvider({ children }) {
       removePayment,
       setDefaultPayment,
     }),
-    [user, customerId, addresses, local, signIn, register, signOut, sendPasswordReset, setNewPassword, changePassword, deleteAccount, updateProfile, updateSettings, addAddress, updateAddress, removeAddress, setDefaultAddress, addPayment, updatePayment, removePayment, setDefaultPayment],
+    [user, isStaff, customerId, addresses, local, signIn, register, signOut, sendPasswordReset, setNewPassword, changePassword, deleteAccount, updateProfile, updateSettings, addAddress, updateAddress, removeAddress, setDefaultAddress, addPayment, updatePayment, removePayment, setDefaultPayment],
   )
 
   // Nothing is shown until the saved session has been checked, so account pages never flash the sign-in screen.

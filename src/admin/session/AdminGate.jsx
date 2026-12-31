@@ -1,14 +1,16 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { canSee, useAdmin } from './admin'
 
-// Admin screens are for signed-in staff. Anyone else is sent to sign in and brought back afterwards
-// (the sign-in screen passes `location.state.from` along).
+// Admin screens are for signed-in staff. There is one sign-in page for everyone, the shop's: someone who is
+// signed out is sent there and brought back afterwards (it reads `location.state.from`). Someone signed in
+// with an account that is not on the staff list is sent to their own account page.
 function AdminGate() {
   const { status } = useAdmin()
   const location = useLocation()
   if (status === 'loading') return null
   if (status === 'staff') return <Outlet />
-  return <Navigate to="/admin/sign-in" replace state={{ from: location.pathname + location.search }} />
+  if (status === 'not-staff') return <Navigate to="/account" replace />
+  return <Navigate to="/account/sign-in" replace state={{ from: location.pathname + location.search }} />
 }
 
 // Sections only some of the team may open. `min` is 'manager' (owners and managers) or 'owner'.
