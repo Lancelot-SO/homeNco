@@ -10,9 +10,9 @@ const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
-const daysAgoOf = (date, now = new Date()) => Math.max(0, Math.round((startOfDay(now) - startOfDay(date)) / 86400000))
+export const daysAgoOf = (date, now = new Date()) => Math.max(0, Math.round((startOfDay(now) - startOfDay(date)) / 86400000))
 const timeLabel = (date) => `${date.getHours() % 12 || 12}:${String(date.getMinutes()).padStart(2, '0')}${date.getHours() < 12 ? 'am' : 'pm'}`
-const dateLabel = (date, now = new Date()) => `${date.getDate()} ${months[date.getMonth()]}${date.getFullYear() === now.getFullYear() ? '' : ` ${date.getFullYear()}`}`
+export const dateLabel = (date, now = new Date()) => `${date.getDate()} ${months[date.getMonth()]}${date.getFullYear() === now.getFullYear() ? '' : ` ${date.getFullYear()}`}`
 
 // "Today, 2:41pm", "Yesterday, 6:20pm", "26 Nov, 3:12pm"
 export const whenLabel = (value) => {
@@ -38,7 +38,7 @@ const toDbStatus = { new: 'new', paid: 'accepted', packed: 'packed', 'on-hold': 
 
 const networks = { mtn: 'MoMo', telecel: 'Telecel', vodafone: 'Telecel', at: 'AT', airteltigo: 'AT' }
 // How the lists name a payment method: MoMo, Telecel, AT, Card…
-const methodLabel = (method, network) => {
+export const methodLabel = (method, network) => {
   if (method === 'momo') return networks[(network ?? '').toLowerCase()] ?? 'MoMo'
   if (method === 'card') return 'Card'
   if (method === 'bank') return 'Bank transfer'
@@ -46,7 +46,7 @@ const methodLabel = (method, network) => {
   return method || 'Not chosen'
 }
 
-const imageUrl = (path) => (path ? supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl : undefined)
+export const imageUrl = (path) => (path ? supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl : undefined)
 const money = (value) => Number(value) || 0
 
 const toOrder = (row, staffNames) => {
