@@ -1,19 +1,4 @@
-import { orderProducts } from './orders'
-
-// What staff can add to a WhatsApp order. `short` is the name used in the message to the customer.
-// The utensil set has no product photo in the admin yet, so it has no `image`.
-export const catalog = [
-  { ...orderProducts.riceCooker, id: 'rice-cooker', short: 'Rice Cooker' },
-  { ...orderProducts.stockpot, id: 'stockpot-28', short: 'Stockpot', options: '28cm', price: 420 },
-  { id: 'utensil-set', name: 'Silicone Utensil Set', short: 'Utensil Set', sku: 'HC-UT-0207', options: 'Black', price: 230 },
-  { ...orderProducts.airFryer, id: 'air-fryer', short: 'Air Fryer' },
-  { ...orderProducts.wok, id: 'wok', short: 'Wok' },
-  { ...orderProducts.laundryBasket, id: 'laundry-basket', short: 'Laundry Basket' },
-  { ...orderProducts.knifeBlock, id: 'knife-block', short: 'Knife Block' },
-  { ...orderProducts.kettle, id: 'kettle', short: 'Kettle' },
-]
-
-export const catalogItem = (id) => catalog.find((product) => product.id === id)
+import { available, stockRows, variantName } from './products'
 
 export const orderAreas = [
   { value: 'Spintex, Accra', region: 'Greater Accra' },
@@ -33,18 +18,20 @@ export const paymentOptions = [
   { id: 'paid', title: 'Already paid', detail: 'Record a transfer reference', orderStatus: 'new', payment: { status: 'paid', method: 'Transfer' } },
 ]
 
-// The order the design shows being entered; the form opens with it.
-export const sampleDraft = {
-  phone: '024 900 3321',
-  name: 'Nana Ama',
-  lines: [
-    { id: 'rice-cooker', qty: 1 },
-    { id: 'stockpot-28', qty: 1 },
-    { id: 'utensil-set', qty: 2 },
-  ],
-  area: 'Spintex, Accra',
-  method: 'same-day',
-  address: 'Behind Shell, Spintex Road · GPS GA-110-2287',
-  payment: 'link',
-  reference: '',
-}
+// What the new-order form opens with. Each line is { id: a variant's id, qty }.
+export const emptyDraft = { phone: '', name: '', lines: [], area: 'Spintex, Accra', method: 'same-day', address: '', payment: 'link', reference: '' }
+
+// What staff can add to a WhatsApp order: every variant of the store's active products, with what is left to sell.
+// `short` is the name used in the message to the customer.
+export const orderCatalog = (products, storeId) =>
+  stockRows(products.filter((product) => product.storeId === storeId && product.status === 'active')).map(({ product, variant, name }) => ({
+    id: variant.id,
+    productId: product.uuid,
+    name,
+    short: product.shortName ?? product.name,
+    sku: variant.sku,
+    options: variantName(variant),
+    price: variant.price,
+    image: product.photos[0],
+    left: available(variant),
+  }))

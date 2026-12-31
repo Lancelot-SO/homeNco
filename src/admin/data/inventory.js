@@ -2,8 +2,7 @@ import { available } from './products'
 
 // Stock movements, purchase orders and suppliers for the Inventory screens.
 
-// The admin's "today" in the designs.
-export const today = new Date(2026, 10, 28)
+export const today = new Date()
 const shortDate = (date) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 export const todayLabel = shortDate(today)
 export const clockLabel = () => new Date().toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(' ', '')

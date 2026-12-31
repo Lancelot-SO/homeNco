@@ -3,6 +3,7 @@
 // database functions in supabase/migrations/0010_admin_orders.sql so stock and totals stay in step.
 import { supabase } from '../../shared/lib/supabase'
 import { deliveryMethods } from '../data/orders'
+import { imagePathOf } from '../data/productsStore'
 import { initialsOf } from '../data/staff'
 
 const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -208,13 +209,16 @@ export async function createOrder(order, { storeId, userId }) {
   if (saved.error) return { error: saved.error }
 
   const items = await supabase.from('order_items').insert(
-    order.items.map((item, index) => ({ order_id: saved.data.id, name: item.name, sku: item.sku ?? null, options: item.options ?? null, unit_price: item.price, quantity: item.qty, position: index + 1 })),
+    order.items.map((item, index) => ({ order_id: saved.data.id, product_id: item.productId ?? null, variant_id: item.variantId ?? null, image_path: imagePathOf(item.image) ?? null, name: item.name, sku: item.sku ?? null, options: item.options ?? null, unit_price: item.price, quantity: item.qty, position: index + 1 })),
   )
   if (items.error) {
     // An order with no lines is of no use: take it back out.
     await supabase.from('orders').delete().eq('id', saved.data.id)
     return { error: items.error }
   }
+  // Hold the items, as an order placed on the site does.
+  const held = await supabase.rpc('admin_hold_stock', { p_order: saved.data.id })
+  if (held.error) console.error('Could not hold the stock for the order', held.error)
   const events = [{ kind: 'placed', message: 'Order entered from a WhatsApp chat', is_public: true }, ...(order.messages ?? []).map((entry) => ({ kind: 'message', message: entry.text, is_public: false }))]
   await supabase.from('order_events').insert(events.map((event) => ({ ...event, order_id: saved.data.id, actor_id: userId })))
   return { number: saved.data.number }
