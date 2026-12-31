@@ -145,12 +145,12 @@ function AccountSettings() {
   }
 
   const closeEdit = () => setEditing(null)
-  const onEdited = () => {
+  const onEdited = (message) => {
     if (editing === 'password') {
       updateSettings({ passwordChangedAt: new Date().toISOString() })
       saved('Password updated')
     } else {
-      saved()
+      saved(message)
     }
     closeEdit()
   }
@@ -200,7 +200,7 @@ function AccountSettings() {
                 Personal details
               </h2>
               {/* Remounts with fresh values when the profile is changed elsewhere (e.g. "Change number"). */}
-              <SettingsProfileForm key={[user.name, user.email, user.phone, user.birthday].join('|')} onSaved={() => saved()} />
+              <SettingsProfileForm key={[user.name, user.email, user.phone, user.birthday].join('|')} onSaved={(message) => saved(message)} />
             </section>
 
             <section aria-labelledby="settings-security" className={`hidden lg:block ${card}`}>

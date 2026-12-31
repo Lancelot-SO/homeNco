@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { WishlistContext } from './wishlist'
 
-const storageKey = 'wishlist.v1'
+const storageKey = 'wishlist.v2'
 
 const read = () => {
   try {
@@ -22,7 +22,8 @@ const toItem = (product, addedAt = new Date().toISOString()) => ({
   addedAt,
 })
 
-// Mock wishlist kept in localStorage until the backend exists. `initialItems` seeds a first visit: an array of products.
+// The wishlist, kept in this browser. For a signed-in shopper a brand's account code mirrors it to the database
+// (see `replace`). `initialItems` seeds a first visit: an array of products.
 function WishlistProvider({ children, initialItems = [] }) {
   const [items, setItems] = useState(() => read() ?? initialItems.filter(Boolean).map((product) => toItem(product, product.addedAt)))
 
@@ -51,8 +52,10 @@ function WishlistProvider({ children, initialItems = [] }) {
     [has, add, remove],
   )
   const clear = useCallback(() => setItems([]), [])
+  // Swaps every saved item at once: an array of products (each may carry `addedAt`), newest first.
+  const replace = useCallback((products) => setItems(products.map((product) => toItem(product, product.addedAt))), [])
 
-  const value = useMemo(() => ({ items, count: items.length, has, toggle, add, remove, clear }), [items, has, toggle, add, remove, clear])
+  const value = useMemo(() => ({ items, count: items.length, has, toggle, add, remove, clear, replace }), [items, has, toggle, add, remove, clear, replace])
 
   return <WishlistContext.Provider value={value}>{children}</WishlistContext.Provider>
 }

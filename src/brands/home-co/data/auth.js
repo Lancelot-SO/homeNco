@@ -1,4 +1,4 @@
-// Copy, rules and validation for the sign-in screens. Everything is a local mock: nothing here is sent or stored.
+// Copy, rules and validation for the sign-in screens.
 import airFryer from '../assets/images/air-fryer.png'
 import dutchOven from '../assets/images/auth-dutch-oven.webp'
 import kettle from '../assets/images/auth-kettle.webp'
@@ -14,7 +14,8 @@ export const authTabs = [
 export const accountPerks = ['Save favourites to your wishlist', 'Track orders and get WhatsApp updates', 'Check out faster with saved addresses and MoMo']
 
 export const helpLine = 'Need help? WhatsApp +233 20 738 6135'
-export const unavailableNote = 'Google sign-in is not available in this preview.'
+export const unavailableNote = 'Google sign-in is coming soon. Use your email and password for now.'
+export const whatsAppUnavailableNote = 'WhatsApp codes are coming soon. Use your email and password for now.'
 
 export const codeLength = 6
 export const resendSeconds = 45

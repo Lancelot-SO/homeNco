@@ -1,20 +1,6 @@
-// Mock wishlist data. Replace with Supabase queries in the backend phase.
+// Wishlist page helpers.
 import { orderWhatsAppLink } from './basket'
 import { getProduct } from './products'
-
-const pick = (slugs) => slugs.map(getProduct).filter(Boolean)
-
-// What a first-time visitor's wishlist holds, so the wishlist screen has content to show.
-export const seedWishlist = pick([
-  'honeycomb-stainless-wok',
-  'stainless-steel-stockpot',
-  'non-stick-frying-pan-28cm',
-  'digital-air-fryer',
-  'sonifer-stainless-blender',
-  'stainless-electric-kettle',
-  'silicone-utensil-set',
-  '12-piece-dinner-set',
-])
 
 // Pills on the saved cards. `discount` shows the saving against the old price.
 const badges = {
@@ -81,6 +67,8 @@ export const emptyWishlist = {
 }
 
 // "Popular right now" under the empty wishlist.
+const pick = (slugs) => slugs.map(getProduct).filter(Boolean)
+
 export const wishlistPopular = pick(['honeycomb-stainless-wok', 'digital-air-fryer', 'stainless-electric-kettle', '12-piece-dinner-set']).map((product) => ({
   slug: product.slug,
   name: product.name,

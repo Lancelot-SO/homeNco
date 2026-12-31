@@ -1,14 +1,17 @@
 import { useState } from 'react'
+import { useAccount } from '../account/account'
 import { validatePassword } from '../data/settings'
 import { primaryButton, secondaryButton } from './overlayStyles'
 import { SettingsField } from './SettingsField'
 
 const empty = { current: '', next: '', confirm: '' }
 
-// Change password. The values are checked locally and dropped on submit: nothing is stored or sent.
+// Change password. The values go to Supabase Auth and are dropped afterwards: nothing is stored here.
 function SettingsPasswordForm({ onSaved, onCancel }) {
   const [values, setValues] = useState(empty)
+  const { changePassword } = useAccount()
   const [errors, setErrors] = useState({})
+  const [busy, setBusy] = useState(false)
 
   const bind = (key) => ({
     type: 'password',
@@ -20,11 +23,19 @@ function SettingsPasswordForm({ onSaved, onCancel }) {
     },
   })
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
+    if (busy) return
     const next = validatePassword(values)
     setErrors(next)
     if (Object.keys(next).length) return
+    setBusy(true)
+    const result = await changePassword({ current: values.current, next: values.next })
+    setBusy(false)
+    if (result.error) {
+      setErrors({ [result.field ?? 'next']: result.error })
+      return
+    }
     setValues(empty)
     onSaved()
   }
@@ -35,8 +46,8 @@ function SettingsPasswordForm({ onSaved, onCancel }) {
       <SettingsField label="New password" autoComplete="new-password" hint="At least 8 characters, with a letter and a number" {...bind('next')} />
       <SettingsField label="Confirm new password" autoComplete="new-password" {...bind('confirm')} />
       <div className="flex flex-col gap-[14px] lg:flex-row-reverse lg:justify-start lg:gap-2.5">
-        <button type="submit" className={primaryButton}>
-          Update password
+        <button type="submit" disabled={busy} className={primaryButton}>
+          {busy ? 'Updating…' : 'Update password'}
         </button>
         <button type="button" onClick={onCancel} className={secondaryButton}>
           Cancel

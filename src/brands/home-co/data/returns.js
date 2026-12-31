@@ -1,5 +1,4 @@
-// Mock returns. Replace with Supabase queries in the backend phase.
-import damagePhoto from '../assets/images/order-item-tumblers.png'
+// Return reasons, policy text and progress steps. Returns themselves come from the database (orders/orderApi.js).
 import { paymentLabel } from './orders'
 
 // Why something is coming back. `fault` reasons are our mistake: the delivery fee is refunded too.
@@ -43,10 +42,12 @@ export const refundSummary = (order, selection = [], reasonId) => {
       return item && { key, item, quantity, amount: item.price * quantity }
     })
     .filter(Boolean)
-  const items = lines.reduce((sum, line) => sum + line.amount, 0)
+  // What was paid for the items: a discount on the order comes off the refund in proportion.
+  const share = order.subtotal > 0 && order.discount > 0 ? 1 - order.discount / order.subtotal : 1
+  const items = Math.round(lines.reduce((sum, line) => sum + line.amount, 0) * share * 100) / 100
   const fee = typeof order.delivery === 'number' ? order.delivery : (order.details?.delivery?.fee ?? 0)
   const delivery = lines.length > 0 && getReturnReason(reasonId)?.fault ? fee : 0
-  return { lines, items, delivery, total: items + delivery, to: refundDestination(order) }
+  return { lines, items, delivery, total: Math.round((items + delivery) * 100) / 100, to: refundDestination(order) }
 }
 
 // "MTN MoMo ···· 4567"
@@ -93,25 +94,8 @@ export const returnTimeline = (item, { method = item.method, window = item.picku
   })
 }
 
-// Returns that already exist for the mock order history:
-// [{ id, orderId, createdAt, status, items: [{ key, quantity }], reason, note, method, ... }]
-//   status   'requested' | 'approved' | 'scheduled' | 'received' | 'refunded'
+// A return: { id, orderId, createdAt, status, items: [{ key, quantity }], reason, note, method, refund, events, pickup, photos }
+//   status   'requested' | 'approved' | 'scheduled' | 'received' | 'refunded' | 'rejected'
 //   reason   a returnReasons id; method: a returnMethods id
-//   refund   { items, delivery, total, to } as worked out by refundSummary when the return was made
-//   events   { [status]: ISO time it happened }; pickup: { window }; photos: [{ name, url }]
-export const seedReturns = [
-  {
-    id: 'R-2291',
-    orderId: 'HC-10276',
-    createdAt: '2026-09-23T10:12:00',
-    status: 'scheduled',
-    items: [{ key: 'ribbed-tumblers-set-of-4', quantity: 1 }],
-    reason: 'damaged',
-    note: '',
-    method: 'pickup',
-    refund: { items: 145, delivery: 0, total: 145, to: 'Card' },
-    events: { approved: '2026-09-23T11:40:00' },
-    pickup: { window: 'Tomorrow, 10am – 1pm' },
-    photos: [{ name: 'Damaged tumblers', url: damagePhoto }],
-  },
-]
+//   refund   { items, delivery, total, to }
+//   events   { [status]: ISO time it happened }; pickup: { window }

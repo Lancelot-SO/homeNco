@@ -1,4 +1,4 @@
-// Mock account data. Replace with Supabase queries in the backend phase.
+// Account section helpers.
 import { formatMoney } from './basket'
 
 // The account section's tabs, shared by the account and order pages.
@@ -11,25 +11,17 @@ export const accountTabs = [
   { id: 'settings', label: 'Settings', to: '/account/settings' },
 ]
 
-// The signed-in shopper the designs show, and what a first visit starts with.
-export const seedAccount = {
-  user: { name: 'Ama Mensah', email: 'ama.mensah@gmail.com', phone: '+233 24 123 4567', memberSince: '2025-03-01' },
-  addresses: [
-    { id: 'home', label: 'Home', name: 'Ama Mensah', phone: '+233 24 123 4567', region: 'Greater Accra', city: 'East Legon', gps: 'GA-492-7413', address: 'No. 14 Lagos Avenue, near A&C Mall', isDefault: true },
-    { id: 'work', label: 'Work', name: 'Ama Mensah', phone: '+233 24 123 4567', region: 'Greater Accra', city: 'Ridge', gps: 'GA-110-2287', address: '3rd Floor, Heritage Tower', isDefault: false },
-    { id: 'mums-house', label: 'Mum’s house', name: 'Akua Mensah', phone: '+233 20 555 0192', region: 'Ashanti', city: 'Kumasi', gps: 'AK-039-5521', address: 'No. 7 Ahodwo Roundabout Road, near Golden Tulip', isDefault: false },
-  ],
-  payments: [
-    { id: 'mtn-4567', type: 'momo', network: 'mtn', label: 'MTN MoMo', last4: '4567', isDefault: true },
-    { id: 'telecel-0915', type: 'momo', network: 'telecel', label: 'Telecel Cash', last4: '0915', isDefault: false },
-    { id: 'visa-4421', type: 'card', brand: 'visa', label: 'Visa', last4: '4421', expiry: '08/28', isDefault: false },
-  ],
-  settings: {},
-}
-
 const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 export const firstName = (user) => (user?.name ?? '').trim().split(/\s+/)[0] ?? ''
+
+// "AM" for Ama Mensah; one letter for a single name, the email's first letter when there is no name.
+export const initials = (user) => {
+  const words = (user?.name ?? '').trim().split(/\s+/).filter(Boolean)
+  const letters = words.length > 1 ? [words[0], words[words.length - 1]] : words
+  const text = letters.map((word) => [...word][0]).join('') || (user?.email ?? '').trim()[0] || ''
+  return text.toUpperCase()
+}
 
 // "March 2025"
 export const memberSinceLabel = (user) => {

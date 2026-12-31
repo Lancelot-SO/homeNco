@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { useAccount } from '../account/account'
 import { AuthCheckbox, AuthField, AuthPasswordField } from '../components/AuthField'
-import { AuthDivider, AuthTabbedLayout } from '../components/AuthLayout'
+import { AuthDivider, AuthNote, AuthTabbedLayout } from '../components/AuthLayout'
 import AuthOtherWays from '../components/AuthOtherWays'
 import { primaryButton, textLink } from '../components/authStyles'
 import { authImages, emailError, formatGhanaPhone, nameError, newAccountPasswordError, phoneError } from '../data/auth'
@@ -13,10 +13,13 @@ function Register() {
   const { signedIn, register } = useAccount()
   const location = useLocation()
   const [form, setForm] = useState(empty)
-  // The password stays in this component's state only: it is validated here and never passed on.
+  // The password stays in this component's state until it is sent to Supabase Auth; it is never stored here.
   const [password, setPassword] = useState('')
   const [whatsappUpdates, setWhatsappUpdates] = useState(true)
   const [errors, setErrors] = useState({})
+  const [busy, setBusy] = useState(false)
+  // The address the confirmation link went to.
+  const [sentTo, setSentTo] = useState('')
 
   // Also where a new account lands once it is created.
   if (signedIn) return <Navigate to="/account" replace />
@@ -28,13 +31,22 @@ function Register() {
     if (errors[field]) setErrors((current) => ({ ...current, [field]: '' }))
   }
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
+    if (busy) return
     const next = { name: nameError(form.name), email: emailError(form.email), phone: phoneError(form.phone), password: newAccountPasswordError(password) }
     setErrors(next)
     if (Object.values(next).some(Boolean)) return
+    setBusy(true)
+    const email = form.email.trim()
+    const result = await register({ name: form.name.trim(), email, phone: formatGhanaPhone(form.phone), password, whatsappUpdates })
+    setBusy(false)
+    if (result.error) {
+      setErrors({ password: result.error })
+      return
+    }
     setPassword('')
-    register({ name: form.name.trim(), email: form.email.trim(), phone: formatGhanaPhone(form.phone), whatsappUpdates })
+    if (result.needsConfirmation) setSentTo(email)
   }
 
   return (
@@ -48,6 +60,11 @@ function Register() {
       title="Create your account"
       intro="It takes less than a minute. One account works across HOME & CO., Nev Gray and Miss Keela."
     >
+      {sentTo && (
+        <AuthNote role="status">
+          Check your inbox. We sent a link to {sentTo}: open it to confirm your email, then sign in.
+        </AuthNote>
+      )}
       <form onSubmit={submit} noValidate className="flex flex-col gap-[14px] lg:gap-5">
         <AuthField label="Full name" name="name" type="text" autoComplete="name" placeholder="e.g. Ama Mensah" value={form.name} onChange={edit('name')} error={errors.name} />
         <AuthField
@@ -68,12 +85,12 @@ function Register() {
         <AuthCheckbox checked={whatsappUpdates} onChange={setWhatsappUpdates}>
           Send me order updates and offers on WhatsApp
         </AuthCheckbox>
-        <button type="submit" className={primaryButton.brand}>
-          Create account
+        <button type="submit" disabled={busy} className={primaryButton.brand}>
+          {busy ? 'Creating your account…' : 'Create account'}
         </button>
       </form>
       <AuthDivider />
-      <AuthOtherWays phone={form.phone} />
+      <AuthOtherWays />
       <p className="text-center text-[14px] leading-[1.5] font-medium text-[#111] lg:text-left lg:leading-[normal] lg:text-[#1f1d1a]">
         Already have an account?{' '}
         <Link to="/account/sign-in" state={location.state} className={`${textLink} underline lg:font-medium lg:no-underline`}>

@@ -10,6 +10,7 @@ function SettingsProfileForm({ fields = profileFields, onSaved, onCancel }) {
   const { user, updateProfile } = useAccount()
   const [values, setValues] = useState(() => profileValues(user))
   const [errors, setErrors] = useState({})
+  const [busy, setBusy] = useState(false)
   const has = (field) => fields.includes(field)
 
   const bind = (key) => ({
@@ -21,13 +22,22 @@ function SettingsProfileForm({ fields = profileFields, onSaved, onCancel }) {
     },
   })
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
+    if (busy) return
     const next = validateProfile(values, fields)
     setErrors(next)
     if (Object.keys(next).length) return
-    updateProfile(profilePatch(values, fields))
-    onSaved?.()
+    setBusy(true)
+    const result = await updateProfile(profilePatch(values, fields))
+    setBusy(false)
+    if (result.error) {
+      // Shown under the first field of the form.
+      setErrors({ [fields.includes('name') ? 'firstName' : fields[0]]: result.error })
+      return
+    }
+    // A new email address only takes effect once it has been confirmed.
+    onSaved?.(result.emailPending ? 'Check your new email address for a link to confirm the change' : undefined)
   }
 
   return (

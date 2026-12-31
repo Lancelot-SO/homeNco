@@ -10,24 +10,25 @@ import { useAdmin } from '../session/admin'
 const dangerLink = `rounded-[4px] text-[#b42318] font-semibold hover:underline ${focusRing}`
 
 function Profile() {
-  const { user, sessions, updateProfile, endSession, signOut } = useAdmin()
+  const { user, updateProfile, changePassword, signOutEverywhere } = useAdmin()
   const [form, setForm] = useState({ name: user.name, email: user.email, phone: user.phone })
-  // Passwords stay in this component's state only: the mock never checks, stores or sends them.
   const [passwords, setPasswords] = useState({ current: '', next: '' })
   const [errors, setErrors] = useState({})
-  const [saved, setSaved] = useState(false)
+  const [saved, setSaved] = useState('')
+  const [busy, setBusy] = useState(false)
   // Chosen photo, shown for this visit only; uploads start with the backend.
   const [photo, setPhoto] = useState(null)
   const photoInput = useRef(null)
 
   const edit = (group, setGroup, field) => (event) => {
     setGroup({ ...group, [field]: event.target.value })
-    setSaved(false)
+    setSaved('')
     if (errors[field]) setErrors((current) => ({ ...current, [field]: '' }))
   }
 
-  const save = (event) => {
+  const save = async (event) => {
     event.preventDefault()
+    if (busy) return
     const changingPassword = Boolean(passwords.current || passwords.next)
     const next = {
       name: form.name.trim() ? '' : 'Enter your name',
@@ -38,19 +39,34 @@ function Profile() {
     }
     setErrors(next)
     if (Object.values(next).some(Boolean)) return
-    updateProfile({ name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim() })
+    setBusy(true)
+    const profile = await updateProfile({ name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim() })
+    if (profile.error) {
+      setBusy(false)
+      setErrors({ name: profile.error })
+      return
+    }
+    if (changingPassword) {
+      const password = await changePassword(passwords)
+      if (password.error) {
+        setBusy(false)
+        setErrors({ [password.field ?? 'next']: password.error })
+        return
+      }
+    }
+    setBusy(false)
     setPasswords({ current: '', next: '' })
-    setSaved(true)
+    setSaved(profile.emailPending ? `Profile saved. We sent a link to ${profile.emailPending}: your email changes once you open it.` : 'Profile saved.')
   }
 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-6">
-      <PageHeader title="My profile" actions={<Button type="submit">Save</Button>}>
+      <PageHeader title="My profile" actions={<Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button>}>
         Your login, contact details and sessions.
       </PageHeader>
       {saved && (
         <p role="status" className="-mt-3 text-[13px] font-medium text-[#027a48]">
-          Profile saved.
+          {saved}
         </p>
       )}
       <div className="flex flex-col items-start gap-6 xl:flex-row">
@@ -109,25 +125,14 @@ function Profile() {
             <h2 id="admin-profile-sessions" className="text-[16px] font-semibold text-[#111]">
               Active sessions
             </h2>
-            <ul className="flex flex-col gap-4">
-              {sessions.map((session) => (
-                <li key={session.id} className="flex items-center gap-2.5">
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="truncate text-[13px] font-semibold text-[#111]">{session.device}</span>
-                    <span className="truncate text-[12px] text-[#6b6b6b]">{session.detail}</span>
-                  </div>
-                  {!session.current && (
-                    <button type="button" onClick={() => endSession(session.id)} aria-label={`Sign out of ${session.device}`} className={`${dangerLink} shrink-0 text-[12px]`}>
-                      Sign out
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <div className="flex flex-col gap-0.5">
+              <span className="truncate text-[13px] font-semibold text-[#111]">This device</span>
+              <span className="text-[12px] text-[#6b6b6b]">Signed in now. A list of your other devices isn’t available yet; the button below signs all of them out.</span>
+            </div>
           </section>
           <div className={`${card} flex p-6`}>
             {/* Signing out of this device too sends the visitor back to the sign-in screen (see AdminGate). */}
-            <button type="button" onClick={signOut} className={`${dangerLink} flex items-center gap-2.5 text-[13px]`}>
+            <button type="button" onClick={signOutEverywhere} className={`${dangerLink} flex items-center gap-2.5 text-[13px]`}>
               <img src={logoutIcon} alt="" />
               Sign out of all devices
             </button>

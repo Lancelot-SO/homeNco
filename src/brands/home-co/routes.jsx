@@ -1,4 +1,4 @@
-import { Outlet, Route } from 'react-router'
+import { Navigate, Outlet, Route } from 'react-router'
 import AccountGate from './account/AccountGate'
 import About from './pages/About'
 import Contact from './pages/Contact'
@@ -14,7 +14,6 @@ import SignIn from './pages/SignIn'
 import Register from './pages/Register'
 import ForgotPassword from './pages/ForgotPassword'
 import NewPassword from './pages/NewPassword'
-import WhatsAppCode from './pages/WhatsAppCode'
 import Account from './pages/Account'
 import Wishlist from './pages/Wishlist'
 import Addresses from './pages/Addresses'
@@ -24,6 +23,7 @@ import SavedPayments from './pages/SavedPayments'
 import ReferFriend from './pages/ReferFriend'
 import CheckoutLayout from './components/CheckoutLayout'
 import Layout from './components/Layout'
+import OrdersGate from './orders/OrdersGate'
 import OrdersProvider from './orders/OrdersProvider'
 import Bundle from './pages/Bundle'
 import Cart from './pages/Cart'
@@ -78,7 +78,8 @@ export const homeCoRoutes = (
     <Route path="account/register" element={<Register />} />
     <Route path="account/forgot-password" element={<ForgotPassword />} />
     <Route path="account/new-password" element={<NewPassword />} />
-    <Route path="account/whatsapp-code" element={<WhatsAppCode />} />
+    {/* WhatsApp codes are not connected yet. */}
+    <Route path="account/whatsapp-code" element={<Navigate to="/account/sign-in" replace />} />
     <Route element={<AccountGate />}>
       <Route path="account" element={<Account />} />
       <Route path="account/addresses" element={<Addresses />} />
@@ -87,6 +88,12 @@ export const homeCoRoutes = (
       <Route path="account/payments" element={<SavedPayments />} />
       <Route path="account/settings" element={<AccountSettings />} />
       <Route path="account/refer" element={<ReferFriend />} />
+      <Route element={<OrdersGate />}>
+        <Route path="orders" element={<Orders />} />
+        <Route path="orders/:id" element={<OrderDetail />} />
+        <Route path="orders/:id/return" element={<ReturnRequest />} />
+        <Route path="returns/:id" element={<ReturnStatus />} />
+      </Route>
     </Route>
     <Route path="wishlist" element={<Wishlist />} />
     <Route path="about" element={<About />} />
@@ -97,10 +104,6 @@ export const homeCoRoutes = (
     <Route path="privacy" element={<PrivacyPolicy />} />
     <Route path="terms" element={<Terms />} />
     <Route path="track-order" element={<TrackOrder />} />
-    <Route path="orders" element={<Orders />} />
-    <Route path="orders/:id" element={<OrderDetail />} />
-    <Route path="orders/:id/return" element={<ReturnRequest />} />
-    <Route path="returns/:id" element={<ReturnStatus />} />
     <Route path="compare" element={<Compare />} />
     <Route path="bundles/:slug" element={<Bundle />} />
     <Route path="collections/:slug" element={<Collection />} />

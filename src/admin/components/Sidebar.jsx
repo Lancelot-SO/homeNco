@@ -3,7 +3,7 @@ import { Link, NavLink } from 'react-router'
 import chevronDown from '../assets/icons/chevron-down-16.svg'
 import logo from '../assets/icons/logo.svg'
 import { navFooter, navGroups } from '../data/nav'
-import { useAdmin } from '../session/admin'
+import { canSee, useAdmin } from '../session/admin'
 import StoreMenu from './StoreMenu'
 import { focusRing } from './styles'
 
@@ -62,20 +62,25 @@ function Sidebar() {
           {storeMenuAnchor && <StoreMenu anchor={storeMenuAnchor} onClose={() => setStoreMenuAnchor(null)} />}
         </div>
         <nav aria-label="Admin" className="flex flex-col gap-5">
-          {navGroups.map((group) => (
-            <div key={group.label} className="flex flex-col gap-0.5">
-              <p className="pb-1.5 pl-3 text-[11px] font-semibold text-[#7a7772]">{group.label}</p>
-              {group.items.map((item) => (
-                <NavItem key={item.to} item={item} />
-              ))}
-            </div>
-          ))}
+          {navGroups
+            .map((group) => ({ ...group, items: group.items.filter((item) => canSee(user, item.min)) }))
+            .filter((group) => group.items.length)
+            .map((group) => (
+              <div key={group.label} className="flex flex-col gap-0.5">
+                <p className="pb-1.5 pl-3 text-[11px] font-semibold text-[#7a7772]">{group.label}</p>
+                {group.items.map((item) => (
+                  <NavItem key={item.to} item={item} />
+                ))}
+              </div>
+            ))}
         </nav>
       </div>
       <div className="flex flex-col gap-0.5">
-        {navFooter.map((item) => (
-          <NavItem key={item.to} item={item} />
-        ))}
+        {navFooter
+          .filter((item) => canSee(user, item.min))
+          .map((item) => (
+            <NavItem key={item.to} item={item} />
+          ))}
         <Link to="/admin/profile" className={`flex items-center gap-2.5 rounded-[10px] px-3 pt-3 pb-1 ${focusRing}`}>
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f5f5f5] text-[13px] font-bold text-[#111]">{user.initials}</span>
           <span className="flex min-w-0 flex-col gap-0.5">

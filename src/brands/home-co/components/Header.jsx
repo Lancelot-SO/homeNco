@@ -10,19 +10,29 @@ import menuIcon from '../assets/icons/menu.svg'
 import searchIcon from '../assets/icons/search.svg'
 import userIcon from '../assets/icons/user.svg'
 import { useCart } from '../../../shared/context/cart'
+import { useAccount } from '../account/account'
+import { initials } from '../data/account'
 import { navLinks } from '../data/home'
 import Icon from '../../../shared/components/Icon'
 import MobileMenu from './MobileMenu'
 import SearchSuggestions from './SearchSuggestions'
 import ShopMenu from './ShopMenu'
 
+const accountLinks = [
+  { label: 'My account', to: '/account' },
+  { label: 'Orders', to: '/orders' },
+  { label: 'Wishlist', to: '/wishlist' },
+  { label: 'Settings', to: '/account/settings' },
+]
+
 function Header() {
   const { count } = useCart()
+  const { user, signedIn, signOut } = useAccount()
   const navigate = useNavigate()
   const location = useLocation()
   const headerRef = useRef(null)
   const [query, setQuery] = useState('')
-  // One overlay at a time: 'shop' (mega menu), 'search' (suggestions) or 'menu' (mobile).
+  // One overlay at a time: 'shop' (mega menu), 'search' (suggestions), 'account' (signed-in menu) or 'menu' (mobile).
   // It remembers the page it was opened on, so navigating anywhere closes it.
   const [overlay, setOverlay] = useState(null)
   const isOpen = (panel) => overlay?.panel === panel && overlay.key === location.key
@@ -32,10 +42,11 @@ function Header() {
   const shopOpen = isOpen('shop')
   const menuOpen = isOpen('menu')
   const suggestionsOpen = isOpen('search') && query.trim() !== ''
+  const accountOpen = isOpen('account')
   const dropdownOpen = shopOpen || suggestionsOpen
 
   useEffect(() => {
-    if (!dropdownOpen && !menuOpen) return
+    if (!dropdownOpen && !menuOpen && !accountOpen) return
     const onKeyDown = (event) => {
       if (event.key === 'Escape') setOverlay(null)
     }
@@ -48,7 +59,14 @@ function Header() {
       document.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('pointerdown', onPointerDown)
     }
-  }, [dropdownOpen, menuOpen])
+  }, [dropdownOpen, menuOpen, accountOpen])
+
+  // Leave for the home page first: signing out on an account page would bounce the visitor to the sign-in screen.
+  const onSignOut = () => {
+    close()
+    navigate('/')
+    signOut()
+  }
 
   const onSearch = (event) => {
     event.preventDefault()
@@ -59,7 +77,7 @@ function Header() {
   }
 
   return (
-    <header ref={headerRef} className={`relative ${dropdownOpen ? 'z-40' : ''}`}>
+    <header ref={headerRef} className={`relative ${dropdownOpen || accountOpen ? 'z-40' : ''}`}>
       {/* Scrim over the page; the header row and its dropdowns come later in the DOM, so they stay on top. */}
       {dropdownOpen && <div aria-hidden onClick={close} className="fixed inset-0 hidden bg-[#111]/[0.32] lg:block" />}
       <div className="relative bg-white">
@@ -140,9 +158,40 @@ function Header() {
             <Link to="/search" aria-label="Search" className="lg:hidden">
               <Icon src={mobileSearchIcon} />
             </Link>
-            <Link to="/account" aria-label="Account" className="hidden lg:block">
-              <Icon src={userIcon} />
-            </Link>
+            {signedIn ? (
+              <div className="relative hidden lg:block">
+                <button
+                  type="button"
+                  aria-label="Your account"
+                  aria-expanded={accountOpen}
+                  aria-controls="account-menu"
+                  onClick={() => (accountOpen ? close() : open('account'))}
+                  className="flex size-9 items-center justify-center rounded-full bg-brand text-[13px] leading-none font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                >
+                  {initials(user)}
+                </button>
+                {accountOpen && (
+                  <div id="account-menu" className="absolute top-[calc(100%+12px)] right-0 z-10 flex w-[240px] flex-col rounded-[12px] border border-line bg-white py-2 shadow-[0_12px_32px_rgba(17,17,17,0.12)]">
+                    <p className="flex flex-col border-b border-line px-4 pt-1.5 pb-3 leading-[1.45]">
+                      <span className="truncate text-[14px] font-semibold text-[#111]">{user.name || 'Your account'}</span>
+                      <span className="truncate text-[12px] text-[#6b6b6b]">{user.email}</span>
+                    </p>
+                    {accountLinks.map((link) => (
+                      <Link key={link.to} to={link.to} className="px-4 py-2.5 text-[14px] leading-[1.45] text-[#111] hover:bg-[#f5f5f5]">
+                        {link.label}
+                      </Link>
+                    ))}
+                    <button type="button" onClick={onSignOut} className="border-t border-line px-4 pt-3 pb-2 text-left text-[14px] leading-[1.45] font-semibold text-brand hover:bg-[#f5f5f5]">
+                      Sign out
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link to="/account" aria-label="Account" className="hidden lg:block">
+                <Icon src={userIcon} />
+              </Link>
+            )}
             <Link to="/cart" aria-label={`Basket, ${count} items`} className="relative flex shrink-0">
               <Icon src={cartIcon} mobileSrc={mobileCartIcon} />
               {count > 0 && (

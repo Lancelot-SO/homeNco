@@ -11,35 +11,36 @@ import truckIcon from '../assets/icons/nav-truck-18.svg'
 import userIcon from '../assets/icons/nav-user-18.svg'
 
 // Sidebar groups. `badge.tone` is 'brand' (work waiting) or 'danger' (needs attention).
+// `min` limits a section to 'manager' (owners and managers) or 'owner'; without it every member of staff sees it.
 export const navGroups = [
   { label: 'Overview', items: [{ label: 'Dashboard', to: '/admin', end: true, icon: dashboardIcon }] },
   {
     label: 'Sales',
     items: [
       { label: 'Orders', to: '/admin/orders', icon: cartIcon, badge: { count: 12, tone: 'brand' } },
-      { label: 'Payments', to: '/admin/payments', icon: cardIcon },
-      { label: 'Customers', to: '/admin/customers', icon: userIcon },
+      { label: 'Payments', to: '/admin/payments', icon: cardIcon, min: 'manager' },
+      { label: 'Customers', to: '/admin/customers', icon: userIcon, min: 'manager' },
     ],
   },
   {
     label: 'Catalogue',
     items: [
-      { label: 'Products', to: '/admin/products', icon: tagIcon },
-      { label: 'Inventory', to: '/admin/inventory', icon: packageIcon, badge: { count: 5, tone: 'danger' } },
-      { label: 'Discounts', to: '/admin/discounts', icon: tagIcon },
+      { label: 'Products', to: '/admin/products', icon: tagIcon, min: 'manager' },
+      { label: 'Inventory', to: '/admin/inventory', icon: packageIcon, badge: { count: 5, tone: 'danger' }, min: 'manager' },
+      { label: 'Discounts', to: '/admin/discounts', icon: tagIcon, min: 'manager' },
     ],
   },
   {
     label: 'Store',
     items: [
       { label: 'Delivery', to: '/admin/delivery', icon: truckIcon },
-      { label: 'Content', to: '/admin/content', icon: contentIcon },
-      { label: 'Reports', to: '/admin/reports', icon: chartIcon },
+      { label: 'Content', to: '/admin/content', icon: contentIcon, min: 'manager' },
+      { label: 'Reports', to: '/admin/reports', icon: chartIcon, min: 'manager' },
     ],
   },
 ]
 
 export const navFooter = [
-  { label: 'Settings', to: '/admin/settings', icon: settingsIcon },
+  { label: 'Settings', to: '/admin/settings', icon: settingsIcon, min: 'owner' },
   { label: 'Help & support', to: '/admin/help', icon: infoIcon },
 ]

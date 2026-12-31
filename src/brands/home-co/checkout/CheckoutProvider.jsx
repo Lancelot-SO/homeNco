@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useCart } from '../../../shared/context/cart'
+import { placeOrder } from '../orders/orderApi'
 import { CheckoutContext } from './checkout'
 
 const storageKey = 'homeco.checkout.v1'
@@ -43,7 +44,8 @@ const read = () => {
   }
 }
 
-// Mock checkout state for HOME & CO., kept for the browser session. Nothing is sent anywhere.
+// What the shopper has entered at checkout, kept for the browser session, and the order it becomes.
+// Card details stay in memory and are never stored or sent to our database.
 function CheckoutProvider({ children }) {
   const cart = useCart()
   const [state, setState] = useState(() => read() ?? { details: emptyDetails, lastOrder: null })
@@ -71,17 +73,9 @@ function CheckoutProvider({ children }) {
   const reset = useCallback(() => setState((current) => ({ ...current, details: emptyDetails })), [])
 
   const completeOrder = useCallback(
-    (extra = {}) => {
-      const { card: _card, ...payment } = state.details.payment
-      const order = {
-        id: `HC-${String(Date.now()).slice(-5)}`,
-        placedAt: new Date().toISOString(),
-        items: cart.items,
-        subtotal: cart.subtotal,
-        promo: cart.promo,
-        details: { ...state.details, payment },
-        ...extra,
-      }
+    async ({ total } = {}) => {
+      const order = await placeOrder({ items: cart.items, promo: cart.promo, details: state.details, total })
+      order.details.mode = state.details.mode
       setState({ details: emptyDetails, lastOrder: order })
       cart.clear()
       return order

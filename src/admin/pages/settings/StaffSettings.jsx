@@ -1,59 +1,99 @@
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { useCallback, useEffect, useState } from 'react'
+import { supabase } from '../../../shared/lib/supabase'
 import checkIcon from '../../assets/settings/check-green-16.svg'
 import plusIcon from '../../assets/settings/plus-white-16.svg'
 import Button from '../../components/Button'
 import Modal, { ModalActions } from '../../components/Modal'
 import StatusPill from '../../components/StatusPill'
-import { card, textLink } from '../../components/styles'
+import { card } from '../../components/styles'
 import SettingsCard from '../../components/settings/SettingsCard'
 import SettingsPage from '../../components/settings/SettingsPage'
 import StaffModal from '../../components/settings/StaffModal'
 import { settingsTable } from '../../components/settings/table'
-import { permissionRoles, permissions, roleTones, seedStaff, storeLabel } from '../../data/settingsStaff'
-import { invite } from '../../data/staff'
+import { permissionRoles, permissions, roleAccess, roleTones, storeIdsOf, storeLabel, toInvite, toMember } from '../../data/settingsStaff'
 import { useAdmin } from '../../session/admin'
 
 const { headCell, cell } = settingsTable
 
 function StaffSettings() {
   const { user } = useAdmin()
-  const [staff, setStaff] = useState(seedStaff)
+  // The team and the invites still waiting, from the database. Only an owner may change them.
+  const [team, setTeam] = useState({ loaded: false, members: [], invites: [], error: '' })
+  const canManage = user.roleKey === 'owner'
+  const inviteLink = `${window.location.origin}/admin/invite`
+
+  const load = useCallback(async () => {
+    const [members, invites] = await Promise.all([
+      supabase.from('staff').select('*').eq('is_active', true).order('created_at'),
+      supabase.from('staff_invites').select('*').is('accepted_at', null).order('created_at'),
+    ])
+    const failed = members.error ?? invites.error
+    if (failed) console.error('Could not load the team', failed)
+    setTeam({ loaded: true, members: (members.data ?? []).map(toMember), invites: (invites.data ?? []).map(toInvite), error: failed ? 'We couldn’t load the team. Reload the page to try again.' : '' })
+  }, [])
+  useEffect(() => {
+    let active = true
+    Promise.resolve().then(() => active && load())
+    return () => {
+      active = false
+    }
+  }, [load])
+
   // 'invite', or the member being edited / about to be removed.
   const [dialog, setDialog] = useState(null)
   const [removing, setRemoving] = useState(null)
   const [notice, setNotice] = useState('')
 
-  const sendInvite = (entry) => {
-    setStaff([...staff, { ...entry, id: `invite-${staff.length + 1}-${entry.name}`, lastActive: '', invited: true }])
-    setNotice(`Invite sent to ${entry.contact}.`)
+  // These hand back a message when something goes wrong (the dialog shows it) and nothing when it worked.
+  // No email is sent yet: the owner passes the link on themselves.
+  const sendInvite = async (entry) => {
+    const { error } = await supabase.from('staff_invites').insert({ email: entry.contact.toLowerCase(), full_name: entry.name, role: roleAccess[entry.role], job_title: entry.role, store_ids: storeIdsOf(entry.stores), invited_by: user.id })
+    if (error) return error.code === '23505' ? 'That email address already has an open invite' : 'We couldn’t save the invite. Try again'
+    await load()
+    setNotice(`${entry.name} is invited. Ask them to open ${inviteLink} and create their account with ${entry.contact}. We don’t email the link yet.`)
     setDialog(null)
+    return ''
   }
 
-  const saveMember = (entry) => {
-    setStaff(staff.map((member) => (member.id === dialog.id ? { ...member, ...entry } : member)))
+  const renewInvite = async (member) => {
+    const { error } = await supabase.from('staff_invites').update({ created_at: new Date().toISOString() }).eq('id', member.id)
+    if (error) setNotice('We couldn’t renew that invite. Try again.')
+    else {
+      await load()
+      setNotice(`Invite for ${member.contact} renewed for 7 more days. They join at ${inviteLink}.`)
+    }
+  }
+
+  const saveMember = async (entry) => {
+    const { error } = await supabase.from('staff').update({ full_name: entry.name, role: roleAccess[entry.role], job_title: entry.role, store_ids: storeIdsOf(entry.stores) }).eq('user_id', dialog.id)
+    if (error) return 'We couldn’t save those changes. Try again'
+    await load()
     setNotice(`${entry.name} updated.`)
     setDialog(null)
+    return ''
   }
 
-  const remove = () => {
-    setStaff(staff.filter((member) => member.id !== removing.id))
-    setNotice(`${removing.name} removed. They can no longer sign in.`)
+  const remove = async () => {
+    const { error } = await supabase.from('staff').delete().eq('user_id', removing.id)
+    setNotice(error ? `We couldn’t remove ${removing.name}. Try again.` : `${removing.name} removed. They can no longer use the admin.`)
     setRemoving(null)
+    if (!error) await load()
   }
 
-  const rows = [{ id: 'owner', name: user.name, contact: user.email, role: 'Owner', stores: 'all', lastActive: 'Now', owner: true }, ...staff]
+  const rows = [...team.members.map((member) => (member.id === user.id ? { ...member, lastActive: 'Now' } : member)), ...team.invites]
 
   return (
     <>
       <SettingsPage
         title="Staff & roles"
         description="Give your team access without sharing your password."
-        saved={notice}
+        saved={notice || team.error}
         actions={
-          <Button icon={plusIcon} onClick={() => setDialog('invite')}>
-            Invite staff
-          </Button>
+          canManage && (
+            <Button icon={plusIcon} onClick={() => setDialog('invite')}>
+              Invite staff
+            </Button>
+          )
         }
       >
         <div className={`${card} overflow-hidden`}>
@@ -90,24 +130,17 @@ function StaffSettings() {
                   <tr key={member.id} className={settingsTable.row}>
                     <td className={`${cell} pl-5`}>
                       <div className="flex flex-col items-start gap-0.5">
-                        {/* The one seeded invite is the one the accept-invite screen shows, so its name opens that screen. */}
-                        {member.invited && member.contact === invite.email ? (
-                          <Link to="/admin/invite" className={`${textLink} max-w-full truncate`}>
-                            {member.name}
-                          </Link>
-                        ) : (
-                          <span className="max-w-full truncate font-semibold">{member.name}</span>
-                        )}
+                        <span className="max-w-full truncate font-semibold">{member.name}</span>
                         <span className="max-w-full truncate text-[12px] text-[#6b6b6b]">{member.contact || member.role}</span>
                       </div>
                     </td>
-                    <td className={cell}>{member.invited ? <StatusPill tone="warning">Invited</StatusPill> : <StatusPill tone={roleTones[member.role]}>{member.role}</StatusPill>}</td>
+                    <td className={cell}>{member.invited ? <StatusPill tone="warning">{member.expired ? 'Invite expired' : `Invited · ${member.role}`}</StatusPill> : <StatusPill tone={roleTones[member.role]}>{member.role}</StatusPill>}</td>
                     <td className={`${cell} truncate`}>{storeLabel(member.stores)}</td>
                     <td className={cell}>{member.lastActive || '—'}</td>
                     <td className={`${cell} pr-5`}>
-                      {member.invited ? (
-                        <Button variant="secondary" size="xs" className="text-[13px]" aria-label={`Resend invite to ${member.name}`} onClick={() => setNotice(`Invite resent to ${member.contact}.`)}>
-                          Resend
+                      {!canManage ? null : member.invited ? (
+                        <Button variant="secondary" size="xs" className="text-[13px]" aria-label={`Renew invite for ${member.name}`} onClick={() => renewInvite(member)}>
+                          Renew
                         </Button>
                       ) : (
                         !member.owner && (
@@ -180,7 +213,7 @@ function StaffSettings() {
         />
       )}
       {removing && (
-        <Modal title={`Remove ${removing.name}?`} subtitle="They are signed out everywhere and lose access to every store. Orders they handled keep their name." onClose={() => setRemoving(null)}>
+        <Modal title={`Remove ${removing.name}?`} subtitle="They lose access to the admin for every store. Orders they handled keep their name." onClose={() => setRemoving(null)}>
           <ModalActions>
             <Button variant="secondary" onClick={() => setRemoving(null)}>
               Keep

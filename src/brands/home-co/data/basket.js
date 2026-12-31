@@ -1,4 +1,4 @@
-// Mock basket data. Replace with Supabase queries in the backend phase.
+// Basket maths, promo codes and recommendations.
 //
 // Order maths lives here; import it rather than recomputing totals elsewhere:
 //
@@ -19,7 +19,7 @@
 //     deliveryProgress,   0–1 towards the threshold
 //   }
 //
-// Also exported: seedBasket, promoCodes, checkPromo(code), freeDeliveryThreshold, standardDeliveryFee,
+// Also exported: freeDeliveryThreshold, standardDeliveryFee,
 // formatMoney(amount), approxUsd(amount), lineDetail(line), orderWhatsAppLink(...), and the
 // recommendation lists (oftenBoughtTogether, popularNow, goesWellWith).
 import { getProduct } from './products'
@@ -34,39 +34,14 @@ export const whatsappNumber = '233207386135'
 export const whatsappDisplay = '+233 20 738 6135'
 export const paymentMethods = ['MTN MoMo', 'Telecel Cash', 'AT Money', 'Visa', 'Mastercard', 'Bank transfer', 'Pay with USSD']
 
-// What a first-time visitor's basket holds, so the basket and checkout screens have content to show.
-// The tumblers carry the price the basket design shows for them.
-const tumblers = getProduct('ribbed-tumblers-set-of-4')
-export const seedBasket = [
-  { product: getProduct('honeycomb-stainless-wok'), quantity: 1, option: 'Stainless · 32cm' },
-  { product: getProduct('silicone-utensil-set'), quantity: 1 },
-  { product: tumblers && { ...tumblers, price: 145, oldPrice: undefined }, quantity: 1 },
-].filter((line) => line.product)
-
-// Promo codes: an applied code is stored in the basket as { code, percent, label }.
-export const promoCodes = {
-  HOMECO10: { code: 'HOMECO10', percent: 10, label: 'HOMECO10 applied. 10% off' },
-  WELCOME20: { code: 'WELCOME20', expired: true },
-}
-
-const suggestedCode = promoCodes.HOMECO10
-
-// Validates what the shopper typed: { promo } for a usable code, otherwise { error, shortError }.
-export const checkPromo = (input) => {
-  const code = input.trim().toUpperCase()
-  if (!code) return { error: 'Enter a discount code.', shortError: 'Enter a discount code' }
-  const match = promoCodes[code]
-  if (match && !match.expired) return { promo: match }
-  const problem = match?.expired ? `${code} has expired` : `${code} isn’t a valid code`
-  return { error: `${problem}. Try ${suggestedCode.code} for ${suggestedCode.percent}% off.`, shortError: problem }
-}
-
+// An applied code is stored in the basket as { code, label } with one of percent, amount (GHS) or freeDelivery.
+// Codes are checked by the database: see checkDiscount in orders/orderApi.js.
 export const basketTotals = ({ items = [], promo = null, deliveryFee } = {}) => {
   const count = items.reduce((sum, item) => sum + item.quantity, 0)
   const subtotal = round(items.reduce((sum, item) => sum + item.price * item.quantity, 0))
-  const discount = promo?.percent ? round((subtotal * promo.percent) / 100) : 0
+  const discount = promo?.percent ? round((subtotal * promo.percent) / 100) : promo?.amount ? Math.min(promo.amount, subtotal) : 0
   const freeDelivery = subtotal >= freeDeliveryThreshold
-  const delivery = count === 0 ? 0 : (deliveryFee ?? (freeDelivery ? 0 : standardDeliveryFee))
+  const delivery = count === 0 || promo?.freeDelivery ? 0 : (deliveryFee ?? (freeDelivery ? 0 : standardDeliveryFee))
   const lineSavings = items.reduce((sum, item) => sum + (item.oldPrice > item.price ? (item.oldPrice - item.price) * item.quantity : 0), 0)
 
   return {

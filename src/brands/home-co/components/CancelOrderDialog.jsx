@@ -19,6 +19,8 @@ function CancelOrderDialog({ order, onClose, onCancelled }) {
   const [reason, setReason] = useState('')
   const [note, setNote] = useState('')
   const [error, setError] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
   const id = useId()
   const titleId = `${id}-title`
   const errorId = `${id}-error`
@@ -31,14 +33,23 @@ function CancelOrderDialog({ order, onClose, onCancelled }) {
     setError(false)
   }
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
+    if (busy) return
     if (!reason) {
       setError(true)
       return
     }
     const details = { reason, note: note.trim() }
-    cancelOrder(order.id, details)
+    setBusy(true)
+    setProblem('')
+    try {
+      await cancelOrder(order.id, details)
+    } catch (failure) {
+      setBusy(false)
+      setProblem(failure.message)
+      return
+    }
     onCancelled?.(details)
     onClose()
   }
@@ -89,6 +100,11 @@ function CancelOrderDialog({ order, onClose, onCancelled }) {
               className="resize-none rounded-[10px] border border-line px-[14px] py-3 text-[14px] leading-[1.5] font-normal text-[#111] outline-none placeholder:text-[#6b6b6b] focus:border-[#111]"
             />
           </label>
+        )}
+        {problem && (
+          <p role="alert" className="text-[13px] leading-[normal] font-medium text-sale">
+            {problem}
+          </p>
         )}
         {error && (
           <p id={errorId} role="alert" className="text-[13px] leading-[normal] font-medium text-sale">

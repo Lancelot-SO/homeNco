@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CartContext } from './cart'
 
-const storageKey = 'basket.v1'
+const storageKey = 'basket.v2'
 
 const read = () => {
   try {
@@ -24,8 +24,8 @@ const toLine = (product, quantity, option) => ({
   quantity,
 })
 
-// Mock basket kept in localStorage until the backend exists. `initialItems` seeds a first visit:
-// [{ product, quantity, option }].
+// The basket, kept in this browser. For a signed-in shopper a brand's account code mirrors it to the database
+// (see `replace`). `initialItems` seeds a first visit: [{ product, quantity, option }].
 function CartProvider({ children, initialItems = [] }) {
   const [state, setState] = useState(() => {
     const saved = read()
@@ -64,6 +64,8 @@ function CartProvider({ children, initialItems = [] }) {
 
   const removeItem = useCallback((key) => updateQuantity(key, 0), [updateQuantity])
   const clear = useCallback(() => setState({ items: [], promo: null }), [])
+  // Swaps every line at once: [{ product, quantity, option }]. The applied promo is kept.
+  const replace = useCallback((entries) => setState((current) => ({ ...current, items: entries.map(({ product, quantity = 1, option }) => toLine(product, quantity, option)) })), [])
   const setPromo = useCallback((promo) => setState((current) => ({ ...current, promo })), [])
   const dismissLastAdded = useCallback(() => setLastAdded(null), [])
 
@@ -77,11 +79,12 @@ function CartProvider({ children, initialItems = [] }) {
       updateQuantity,
       removeItem,
       clear,
+      replace,
       setPromo,
       lastAdded,
       dismissLastAdded,
     }),
-    [state, lastAdded, addItem, updateQuantity, removeItem, clear, setPromo, dismissLastAdded],
+    [state, lastAdded, addItem, updateQuantity, removeItem, clear, replace, setPromo, dismissLastAdded],
   )
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>

@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import checkIconMobile from '../assets/icons/order-m-check-white-21.svg'
 import checkIcon from '../assets/icons/order-check-white-26.svg'
 import { useCheckout } from '../checkout/checkout'
@@ -8,7 +8,7 @@ import OrderProgress from '../components/OrderProgress'
 import OrderReferral from '../components/OrderReferral'
 import ProductRecommendations from '../components/ProductRecommendations'
 import { formatMoney, lineDetail } from '../data/basket'
-import { mockOrder, orderLineSpec, youMightAlsoLike } from '../data/orders'
+import { isPaid, orderLineSpec, youMightAlsoLike } from '../data/orders'
 import Icon from '../../../shared/components/Icon'
 
 const button =
@@ -16,11 +16,11 @@ const button =
 
 const progressId = 'order-progress'
 
-// The "thank you" page after a payment. Shows the order just placed, or a sample order when the
-// page is opened directly.
+// The "thank you" page after checkout. Shows the order just placed; opened without one, it goes to the home page.
 function OrderConfirmation() {
   const { lastOrder } = useCheckout()
-  const order = lastOrder ?? mockOrder
+  if (!lastOrder) return <Navigate to="/" replace />
+  const order = lastOrder
   const { contact } = order.details
   const firstName = contact.name?.trim().split(/\s+/)[0]
   const sentTo = [contact.email && `the receipt to ${contact.email}`, contact.phone && `updates to WhatsApp ${contact.phone}`].filter(Boolean).join(' and ')
@@ -37,7 +37,8 @@ function OrderConfirmation() {
             {firstName ? `Thank you, ${firstName}.` : 'Thank you.'}
           </h1>
           <p className="text-[15px] leading-[1.45] text-[#4a4a4a] lg:mt-3 lg:max-w-[490px] lg:text-[14px] lg:leading-[1.5] lg:text-[#111]">
-            Order {order.id} is confirmed.{sentTo && ` We’ve sent ${sentTo}.`}
+            {isPaid(order) ? `Order ${order.id} is confirmed.` : `We’ve received order ${order.id}. We’ll start packing as soon as your payment arrives.`}
+            {isPaid(order) && sentTo && ` We’ve sent ${sentTo}.`}
           </p>
           <div className="flex w-full flex-col gap-[14px] lg:mt-6 lg:w-auto lg:flex-row lg:gap-2.5">
             <a href={`#${progressId}`} className={`${button} bg-brand text-white hover:bg-[#5a2410] lg:bg-[#111] lg:hover:bg-[#333]`}>

@@ -1,121 +1,21 @@
-// Mock product catalogue for product-level pages (detail, reviews, compare, bundles).
-// Replace with Supabase queries in the backend phase.
-import swatchStainless from '../assets/icons/product-swatch-stainless-28.svg'
-import swatchStainlessMobile from '../assets/icons/product-m-swatch-stainless-24.svg'
+// Product lookups and detail-page content. The products come from the database (see catalogue.js);
+// the example reviews and the delivery notes below are still placeholders.
 import reviewCooking from '../assets/images/classic-insta-cook.png'
 import wokJollof from '../assets/images/classic-insta-jollof.png'
 import reviewStove from '../assets/images/classic-insta-stove.png'
-import laundryBasket from '../assets/images/classic-laundry-basket.jpg'
 import wokSide from '../assets/images/cream-dutch-oven.png'
-import dinnerware from '../assets/images/dinnerware.png'
-import wokHero from '../assets/images/dutch-oven.png'
-import electricKettle from '../assets/images/electric-kettle.png'
-import fryingPan24 from '../assets/images/frying-pan-24cm.png'
 import reviewTable from '../assets/images/product-review-table.png'
 import avatarAkosua from '../assets/images/product-reviewer-akosua.png'
 import avatarEfua from '../assets/images/product-reviewer-efua.png'
 import avatarKwame from '../assets/images/product-reviewer-kwame.png'
 import wokOpen from '../assets/images/product-wok-open.png'
-import { featuredProducts, newArrivals } from './home'
-import { listingCatalogue } from './listings'
-import { catalogue as searchCatalogue } from './search'
-
-const stainless = { name: 'Stainless', swatch: swatchStainless, mobileSwatch: swatchStainlessMobile }
-
-// Detail-page data, all optional (the page falls back to `defaultDetail` and the base fields):
-//   label        short name shown on the main gallery image and in the breadcrumb
-//   gallery      photos (same options as `photo`); `video: true` marks the "Watch it in action" shot
-//   ratingNote, sold
-//   colours      [{ name, swatch, mobileSwatch }]
-//   sizes        { label, values, initial }
-//   description, shipping ([{ icon, label, value }]), delivery ([{ icon, title, text }], the short mobile list)
-//   reviewList   [{ name, date, rating, quote, shortQuote, avatar, photos }]
-//   related      [{ slug, tag, discount, name, image, blend }] overrides applied to catalogue products
-//   When out of stock: stockNote, stockNoteShort, waiting, restockDate
-const details = {
-  'honeycomb-stainless-wok': {
-    name: 'Honeycomb Stainless Wok, 32cm',
-    shortName: 'Honeycomb Wok',
-    label: 'Wok',
-    rating: 4.8,
-    reviews: 1204,
-    price: 680,
-    oldPrice: 820,
-    tag: '-17%',
-    ratingNote: 'New reviews this week',
-    sold: '3.2k',
-    gallery: [
-      { src: wokHero, cover: true },
-      { src: wokSide, cover: true, blend: true },
-      { src: wokOpen, cover: true, blend: true },
-      { src: wokJollof, cover: true, video: true },
-      { src: reviewStove, cover: true },
-      { src: reviewCooking, cover: true },
-    ],
-    colours: [stainless],
-    sizes: { label: 'Size', values: ['28cm', '32cm', '36cm'], initial: '32cm' },
-    description:
-      'Stainless steel wok with a raised honeycomb pattern across the cooking surface, so food releases easily and the surface stands up to metal spoons. Wide enough for fried rice, stir-fries and stews for the whole family, with two sturdy handles for lifting it full. Rinses clean in seconds.',
-    related: [
-      { slug: 'non-stick-frying-pan-28cm', name: 'Non-Stick Frying Pan', tag: 'Pairs well', discount: '-20%', image: fryingPan24, blend: true },
-      { slug: 'laundry-basket' },
-      { slug: '12-piece-dinner-set', tag: 'New' },
-      { slug: 'stainless-electric-kettle', discount: '-22%' },
-    ],
-  },
-  '6-piece-knife-block': {
-    name: '6-Piece Knife Block Set',
-    shortName: 'Knife Block',
-    label: 'Knife block',
-    inStock: false,
-    rating: 4.8,
-    reviews: 1204,
-    price: 640,
-    oldPrice: 820,
-    ratingNote: 'New reviews this week',
-    sold: '3.2k',
-    waiting: 23,
-    restockDate: '4 Dec',
-    colours: [stainless],
-    sizes: { label: 'Set', values: ['5-piece', '6-piece', '8-piece'], initial: '6-piece' },
-    description:
-      'Six stainless steel knives in an angled hardwood block: chef’s, bread, carving, utility and paring knives plus kitchen scissors. Full-tang blades hold their edge, and the riveted handles stay comfortable through a long prep session. Hand wash and dry to keep them sharp.',
-    related: [
-      { slug: 'non-stick-frying-pan-28cm', name: 'Non-Stick Frying Pan', tag: 'Pairs well', discount: '-20%' },
-      { slug: 'laundry-basket' },
-      { slug: '12-piece-dinner-set', tag: 'New' },
-      { slug: 'stainless-electric-kettle', discount: '-22%' },
-    ],
-  },
-}
-
-// Products that only appear as recommendations on the detail page.
-const extraProducts = [
-  { slug: 'honeycomb-stainless-wok', name: 'Honeycomb Stainless Wok, 32cm', category: 'Cookware', rating: 4.8, reviews: 1204, price: 680, photo: { src: wokHero, cover: true } },
-  { slug: 'laundry-basket', name: 'Laundry Basket, Leather Handles', category: 'Storage', rating: 4.8, reviews: 1033, price: 230, photo: { src: laundryBasket, cover: true } },
-  { slug: '12-piece-dinner-set', name: '12-Piece Dinner Set', category: 'Dining', rating: 4.6, reviews: 265, price: 495, photo: { src: dinnerware, cover: true, blend: true } },
-  { slug: 'stainless-electric-kettle', name: 'Stainless Electric Kettle', category: 'Appliances', rating: 4.7, reviews: 2310, price: 310, oldPrice: 449, tag: '-31%', photo: { src: electricKettle, cover: true, blend: true } },
-]
+import { catalogueProduct, catalogueProducts } from './catalogue'
 
 // Every product has at least: slug, name, category, rating, reviews, price, photo, inStock.
-// Optional: oldPrice, tag, shortName, plus the detail-page fields described above.
-// Products that other pages list (category listings, search) but that have no entry above.
-// They get the base fields only, so every product link leads to a working detail page.
-const base = ({ slug, name, category, rating, reviews, price, oldPrice, inStock, photo }) => ({ slug, name, category, rating, reviews, price, oldPrice, inStock, photo })
-const listedElsewhere = [
-  ...listingCatalogue.map(base),
-  ...searchCatalogue.map((item) => base({ ...item, name: item.fullName ?? item.name, photo: { src: item.image } })),
-]
+// The optional fields are listed in catalogue.js.
+export const products = catalogueProducts()
 
-const unique = (items) => [...new Map(items.toReversed().map((item) => [item.slug, item])).values()].toReversed()
-
-export const products = unique([...featuredProducts, ...newArrivals, ...extraProducts, ...listedElsewhere]).map((product) => ({
-  inStock: true,
-  ...product,
-  ...details[product.slug],
-}))
-
-export const getProduct = (slug) => products.find((product) => product.slug === slug)
+export const getProduct = (slug) => catalogueProduct(slug)
 
 const defaultReviews = [
   {
