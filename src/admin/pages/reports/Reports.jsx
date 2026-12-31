@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import downloadIcon from '../../assets/icons/download-16.svg'
 import downloadWhiteIcon from '../../assets/reports/download-white-16.svg'
@@ -11,10 +11,14 @@ import ShareBar from '../../components/reports/ShareBar'
 import { card, focusRing } from '../../components/styles'
 import { table } from '../../components/table'
 import { downloadCsv } from '../../data/csv'
-import { formatGhs, ordersByRegion, overviewCsvRows, periodOptions, quickReports, reportPeriods, salesByCategory, topProducts } from '../../data/reports'
+import { useCatalogue } from '../../data/productsStore'
+import { fileDate, formatGhs, overview, overviewCsvRows, periodOptions, quickReports } from '../../data/reports'
+import { useAdmin } from '../../session/admin'
+import { useOrders } from '../../session/orders'
 
 const cardTitle = 'text-[14px] font-semibold text-[#1f1d1a]'
 const cardNote = 'text-[12px] text-[#7a7772]'
+const empty = 'text-[13px] text-[#7a7772]'
 const reportButton = `flex w-full items-center gap-2.5 rounded-[10px] border px-3 py-2.5 text-left text-[14px] font-medium text-[#1f1d1a] transition-colors hover:bg-[#fbfaf9] ${focusRing}`
 
 function StatCard({ stat }) {
@@ -31,7 +35,7 @@ function StatCard({ stat }) {
       </p>
       <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 whitespace-nowrap">
         <span className="text-[30px] font-semibold text-[#111]">{stat.value}</span>
-        <span className="text-[12px] font-medium text-[#027a48]">{stat.note}</span>
+        {stat.note && <span className={`text-[12px] font-medium ${stat.note.startsWith('↓') ? 'text-[#b42318]' : 'text-[#027a48]'}`}>{stat.note}</span>}
       </p>
     </div>
   )
@@ -41,11 +45,17 @@ function Reports() {
   const [periodId, setPeriodId] = useState('30d')
   const [exporting, setExporting] = useState(false)
   const [notice, setNotice] = useState('')
-  const period = reportPeriods[periodId]
-  const products = topProducts(periodId)
+  const { storeId } = useAdmin()
+  const { orders } = useOrders()
+  const { products: catalogue } = useCatalogue()
+  // Everything here is the chosen store's.
+  const mine = useMemo(() => ({ orders: orders.filter((order) => order.store === storeId), products: catalogue.filter((product) => product.storeId === storeId) }), [orders, catalogue, storeId])
+  const period = useMemo(() => overview(mine.orders, mine.products, periodId), [mine, periodId])
+  const products = period.topProducts
+  const downloads = quickReports(mine)
 
   const save = (file, rows, label) => {
-    downloadCsv(`${file}-2026-11-28.csv`, rows)
+    downloadCsv(`${file}-${fileDate()}.csv`, rows)
     setNotice(`${label} downloaded.`)
   }
 
@@ -59,7 +69,7 @@ function Reports() {
               Export
             </Button>
             <FilterSelect label="" value={periodId} options={periodOptions} onChange={setPeriodId} />
-            <Button icon={downloadWhiteIcon} onClick={() => save('reports-overview', overviewCsvRows(periodId), 'Report')}>
+            <Button icon={downloadWhiteIcon} onClick={() => save('reports-overview', overviewCsvRows(period), 'Report')}>
               Download report
             </Button>
           </>
@@ -105,14 +115,15 @@ function Reports() {
             <p className={cardNote}>Share of revenue</p>
           </div>
           <ul className="flex flex-col gap-4">
-            {salesByCategory.map((row) => (
+            {period.categories.length === 0 && <li className={empty}>Nothing sold in this period yet.</li>}
+            {period.categories.map((row) => (
               <li key={row.label} className="flex flex-col gap-1.5">
                 <div className="flex items-center gap-3 text-[13px] text-[#1f1d1a]">
                   <span className="min-w-0 flex-1 font-medium">{row.label}</span>
                   <span className="font-semibold">{row.share}%</span>
                 </div>
                 {/* The best seller's bar nearly fills the track, as drawn; the rest scale against it. */}
-                <ShareBar variant="pill" share={(row.share / salesByCategory[0].share) * 85} />
+                <ShareBar variant="pill" share={(row.share / period.categories[0].share) * 85} />
               </li>
             ))}
           </ul>
@@ -144,10 +155,10 @@ function Reports() {
               </thead>
               <tbody>
                 {products.map((product) => (
-                  <tr key={product.name} className={`${table.row} last:border-b-0`}>
+                  <tr key={product.key} className={`${table.row} last:border-b-0`}>
                     <td className="py-[14px] pr-4 pl-5">
                       <div className="flex items-center gap-3">
-                        <img src={product.image} alt="" className="size-10 shrink-0 rounded-[10px] object-cover" />
+                        {product.image ? <img src={product.image} alt="" className="size-10 shrink-0 rounded-[10px] object-cover" /> : <span aria-hidden="true" className="size-10 shrink-0 rounded-[10px] bg-[#efeeeb]" />}
                         <div className="flex min-w-0 flex-col gap-0.5">
                           <Link to="/admin/products" className={`${table.title} rounded-[4px] after:absolute after:inset-0 ${focusRing}`}>
                             {product.name}
@@ -160,6 +171,13 @@ function Reports() {
                     <td className={`${table.cell} pr-5 text-right whitespace-nowrap`}>{formatGhs(product.revenue)}</td>
                   </tr>
                 ))}
+                {products.length === 0 && (
+                  <tr>
+                    <td colSpan={3} className="px-5 py-8 text-center text-[13px] text-[#7a7772]">
+                      Nothing sold in this period yet.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -174,10 +192,11 @@ function Reports() {
             <p className={cardNote}>Share of orders by region</p>
           </div>
           <ul className="flex flex-col gap-4">
-            {ordersByRegion.map((row) => (
+            {period.regions.length === 0 && <li className={empty}>No orders in this period yet.</li>}
+            {period.regions.map((row) => (
               <li key={row.label} className="flex items-center gap-2.5 text-[13px] text-[#1f1d1a]">
                 <span className="w-[100px] shrink-0 font-medium">{row.label}</span>
-                <ShareBar variant="pill" share={(row.share / ordersByRegion[0].share) * 97} className="min-w-0 flex-1" />
+                <ShareBar variant="pill" share={(row.share / period.regions[0].share) * 97} className="min-w-0 flex-1" />
                 <span className="w-8 shrink-0 text-right font-semibold">{row.share}%</span>
               </li>
             ))}
@@ -188,10 +207,10 @@ function Reports() {
             <h2 id="reports-download-title" className={cardTitle}>
               Download reports
             </h2>
-            <p className={cardNote}>Excel or PDF, any date range</p>
+            <p className={cardNote}>Spreadsheet files (CSV)</p>
           </div>
           <ul className="flex flex-col gap-2.5">
-            {quickReports.map((report) => (
+            {downloads.map((report) => (
               <li key={report.label}>
                 {report.to ? (
                   <Link to={report.to} className={`${reportButton} border-brand`}>
