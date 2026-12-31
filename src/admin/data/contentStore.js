@@ -79,7 +79,8 @@ const toBanner = (row) => {
 }
 
 async function load(storeId) {
-  setState({ status: 'loading', storeId, error: '' })
+  // Reading the same store again (after a publish) keeps the screens up, so their confirmations stay.
+  setState({ status: state.storeId === storeId && state.status === 'ready' ? 'ready' : 'loading', storeId, error: '' })
   const of = (table) => supabase.from(table).select('*').eq('store_id', storeId)
   const [sectionRows, bannerRows, messageRows, linkRows, pageRows, seoRow, mediaRows, categoryRows] = await Promise.all([
     of('content_sections'),
@@ -110,7 +111,7 @@ async function load(storeId) {
       ? byPosition(linkRows.data).map((row) => ({ id: row.id, uuid: row.id, label: row.label, path: row.link === '#categories' ? '' : row.link, ...(row.link === '#categories' ? { categories: categoryCount || 1 } : {}) }))
       : defaults.menuLinks.map((link) => (link.categories ? { ...link, categories: categoryCount || link.categories } : link)),
     pages: pageRows.data.length
-      ? pageRows.data.map((row) => ({ id: row.slug, uuid: row.id, title: row.title, summary: row.body?.summary ?? '', path: row.body?.path ?? `/${row.slug}`, store: row.body?.store ?? 'All stores', updated: shortDate(isoDay(row.updated_at)), by: row.body?.by ?? '', status: row.status }))
+      ? pageRows.data.map((row) => ({ id: row.slug, uuid: row.id, title: row.title, summary: row.body?.summary ?? '', path: row.body?.path ?? `/${row.slug}`, store: row.body?.store ?? 'All stores', updated: shortDate(isoDay(row.updated_at)), by: row.body?.by ?? '', status: row.status, text: row.body?.text ?? {} }))
       : defaults.pages,
     // Every store has a row from the start; one that was never filled in still shows the designed wording.
     seo: seoRow.data?.title || seoRow.data?.description ? { title: seoRow.data.title, description: seoRow.data.description } : defaults.seo,
@@ -201,7 +202,7 @@ export async function publishContent() {
     .map((message, position) => ({ id: message.uuid, store_id: storeId, message: message.text.trim(), is_visible: message.on, position }))
   const linkRows = withIds(links).map((link, position) => ({ id: link.uuid, store_id: storeId, menu: 'main', label: link.label, link: link.categories ? '#categories' : link.path, is_visible: true, position }))
   const sectionRows = sectionList.map(({ id, name, on, ...data }, position) => ({ store_id: storeId, key: id, title: name, is_visible: on, position, data }))
-  const pageRows = pageList.map((page) => ({ store_id: storeId, slug: page.id, title: page.title, status: page.status, body: { summary: page.summary, path: page.path, store: page.store, by: page.by } }))
+  const pageRows = pageList.map((page) => ({ store_id: storeId, slug: page.id, title: page.title, status: page.status, body: { summary: page.summary, path: page.path, store: page.store, by: page.by, text: page.text ?? {} } }))
 
   const mine = (table) => supabase.from(table).delete().eq('store_id', storeId)
   const steps = [
