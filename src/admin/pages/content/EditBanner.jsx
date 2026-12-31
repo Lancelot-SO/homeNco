@@ -9,7 +9,7 @@ import PageHeader from '../../components/PageHeader'
 import SelectField from '../../components/SelectField'
 import { buttonSizes, buttonVariants, card, focusRing, textLink } from '../../components/styles'
 import { contentToday, linkTargets, newBanner, scheduleSummary, shortDate, slug } from '../../data/content'
-import { updateContent, useContent } from '../../data/contentStore'
+import { publishContent, rememberFile, updateContent, useContent } from '../../data/contentStore'
 import { useAdmin } from '../../session/admin'
 
 const panel = `${card} flex flex-col gap-4 p-6`
@@ -74,7 +74,7 @@ function BannerEditor({ banner, isNew }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [form, setForm] = useState({ title: banner.title, text: banner.text, button: banner.button, link: banner.link, mode: banner.schedule.mode, start: banner.schedule.start, end: banner.schedule.end })
-  // A replaced picture is shown for this visit only; uploads start with the backend.
+  // A replaced picture is uploaded when the banner is published.
   const [image, setImage] = useState(banner.image)
   const [cropped, setCropped] = useState(true)
   const [errors, setErrors] = useState({})
@@ -87,7 +87,7 @@ function BannerEditor({ banner, isNew }) {
     if (errors[field]) setErrors((current) => ({ ...current, [field]: '' }))
   }
 
-  const publish = (event) => {
+  const publish = async (event) => {
     event.preventDefault()
     const scheduled = form.mode === 'schedule'
     const next = {
@@ -115,11 +115,12 @@ function BannerEditor({ banner, isNew }) {
       // Two banners may share a headline; their addresses may not.
       saved.id = banners.some((entry) => entry.id === base) || base === 'new' ? `${base}-${banners.length + 1}` : base
       updateContent({ banners: [...banners, saved] })
+      if ((await publishContent()).error) return
       navigate(`/admin/content/banners/${saved.id}`, { replace: true, state: { published: true } })
       return
     }
     updateContent({ banners: banners.map((entry) => (entry.id === banner.id ? saved : entry)) })
-    setNotice('Banner published.')
+    if (!(await publishContent()).error) setNotice('Banner published.')
   }
 
   const lastPublished = banner.history.find((entry) => entry.note.startsWith('Published'))
@@ -180,7 +181,9 @@ function BannerEditor({ banner, isNew }) {
                 const file = event.target.files?.[0]
                 if (!file) return
                 if (image?.startsWith('blob:')) URL.revokeObjectURL(image)
-                setImage(URL.createObjectURL(file))
+                const preview = URL.createObjectURL(file)
+                rememberFile(preview, file)
+                setImage(preview)
                 setNotice('')
               }}
             />

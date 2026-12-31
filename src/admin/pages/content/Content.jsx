@@ -214,9 +214,11 @@ function Content() {
   const selected = sections.find((section) => section.id === selectedId) ?? sections[0]
   const editor = selected.editor ?? 'heading'
 
-  const publish = () => {
-    setNotice(unpublished ? 'Changes published. Customers see them now.' : 'Nothing new to publish.')
-    publishContent()
+  const publish = async () => {
+    if (!unpublished) return setNotice('Nothing new to publish.')
+    setNotice('')
+    const { error } = await publishContent()
+    if (!error) setNotice('Changes published.')
   }
 
   const tabs = [

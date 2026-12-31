@@ -8,7 +8,7 @@ import SelectField from '../../components/SelectField'
 import StatusPill from '../../components/StatusPill'
 import { card } from '../../components/styles'
 import { contentToday, pageStatuses, pageStores, shortDate, slug } from '../../data/content'
-import { updateContent, useContent } from '../../data/contentStore'
+import { publishContent, updateContent, useContent } from '../../data/contentStore'
 import { useAdmin } from '../../session/admin'
 
 const headCell = 'py-3 pr-4 text-left text-[11px] font-semibold whitespace-nowrap text-[#6b6b6b]'
@@ -62,11 +62,12 @@ function Pages() {
   const [notice, setNotice] = useState('')
   const edited = pages.find((page) => page.id === editing) ?? null
 
-  const save = (values) => {
+  const save = async (values) => {
     const stamp = { updated: shortDate(contentToday), by: user.name.split(' ')[0] }
     updateContent({ pages: edited ? pages.map((page) => (page.id === edited.id ? { ...page, ...values, ...stamp } : page)) : [...pages, { id: `${slug(values.path)}-${pages.length}`, ...values, ...stamp }] })
-    setNotice(edited ? `“${values.title}” saved.` : `“${values.title}” created.`)
     setEditing(undefined)
+    setNotice('')
+    if (!(await publishContent()).error) setNotice(edited ? `“${values.title}” saved.` : `“${values.title}” created.`)
   }
 
   return (

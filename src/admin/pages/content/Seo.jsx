@@ -2,9 +2,9 @@ import { useState } from 'react'
 import Button from '../../components/Button'
 import Field from '../../components/Field'
 import PageHeader from '../../components/PageHeader'
-import Toggle from '../../components/Toggle'
 import { card } from '../../components/styles'
 import { seo, seoServices } from '../../data/content'
+import { saveSeo, useContent } from '../../data/contentStore'
 import { useAdmin } from '../../session/admin'
 
 const panel = `${card} flex flex-col gap-4 p-6`
@@ -21,8 +21,8 @@ function Count({ id, length, limit }) {
 
 function Seo() {
   const { store } = useAdmin()
-  const [form, setForm] = useState({ title: seo.title, description: seo.description })
-  const [services, setServices] = useState(() => Object.fromEntries(seoServices.map((service) => [service.id, service.on])))
+  const stored = useContent().seo
+  const [form, setForm] = useState({ title: stored.title, description: stored.description })
   const [errors, setErrors] = useState({})
   const [saved, setSaved] = useState(false)
 
@@ -32,7 +32,7 @@ function Seo() {
     if (errors[field]) setErrors((current) => ({ ...current, [field]: '' }))
   }
 
-  const save = (event) => {
+  const save = async (event) => {
     event.preventDefault()
     const title = form.title.trim()
     const description = form.description.trim()
@@ -41,7 +41,8 @@ function Seo() {
       description: !description ? 'Enter a description' : description.length > seo.descriptionLimit ? `Keep the description to ${seo.descriptionLimit} characters` : '',
     }
     setErrors(next)
-    setSaved(!Object.values(next).some(Boolean))
+    if (Object.values(next).some(Boolean)) return setSaved(false)
+    setSaved(!(await saveSeo({ title, description })).error)
   }
 
   return (
@@ -68,16 +69,9 @@ function Seo() {
               <li key={service.id} className="flex items-center gap-4 border-t border-line py-[14px]">
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-[14px] font-semibold text-[#111]">{service.name}</span>
-                  <span className="text-[12px] text-[#6b6b6b]">{services[service.id] ? service.detail : 'Switched off'}</span>
+                  <span className="text-[12px] text-[#6b6b6b]">{service.detail}</span>
                 </div>
-                <Toggle
-                  checked={services[service.id]}
-                  onChange={(on) => {
-                    setServices({ ...services, [service.id]: on })
-                    setSaved(false)
-                  }}
-                  aria-label={service.name}
-                />
+                <span className="shrink-0 rounded-full bg-[#f5f5f5] px-2.5 py-1 text-[12px] font-medium text-[#6b6b6b]">Not set up</span>
               </li>
             ))}
           </ul>
