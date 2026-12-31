@@ -1,10 +1,12 @@
 import { NavLink, useLocation } from 'react-router'
 import { mobileTabs, morePaths } from '../data/mobileNav'
 import { focusRing } from './styles'
+import { useNavCounts } from './useNavCounts'
 
 // Bottom tabs of the phone layout.
 function MobileTabBar() {
   const { pathname } = useLocation()
+  const counts = useNavCounts()
   const underMore = morePaths.some((path) => pathname === path || pathname.startsWith(`${path}/`))
 
   return (
@@ -17,9 +19,9 @@ function MobileTabBar() {
               <>
                 <img src={active ? tab.activeIcon : tab.icon} alt="" />
                 <span className={`text-[11px] ${active ? 'font-semibold text-[#111]' : 'font-medium text-[#6b6b6b]'}`}>{tab.label}</span>
-                {tab.badge && (
+                {tab.badge && counts[tab.to] > 0 && (
                   <span className="absolute -top-1 left-[38px] flex size-[18px] items-center justify-center rounded-full bg-[#b42318] text-[10px] font-bold text-white">
-                    {tab.badge}
+                    {counts[tab.to]}
                     <span className="sr-only"> waiting</span>
                   </span>
                 )}

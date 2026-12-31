@@ -20,7 +20,7 @@ import userIcon from '../assets/mobile/user-18.svg'
 // The phone layout's bottom tabs. Everything else is reached from "More".
 export const mobileTabs = [
   { label: 'Home', to: '/admin', end: true, icon: homeIcon, activeIcon: homeActive },
-  { label: 'Orders', to: '/admin/orders', icon: ordersIcon, activeIcon: ordersActive, badge: 12 },
+  { label: 'Orders', to: '/admin/orders', icon: ordersIcon, activeIcon: ordersActive, badge: true },
   { label: 'Products', to: '/admin/products', icon: productsIcon, activeIcon: productsActive },
   { label: 'Money', to: '/admin/payments', icon: moneyIcon, activeIcon: moneyActive },
   { label: 'More', to: '/admin/more', icon: moreIcon, activeIcon: moreActive },

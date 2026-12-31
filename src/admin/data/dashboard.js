@@ -5,7 +5,14 @@ import starIcon from '../assets/icons/star-16.svg'
 import truckIcon from '../assets/icons/truck-16.svg'
 
 // The mock figures all describe one trading day, so the admin's "today" is fixed to it.
-export const today = { short: 'Sat, 28 Nov 2026', long: 'Saturday, 28 November', brief: 'Sat 28 Nov' }
+const now = new Date()
+const part = (options) => now.toLocaleDateString('en-GB', options)
+// Today, as the header and the dashboard write it: 'Sat, 28 Nov 2026', 'Saturday, 28 November', 'Sat 28 Nov'.
+export const today = {
+  short: `${part({ weekday: 'short' })}, ${part({ day: 'numeric', month: 'short', year: 'numeric' })}`,
+  long: `${part({ weekday: 'long' })}, ${part({ day: 'numeric', month: 'long' })}`,
+  brief: `${part({ weekday: 'short' })} ${part({ day: 'numeric', month: 'short' })}`,
+}
 
 export const stats = [
   { label: 'Sales today', value: 'GHS 8,450', note: '↑ 18% vs last Sat', tone: 'success' },
