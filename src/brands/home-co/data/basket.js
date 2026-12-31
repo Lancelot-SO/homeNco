@@ -6,7 +6,7 @@
 //     items        basket lines from useCart().items
 //     promo        the applied promo from useCart().promo (or null)
 //     deliveryFee  optional: the fee of the delivery method chosen at checkout. Without it,
-//                  standard delivery is assumed (free from `freeDeliveryThreshold`).
+//                  standard delivery is assumed (free from the free-delivery threshold).
 //   returns {
 //     count,              units in the basket
 //     subtotal,           sum of price × quantity
@@ -19,15 +19,14 @@
 //     deliveryProgress,   0–1 towards the threshold
 //   }
 //
-// Also exported: freeDeliveryThreshold, standardDeliveryFee,
-// formatMoney(amount), approxUsd(amount), lineDetail(line), orderWhatsAppLink(...), and the
+// The free-delivery threshold and the standard fee come from data/deliverySettings.js.
+// Also exported: formatMoney(amount), approxUsd(amount), lineDetail(line), orderWhatsAppLink(...), and the
 // recommendation lists (oftenBoughtTogether, popularNow, goesWellWith).
+import { deliverySettings } from './deliverySettings'
 import { getProduct } from './products'
 
 const round = (amount) => Math.round(amount * 100) / 100
 
-export const freeDeliveryThreshold = 500
-export const standardDeliveryFee = 30
 export const deliveryArea = 'East Legon'
 export const deliveryEstimate = 'Arrives Thu 26 Nov · or today with same-day (GHS 25)'
 export const whatsappNumber = '233207386135'
@@ -37,6 +36,7 @@ export const paymentMethods = ['MTN MoMo', 'Telecel Cash', 'AT Money', 'Visa', '
 // An applied code is stored in the basket as { code, label } with one of percent, amount (GHS) or freeDelivery.
 // Codes are checked by the database: see checkDiscount in orders/orderApi.js.
 export const basketTotals = ({ items = [], promo = null, deliveryFee } = {}) => {
+  const { freeFrom: freeDeliveryThreshold, standardFee: standardDeliveryFee } = deliverySettings()
   const count = items.reduce((sum, item) => sum + item.quantity, 0)
   const subtotal = round(items.reduce((sum, item) => sum + item.price * item.quantity, 0))
   const discount = promo?.percent ? round((subtotal * promo.percent) / 100) : promo?.amount ? Math.min(promo.amount, subtotal) : 0

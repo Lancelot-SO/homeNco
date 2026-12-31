@@ -1,5 +1,6 @@
 // Checkout options and validation. The database works out the final prices when the order is placed.
-import { basketTotals, formatMoney, freeDeliveryThreshold, standardDeliveryFee } from './basket'
+import { basketTotals, formatMoney } from './basket'
+import { deliverySettings } from './deliverySettings'
 import { formatPrice } from './home'
 
 export { formatMoney }
@@ -14,17 +15,40 @@ const arrivalDate = (days) => {
   return date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')
 }
 
-// `regions` limits where an option is offered; without it the option is nationwide.
-// Standard delivery follows the basket's rule: free from the free-delivery threshold, otherwise the standard fee.
-const deliveryMethods = [
-  { id: 'same-day', name: 'Same-day', shortName: 'Same-day', label: 'Same-day delivery', note: 'Accra · order before 12pm', arrival: 'Arrives today when you order before 12pm.', fee: 25, regions: ['Greater Accra'] },
-  { id: 'standard', name: 'Standard', shortName: 'Standard', label: 'Standard delivery', note: `Arrives ${arrivalDate(3)}`, arrival: `Arrives ${arrivalDate(3)}.`, fee: null },
-  { id: 'express', name: 'Nationwide express', shortName: 'Express', label: 'Nationwide express', note: '1–2 days · all regions', arrival: 'Arrives in 1–2 days.', fee: 45 },
-]
+// "12:00pm" → "12pm", "12:30pm" stays.
+const shortTime = (time) => time.replace(':00', '')
 
-export const getDeliveryOptions = (subtotal) =>
-  deliveryMethods.map((option) => ({ ...option, fee: option.fee ?? (subtotal >= freeDeliveryThreshold ? 0 : standardDeliveryFee) }))
-export const getDeliveryOption = (id, subtotal) => getDeliveryOptions(subtotal).find((option) => option.id === id)
+// How the shop words the options it was designed with. Their fees, and whether they are offered, come from the
+// admin's delivery settings; an option added there shows with the name and note it was given.
+const copy = (cutoff) => ({
+  'same-day': { shortName: 'Same-day', label: 'Same-day delivery', note: `Accra · order before ${cutoff}`, arrival: `Arrives today when you order before ${cutoff}.` },
+  standard: { shortName: 'Standard', label: 'Standard delivery', note: `Arrives ${arrivalDate(3)}`, arrival: `Arrives ${arrivalDate(3)}.` },
+  express: { shortName: 'Express', label: 'Nationwide express', note: '1–2 days · all regions', arrival: 'Arrives in 1–2 days.' },
+})
+
+// `regions` limits where an option is offered; without it the option is nationwide.
+// An option without a fee of its own follows the basket's rule: free from the free-delivery threshold, otherwise the standard fee.
+const allDeliveryOptions = (subtotal) => {
+  const { freeFrom, standardFee, cutoff, options } = deliverySettings()
+  const worded = copy(shortTime(cutoff))
+  return options.map((option) => ({
+    id: option.code,
+    name: option.name,
+    shortName: option.name,
+    label: option.name,
+    note: option.note,
+    arrival: option.note,
+    ...worded[option.code],
+    fee: option.fee ?? (subtotal >= freeFrom ? 0 : standardFee),
+    ...(option.regions?.length ? { regions: option.regions } : {}),
+    active: option.active,
+  }))
+}
+
+// What checkout offers: the options that are switched on.
+export const getDeliveryOptions = (subtotal) => allDeliveryOptions(subtotal).filter((option) => option.active)
+// Any option, so an order placed with one that has since been switched off still reads properly.
+export const getDeliveryOption = (id, subtotal) => allDeliveryOptions(subtotal).find((option) => option.id === id)
 export const deliversTo = (option, region) => !option.regions || !region || option.regions.includes(region)
 export const feeLabel = (fee) => (fee ? formatPrice(fee) : 'Free')
 

@@ -1,29 +1,7 @@
-// Mock data for the admin's Delivery screens. Prices are in GHS; "today" is Saturday 28 Nov 2026.
+import { orderDelivery, orderStatuses } from './orders'
 
-export const deliveryStats = [
-  { label: 'Out for delivery', value: '9 orders', note: '3 riders on the road', tone: 'success' },
-  { label: 'Delivered today', value: '21', note: '↑ 5 vs last Sat', tone: 'success' },
-  { label: 'Running late', value: '1 order', note: 'Customer was updated', tone: 'danger' },
-  { label: 'Average delivery time', value: '1.6 days', note: 'Nationwide, this month', tone: 'muted' },
-]
-
-// The delivery zone the designs show. Its three methods are the first three options shoppers see at checkout.
-export const seedZone = {
-  name: 'Greater Accra',
-  areas: ['East Legon', 'Spintex', 'Osu', 'Airport', 'Madina', 'Adenta', 'Tema', 'Kasoa'],
-  pickup: true,
-  methods: [
-    { id: 'same-day', label: 'Same-day', price: 25, on: true },
-    { id: 'standard', label: 'Standard', price: 30, on: true },
-    { id: 'express', label: 'Express', price: 45, on: true },
-  ],
-}
-
-// Options outside the zone. `price: null` means it has not been set up yet.
-export const seedExtraOptions = [{ id: 'international', name: 'International shipping', detail: 'Prices in USD · not set up yet', price: null, on: false }]
-
-export const seedFreeOver = 500
-export const seedCutoff = '12:00pm'
+// What the admin's Delivery screens share. Options, fees and riders are read from Supabase; what is on the road
+// is worked out from the orders. Live tracking and failed deliveries are still the designed samples.
 
 // "12:00pm" → { hour: 12, minute: 0, period: 'pm' }, or null when it is not a time.
 export const parseTime = (text) => {
@@ -37,35 +15,79 @@ export const formatTime = ({ hour, minute, period }) => `${hour}:${String(minute
 // The short form used in sentences: "12pm", "12:30pm".
 export const shortTime = ({ hour, minute, period }) => `${hour}${minute ? `:${String(minute).padStart(2, '0')}` : ''}${period}`
 
-// How each zone method reads on the Delivery page and inside the zone dialog.
-export const zoneMethodCopy = {
-  'same-day': { name: 'Same-day · Accra', detail: (freeOver, cutoff) => `Order before ${cutoff}, Mon–Sat`, time: (cutoff) => `Order by ${cutoff}` },
-  standard: { name: 'Standard', detail: (freeOver) => `3–5 working days · free over GHS ${freeOver.toLocaleString('en-GB')}`, time: () => '3–5 days', freeOver: true },
-  express: { name: 'Nationwide express', detail: () => '1–2 working days · all 16 regions', time: () => '1–2 days' },
+const sameName = (a, b) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase()
+const deliveredToday = (order) => order.status === 'delivered' && (order.deliveredAt ?? '').startsWith('Today')
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
+
+// The deliveries table: orders packed and waiting, on the road, or delivered today.
+export const deliveriesToday = (orders) =>
+  orders
+    .filter((order) => order.status === 'packed' || order.status === 'out-for-delivery' || deliveredToday(order))
+    .map((order) => {
+      const delivery = orderDelivery(order)
+      return {
+        id: order.id,
+        customer: { name: order.customer.name, initials: order.customer.initials, phone: order.customer.phone },
+        area: order.customer.area || order.customer.region || '—',
+        gps: order.customer.gps || 'No GPS address',
+        method: delivery.short ?? delivery.label,
+        rider: order.rider?.name ?? null,
+        arrival: order.status === 'delivered' ? `Delivered ${(order.deliveredAt ?? '').replace('Today, ', '')}` : (delivery.expected ?? '—'),
+        status: orderStatuses[order.status].label,
+        tone: orderStatuses[order.status].tone,
+      }
+    })
+
+// Each rider with what they are doing today, worked out from the orders that carry their name.
+// `today` and `run` are [main line, muted line?]; `status` is a key of riderStatuses.
+export const ridersToday = (riders, orders) => {
+  const packed = orders.filter((order) => order.status === 'packed').length
+  return riders.map((rider) => {
+    const theirs = orders.filter((order) => sameName(order.rider?.name, rider.name))
+    const carrying = theirs.filter((order) => order.status === 'out-for-delivery')
+    const done = theirs.filter(deliveredToday).length
+    const status = !rider.active ? 'off' : carrying.length ? (rider.courier ? 'in-transit' : 'on-route') : 'at-hub'
+    const ids = carrying.map((order) => order.id)
+    return {
+      ...rider,
+      partner: rider.courier ? rider.zone || 'Partner courier' : undefined,
+      status,
+      orders: ids,
+      today: rider.courier ? [`${ids.length} handed over`] : [`${done} delivered`, `${ids.length} on route`],
+      run: status === 'off' ? ['Off today'] : ids.length ? [runLabel(ids)] : ['At the hub', packed ? `${plural(packed, 'order')} packed` : 'No orders waiting'],
+      // For the Assign a rider dialog.
+      covers: rider.areas,
+      load: ids.length ? `${plural(ids.length, 'order')} on route` : 'At the hub',
+      eta: done ? `${done} delivered today` : '',
+      brief: [rider.zone, ids.length ? `${ids.length} on route` : 'At the hub'].filter(Boolean).join(' · '),
+    }
+  })
 }
 
-// The riders panel on the Delivery page. `tone` is a StatusPill tone.
-export const roadToday = [
-  { name: 'Yaw Addo', initials: 'YA', detail: 'East Legon, Madina · 4 orders', status: 'On the road', tone: 'info' },
-  { name: 'Kwesi Fosu', initials: 'KF', detail: 'Tema, Spintex · 3 orders', status: 'On the road', tone: 'info' },
-  { name: 'VDS Courier', initials: 'VC', detail: 'Kumasi, Takoradi · 2 orders', status: '1 late', tone: 'warning' },
-  { name: 'Ato Mensah', initials: 'AM', detail: 'Osu, Cantonments · 0 orders', status: 'Available', tone: 'neutral' },
-]
+// The four figures above the Delivery page. `optionsOn` is how many delivery options checkout offers.
+export const deliveryStats = (orders, today, optionsOn) => {
+  const out = orders.filter((order) => order.status === 'out-for-delivery')
+  const onRoad = today.filter((rider) => rider.orders.length).length
+  const waiting = orders.filter((order) => order.status === 'packed').length
+  return [
+    { label: 'Out for delivery', value: plural(out.length, 'order'), note: `${plural(onRoad, 'rider')} on the road`, tone: 'muted' },
+    { label: 'Delivered today', value: String(orders.filter(deliveredToday).length), note: 'Marked delivered today', tone: 'muted' },
+    { label: 'Waiting for a rider', value: plural(waiting, 'order'), note: waiting ? 'Packed and ready to go' : 'Nothing waiting', tone: waiting ? 'danger' : 'muted' },
+    { label: 'Delivery options', value: String(optionsOn), note: 'Offered at checkout', tone: 'muted' },
+  ]
+}
 
-export const todaysDeliveries = [
-  { id: 'HC-10493', customer: { name: 'Efua Owusu', initials: 'EO', phone: '027 118 9034' }, area: 'Takoradi', gps: 'WS-112-3381', method: 'Express', rider: 'VDS Courier', arrival: 'Today by 6pm', status: 'Running late', tone: 'warning' },
-  { id: 'HC-10488', customer: { name: 'Kofi Asante', initials: 'KA', phone: '024 555 0192' }, area: 'East Legon', gps: 'GA-492-7413', method: 'Same-day', rider: 'Yaw Addo', arrival: 'Today by 5pm', status: 'Out for delivery', tone: 'info' },
-  { id: 'HC-10486', customer: { name: 'Nana Ama', initials: 'NA', phone: '024 900 3321' }, area: 'Spintex', gps: 'GT-018-2290', method: 'Standard', rider: 'Kwesi Fosu', arrival: 'Today by 4pm', status: 'Out for delivery', tone: 'info' },
-  { id: 'HC-10484', customer: { name: 'Ama Darko', initials: 'AD', phone: '026 778 4409' }, area: 'Cape Coast', gps: 'CC-221-0912', method: 'Express', rider: 'VDS Courier', arrival: 'Delivered 11:20am', status: 'Delivered', tone: 'success' },
-  { id: 'HC-10495', customer: { name: 'Abena Boateng', initials: 'AB', phone: '020 441 7720' }, area: 'Kumasi', gps: 'AK-039-5521', method: 'Express', rider: null, arrival: 'Tue 1 Dec', status: 'Packed', tone: 'neutral' },
-]
-
-export const riderStats = [
-  { label: 'Out for delivery', value: '9 orders', note: '3 riders on route', tone: 'muted' },
-  { label: 'Delivered today', value: '14', note: '2 failed attempts', tone: 'danger' },
-  { label: 'On-time rate (7 days)', value: '96%', note: '↑ 2 pts', tone: 'success' },
-  { label: 'Partner couriers', value: '2', note: 'VIP Courier, Speedaf', tone: 'muted' },
-]
+// The four figures above the Riders page.
+export const riderStats = (orders, today) => {
+  const out = orders.filter((order) => order.status === 'out-for-delivery').length
+  const couriers = today.filter((rider) => rider.courier)
+  return [
+    { label: 'Out for delivery', value: plural(out, 'order'), note: `${plural(today.filter((rider) => rider.orders.length).length, 'rider')} on route`, tone: 'muted' },
+    { label: 'Delivered today', value: String(orders.filter(deliveredToday).length), note: 'Marked delivered today', tone: 'muted' },
+    { label: 'Riders', value: String(today.filter((rider) => !rider.courier && rider.active).length), note: `${today.filter((rider) => !rider.active).length} off today`, tone: 'muted' },
+    { label: 'Partner couriers', value: String(couriers.length), note: couriers.map((rider) => rider.name).join(', ') || 'None added yet', tone: 'muted' },
+  ]
+}
 
 export const riderStatuses = {
   'on-route': { label: 'On route', tone: 'info' },
@@ -75,23 +97,6 @@ export const riderStatuses = {
 }
 
 export const vehicles = ['Motorbike', 'Van', 'Bicycle']
-
-// Riders and partner couriers. `today` and `run` are [main line, muted line?].
-export const seedRiders = [
-  { id: 'yaw-asante', name: 'Yaw Asante', phone: '024 412 7781', vehicle: 'Motorbike', zone: 'East Legon · Spintex', today: ['6 delivered', '3 on route'], run: ['HC-10496, 10493, 10488', 'Back at hub 2:30pm'], orders: ['HC-10496', 'HC-10493', 'HC-10488'], status: 'on-route' },
-  { id: 'ama-darko', name: 'Ama Darko', phone: '055 980 2214', vehicle: 'Motorbike', zone: 'Tema · Community 25', today: ['5 delivered', '1 on route'], run: ['HC-10490', 'Back at hub 1:45pm'], orders: ['HC-10490'], status: 'on-route' },
-  { id: 'kofi-ansah', name: 'Kofi Ansah', phone: '020 771 5530', vehicle: 'Van', zone: 'Accra Central · Osu', today: ['3 delivered', '0 on route'], run: ['Next run 3:00pm', '4 orders packed'], orders: [], status: 'at-hub' },
-  { id: 'vip-courier', name: 'VIP Courier', partner: 'Kumasi, Takoradi', zone: 'Outside Accra', today: ['2 handed over'], run: ['HC-10495, 10481', 'Arrive tomorrow 10am'], orders: ['HC-10495', 'HC-10481'], status: 'in-transit' },
-  { id: 'selorm-ofori', name: 'Selorm Ofori', phone: '026 334 9012', vehicle: 'Motorbike', zone: 'Madina · Adenta', today: ['0'], run: ['Off today'], orders: [], status: 'off' },
-]
-
-// Packed orders waiting at the Spintex hub for the 3:00pm run.
-export const packedOrders = [
-  { id: 'HC-10487', customer: 'Akosua Mensah', area: 'Osu' },
-  { id: 'HC-10485', customer: 'Daniel Tetteh', area: 'Accra Central' },
-  { id: 'HC-10483', customer: 'Esi Quaye', area: 'Cantonments' },
-  { id: 'HC-10482', customer: 'Kojo Lartey', area: 'Osu' },
-]
 
 // "HC-10496, 10493, 10488": the prefix once, as the designs write a run.
 export const runLabel = (ids) => ids.map((id, index) => (index ? id.replace('HC-', '') : id)).join(', ')
