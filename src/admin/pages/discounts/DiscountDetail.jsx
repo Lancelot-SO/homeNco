@@ -6,6 +6,7 @@ import { useDiscounts } from '../../components/discounts/discounts'
 import { card, focusRing } from '../../components/styles'
 import { discountDetail, discountStatus } from '../../data/discounts'
 import { formatGhs } from '../../data/orders'
+import { useOrders } from '../../session/orders'
 import DiscountMissing from './DiscountMissing'
 
 // Height of the tallest bar; the others scale against it.
@@ -16,12 +17,13 @@ const cell = 'py-[14px] text-[14px] whitespace-nowrap text-[#111]'
 function DiscountDetail() {
   const { code } = useParams()
   const { getDiscount, updateDiscount } = useDiscounts()
+  const { orders } = useOrders()
   const [notice, setNotice] = useState('')
   const discount = getDiscount(code)
   if (!discount) return <DiscountMissing code={code} />
 
   const status = discountStatus(discount)
-  const { note, stats, weeks, uses } = discountDetail(discount)
+  const { note, stats, weeks, uses } = discountDetail(discount, orders)
   const highest = Math.max(...weeks.map((week) => week.uses))
   const pause = () => {
     updateDiscount(discount.code, { on: !discount.on })

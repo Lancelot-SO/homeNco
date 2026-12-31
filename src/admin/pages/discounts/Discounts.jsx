@@ -15,6 +15,7 @@ import { card, focusRing } from '../../components/styles'
 import { table } from '../../components/table'
 import { appliesLabel, datesLabel, discountCategories, discountErrors, discountFromForm, discountStats, discountStatus, discountTabs, discountTypes, emptyDiscountForm, usedLabel } from '../../data/discounts'
 import { useAdmin } from '../../session/admin'
+import { useOrders } from '../../session/orders'
 
 const pageSize = 6
 const noteTones = { success: 'text-[#027a48]', neutral: 'text-[#6b6b6b]' }
@@ -140,6 +141,7 @@ function NewDiscount({ onClose, onCreate, taken, storeId }) {
 function Discounts() {
   const { discounts, addDiscount, updateDiscount } = useDiscounts()
   const { storeId } = useAdmin()
+  const { orders } = useOrders()
   const location = useLocation()
   const [tab, setTab] = useState('all')
   const [page, setPage] = useState(1)
@@ -150,7 +152,7 @@ function Discounts() {
   const statuses = discounts.map(discountStatus)
   const live = discounts.filter((entry, index) => statuses[index].state === 'active' && entry.on)
   const endingSoon = live.filter((entry) => discountStatus(entry).daysLeft != null).length
-  const stats = [{ label: 'Active discounts', value: String(live.length), note: `${endingSoon} end${endingSoon === 1 ? 's' : ''} this week`, tone: 'neutral' }, ...discountStats]
+  const stats = [{ label: 'Active discounts', value: String(live.length), note: `${endingSoon} end${endingSoon === 1 ? 's' : ''} this week`, tone: 'neutral' }, ...discountStats(orders)]
 
   const shown = discounts.filter(discountTabs.find((entry) => entry.id === tab).matches)
   const pageCount = Math.max(1, Math.ceil(shown.length / pageSize))
