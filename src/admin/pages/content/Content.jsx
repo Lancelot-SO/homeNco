@@ -69,9 +69,11 @@ function SectionList({ sections, selected, onSelect, onAdd }) {
           </>
         )}
       </SortableList>
-      <Button variant="outline" icon={plusIcon} onClick={onAdd}>
-        Add a section
-      </Button>
+      {extraSections.length > 0 && (
+        <Button variant="outline" icon={plusIcon} onClick={onAdd}>
+          Add a section
+        </Button>
+      )}
     </section>
   )
 }
@@ -112,12 +114,16 @@ function HeadingEditor({ sections, section }) {
       <PanelHead title={section.name} note={placeNote(sections, section.id).replace(/^./, (letter) => letter.toUpperCase())}>
         <Toggle checked={section.on} onChange={(on) => setSection(section.id, { on })} aria-label={`Show ${section.name} on the homepage`} />
       </PanelHead>
-      <div className="flex flex-col gap-2">
-        <label htmlFor={id} className="text-[13px] font-medium text-[#1f1d1a]">
-          Heading
-        </label>
-        <input id={id} value={section.heading} onChange={(event) => setSection(section.id, { heading: event.target.value })} className={input} />
-      </div>
+      {section.heading === undefined ? (
+        <p className="text-[13px] text-[#7a7772]">This section has no heading to edit. Drag it to move it, or switch it off to hide it.</p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <label htmlFor={id} className="text-[13px] font-medium text-[#1f1d1a]">
+            Heading
+          </label>
+          <input id={id} value={section.heading} onChange={(event) => setSection(section.id, { heading: event.target.value })} className={input} />
+        </div>
+      )}
     </section>
   )
 }

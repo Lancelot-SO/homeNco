@@ -53,6 +53,9 @@ let categoryCount = 0
 
 /* ---------- Reading ---------- */
 
+// The stored sections the shop can still show, then any it has gained since they were last published.
+const knownSections = (stored, known) => [...stored.filter((section) => known.some((entry) => entry.id === section.id)), ...known.filter((entry) => !stored.some((section) => section.id === entry.id))]
+
 const toBanner = (row) => {
   const data = row.data ?? {}
   const scheduled = Boolean(row.starts_at && row.ends_at)
@@ -100,7 +103,7 @@ async function load(storeId) {
   setState({
     status: 'ready',
     unpublished: false,
-    sections: sectionRows.data.length ? byPosition(sectionRows.data).map((row) => ({ id: row.key, name: row.title, on: row.is_visible, ...(row.data ?? {}) })) : defaults.sections,
+    sections: sectionRows.data.length ? knownSections(byPosition(sectionRows.data).map((row) => ({ id: row.key, name: row.title, on: row.is_visible, ...(row.data ?? {}) })), defaults.sections) : defaults.sections,
     banners: bannerRows.data.length ? byPosition(bannerRows.data).map(toBanner) : defaults.banners,
     announcements: messageRows.data.length ? byPosition(messageRows.data).map((row) => ({ id: row.id, uuid: row.id, text: row.message, on: row.is_visible })) : defaults.announcements,
     menuLinks: linkRows.data.length

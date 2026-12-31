@@ -38,11 +38,11 @@ export const bannerStatus = ({ schedule }) => {
 export const linkTargets = [
   { value: '/shop', name: 'the shop' },
   { value: '/collections/cookware', name: 'Cookware' },
-  { value: '/collections/new-arrivals', name: 'New in' },
+  { value: '/new-arrivals', name: 'New in' },
   { value: '/collections/best-sellers', name: 'Bestsellers' },
   { value: '/collections/home-essentials', name: 'Home essentials' },
   { value: '/deals', name: 'the APPLIANCE30 sale' },
-  { value: '/track', name: 'Track order' },
+  { value: '/track-order', name: 'Track order' },
 ]
 
 export const bannerNote = (banner) => {
@@ -59,7 +59,7 @@ const always = { mode: 'now', start: contentToday, end: contentToday }
 export const banners = [
   { id: 'hero', place: 'hero', name: 'Homepage hero', title: 'Upgrade Your Kitchen, Love Your Home.', text: 'Quality cookware, appliances and dining essentials for every home and every cook, delivered across Ghana.', button: 'Shop Now', link: '/shop', image: null, schedule: always, history: published },
   { id: 'upgrade-your-kitchen', place: 'offers', name: 'Upgrade your kitchen', title: 'Upgrade your kitchen', text: 'Cookware made to last, from stockpots to woks.', button: 'Shop cookware', link: '/collections/cookware', large: true, image: blackPot, asset: 'stockpot', schedule: always, history: published },
-  { id: 'new-arrivals', place: 'offers', name: 'New Arrivals', title: 'New Arrivals', text: 'Fresh picks for your kitchen and home.', button: 'Shop new in', link: '/collections/new-arrivals', image: kettle, asset: 'kettle', schedule: always, history: published },
+  { id: 'new-arrivals', place: 'offers', name: 'New Arrivals', title: 'New Arrivals', text: 'Fresh picks for your kitchen and home.', button: 'Shop new in', link: '/new-arrivals', image: kettle, asset: 'kettle', schedule: always, history: published },
   { id: 'special-offers', place: 'offers', name: 'Special Offers', title: 'Special Offers', text: '30% off appliances with code APPLIANCE30.', button: 'Shop the sale', link: '/deals', image: airFryer, asset: 'air-fryer', schedule: always, history: published },
   { id: 'bestselling-kitchen-essentials', place: 'offers', name: 'Bestselling Kitchen Essentials', title: 'Bestselling Kitchen Essentials', text: 'The pieces our customers buy again and again.', button: 'Shop bestsellers', link: '/collections/best-sellers', image: casserole, asset: 'wok', schedule: always, history: published },
   { id: 'home-essentials-collection', place: 'offers', name: 'Home Essentials Collection', title: 'Home Essentials Collection', text: 'Storage, laundry and everyday helpers.', button: 'Shop the collection', link: '/collections/home-essentials', image: jars, asset: 'laundry-basket', schedule: always, history: published },
@@ -68,27 +68,21 @@ export const banners = [
 // A blank banner for "Add banner"; it joins the list when first published.
 export const newBanner = () => ({ id: 'new', place: 'offers', name: 'New banner', title: '', text: '', button: 'Shop now', link: '/shop', image: null, schedule: always, history: [] })
 
-// Homepage sections, top to bottom. `editor` picks what the right-hand column edits.
+// Homepage sections, top to bottom: the ones the shop's homepage is built from. `editor` picks what the right-hand
+// column edits; a section with a `heading` shows it on the shop.
 export const sections = [
   { id: 'announcement', name: 'Announcement bar', on: true, editor: 'announcement' },
   { id: 'hero', name: 'Hero', on: true, editor: 'hero' },
-  { id: 'welcome', name: 'Welcome intro', on: true, heading: 'Welcome to HOME & CO.' },
-  { id: 'categories', name: 'Shop by category', on: true, heading: 'Shop by category' },
-  { id: 'ready-to-cook', name: 'Ready to cook', on: true, heading: 'Ready to cook' },
+  { id: 'categories', name: 'Shop by category', on: true },
+  { id: 'favourites', name: 'Customer favourites', on: true, heading: 'Kitchen Favourites' },
   { id: 'offers', name: 'Offers and collections', on: true, editor: 'offers' },
-  { id: 'favourites', name: 'Customer favourites', on: true, heading: 'Customer favourites' },
-  { id: 'why', name: 'Why HOME & CO.', on: true, heading: 'Why HOME & CO.' },
-  { id: 'reviews', name: 'Customer reviews', on: true, heading: 'What our customers say' },
-  { id: 'instagram', name: 'Instagram', on: false, heading: 'Follow us on Instagram' },
-  { id: 'newsletter', name: 'Newsletter', on: true, heading: 'Join the HOME & CO. list' },
+  { id: 'just-landed', name: 'New arrivals', on: true, heading: 'Just Landed' },
+  { id: 'reviews', name: 'Customer reviews', on: true, heading: 'Loved in Homes Across Ghana' },
+  { id: 'why', name: 'Why HOME & CO.', on: true },
 ]
 
-// Sections that "Add a section" offers until they are on the homepage.
-export const extraSections = [
-  { id: 'brand-story', name: 'Brand story', on: true, heading: 'Our story' },
-  { id: 'featured-video', name: 'Featured video', on: true, heading: 'See it in the kitchen' },
-  { id: 'recently-viewed', name: 'Recently viewed', on: true, heading: 'Recently viewed' },
-]
+// Sections that "Add a section" offers until they are on the homepage. The shop has no others yet.
+export const extraSections = []
 
 // Messages in the bar at the top of every page; the ones switched on rotate in this order.
 export const announcements = [
@@ -114,7 +108,7 @@ export const pageStatuses = { published: { label: 'Published', tone: 'success' }
 // Storefront pages staff can edit. The Content tabs count nine: the design lists eight, "Contact Us" fills the ninth.
 export const pages = [
   { id: 'about', title: 'About Us', summary: 'A home is more than just a space.', path: '/about', store: 'All stores', updated: '', by: '', status: 'published' },
-  { id: 'help', title: 'FAQs', summary: '24 questions in 6 topics', path: '/help', store: 'All stores', updated: '', by: '', status: 'published' },
+  { id: 'help', title: 'FAQs', summary: '24 questions in 6 topics', path: '/faqs', store: 'All stores', updated: '', by: '', status: 'published' },
   { id: 'delivery', title: 'Delivery Information', summary: 'Zones, prices and times', path: '/delivery', store: 'All stores', updated: '', by: '', status: 'published' },
   { id: 'returns', title: 'Returns & Refunds', summary: '7-day returns policy', path: '/returns', store: 'All stores', updated: '', by: '', status: 'published' },
   { id: 'privacy', title: 'Privacy Policy', summary: 'Data Protection Act, 2012', path: '/privacy', store: 'All stores', updated: '', by: '', status: 'published' },

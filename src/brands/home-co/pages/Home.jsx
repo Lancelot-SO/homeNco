@@ -142,10 +142,10 @@ function BundleBanner() {
   )
 }
 
-function Reviews() {
+function Reviews({ heading }) {
   return (
     <section className={`${container} flex flex-col gap-[14px] py-6 lg:gap-8 lg:py-14`}>
-      <SectionHeading title="Loved in Homes Across Ghana" rulesOnMobile={false}>
+      <SectionHeading title={heading} rulesOnMobile={false}>
         <p className="flex items-center gap-1.5 text-[13px] leading-[normal] whitespace-nowrap lg:gap-2">
           <span className="text-star lg:text-[16px]" aria-hidden>★★★★★</span>
           <span className="font-medium text-body lg:text-[15px]">
@@ -179,6 +179,49 @@ function Reviews() {
   )
 }
 
+// The banners set in the admin (Content → Banners): the large one beside the rest. With none live, the designed
+// bundle banner shows instead.
+function Offers({ offers }) {
+  if (!offers.length) return <BundleBanner />
+  const large = offers.find((offer) => offer.large) ?? offers[0]
+  const rest = offers.filter((offer) => offer !== large)
+  return (
+    <section aria-label="Offers and collections" className={`${container} flex flex-col gap-3 py-2 lg:flex-row lg:gap-[18px] lg:py-6`}>
+      <div className={`relative flex min-h-[300px] flex-col justify-end overflow-hidden rounded-[18px] bg-[#2b1208] lg:min-h-[460px] lg:rounded-3xl ${rest.length ? 'lg:w-[38%] lg:shrink-0' : 'w-full'}`}>
+        {large.image && <img src={large.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#16090400] to-[#160904d9]" />
+        <div className="relative flex flex-col items-start gap-2.5 p-5 lg:gap-3 lg:p-9">
+          <h2 className="text-[24px] leading-[1.1] font-bold tracking-[-0.01em] text-white lg:text-[34px]">{large.title}</h2>
+          {large.text && <p className="max-w-[420px] text-[14px] leading-[1.45] text-[#ece9e4] lg:text-[16px]">{large.text}</p>}
+          <ButtonLink to={large.link} className="px-5 py-3 text-[14px] leading-[normal]">
+            {large.button}
+            <Icon src={arrowWhite15} mobileSrc={arrowWhite14} />
+          </ButtonLink>
+        </div>
+      </div>
+      {rest.length > 0 && (
+        <ul className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2 lg:gap-[18px]">
+          {rest.map((offer) => (
+            <li key={offer.title} className="flex min-w-0 gap-3 overflow-hidden rounded-[18px] bg-[#f9f6f2] py-5 pl-5 lg:py-7 lg:pl-7">
+              <div className="flex min-w-0 flex-1 flex-col items-start justify-between gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <h3 className="text-[18px] leading-[1.15] font-bold text-ink lg:text-[22px]">{offer.title}</h3>
+                  {offer.text && <p className="text-[13px] leading-[1.45] text-body lg:text-[14px]">{offer.text}</p>}
+                </div>
+                <Link to={offer.link} className="flex items-center gap-1.5 text-[13px] leading-[normal] font-semibold text-brand hover:underline lg:text-[14px]">
+                  {offer.button}
+                  <Icon src={arrowBrand13} mobileSrc={arrowBrand11} />
+                </Link>
+              </div>
+              {offer.image && <img src={offer.image} alt="" loading="lazy" className="w-[96px] shrink-0 rounded-l-2xl object-cover lg:w-[150px]" />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
 function Services() {
   return (
     <section aria-label="Why shop with us" className="hidden bg-[#f3f3f2] lg:block">
@@ -201,32 +244,43 @@ function Services() {
 
 function Home() {
   // How the homepage is titled in the tab and in search results (admin: Content → Search & social).
-  const { seo } = useSiteContent()
-  return (
-    <>
-      <title>{seo.title}</title>
-      {seo.description && <meta name="description" content={seo.description} />}
-      <Hero />
-      <Categories />
+  const { seo, sections, offers } = useSiteContent()
+  // Each section the shop can show, by the key the admin lists it under (Content → Homepage).
+  const blocks = {
+    hero: () => <Hero />,
+    categories: () => <Categories />,
+    favourites: ({ heading }) => (
       <ProductSection
-        title="Kitchen Favourites"
+        title={heading ?? 'Kitchen Favourites'}
         subtitle="Top-quality essentials our customers keep coming back for."
         mobileSubtitle="Essentials our customers love."
         actionLabel="View All Products"
         actionTo="/shop"
         products={featuredProducts}
       />
-      <BundleBanner />
+    ),
+    offers: () => <Offers offers={offers} />,
+    'just-landed': ({ heading }) => (
       <ProductSection
-        title="Just Landed"
+        title={heading ?? 'Just Landed'}
         subtitle="Fresh in this month, from cookware to clever kitchen tools."
         mobileSubtitle="Fresh in this month."
         actionLabel="See What’s New"
         actionTo="/new-arrivals"
         products={newArrivals}
       />
-      <Reviews />
-      <Services />
+    ),
+    reviews: ({ heading }) => <Reviews heading={heading ?? 'Loved in Homes Across Ghana'} />,
+    why: () => <Services />,
+  }
+  return (
+    <>
+      <title>{seo.title}</title>
+      {seo.description && <meta name="description" content={seo.description} />}
+      {sections.map((section) => {
+        const Block = blocks[section.key]
+        return Block ? <Block key={section.key} heading={section.heading} /> : null
+      })}
     </>
   )
 }

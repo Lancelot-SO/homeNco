@@ -64,6 +64,9 @@ export const deal = {
   image: airFryer,
 }
 
+// The pictures the designed offer banners use, by the name the admin keeps for them (see admin/data/content.js).
+export const offerImages = { stockpot: offerKitchen, kettle: electricKettle, 'air-fryer': offerAppliances, wok: offerCasserole, 'laundry-basket': bundle }
+
 export const offerBanner = { eyebrow: 'Upgrade your kitchen', title: 'Cookware and appliances, up to 30% off', action: 'Shop the upgrade', to: '/deals', image: offerKitchen }
 
 export const offers = [
