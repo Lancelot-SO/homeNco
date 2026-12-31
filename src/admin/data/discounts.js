@@ -201,13 +201,6 @@ export const discountDetail = (entry, orders) => {
 }
 
 // Refer a friend.
-export const referralStats = [
-  { label: 'Referred orders', value: '148', note: 'November' },
-  { label: 'Revenue from referrals', value: 'GHS 96,200' },
-  { label: 'Credit given', value: 'GHS 14,800' },
-  { label: 'Top referrer', value: 'Akosua M.', note: '11 friends' },
-]
-
 export const referralRules = { friendGets: '50.00', customerGets: '50.00', minimumOrder: '300.00', expires: '90', programmeOn: true, payAfterDelivery: true }
 
 export const creditExpiry = [
@@ -216,13 +209,6 @@ export const creditExpiry = [
   { value: '90', label: '90 days' },
   { value: '180', label: '180 days' },
   { value: 'never', label: 'Never' },
-]
-
-export const topReferrers = [
-  { name: 'Akosua Mensah', friends: 11, credit: 550 },
-  { name: 'Kwame Owusu', friends: 7, credit: 350 },
-  { name: 'Efua Boateng', friends: 5, credit: 250 },
-  { name: 'Nana Ama', friends: 4, credit: 200 },
 ]
 
 export const referralErrors = (rules) => {

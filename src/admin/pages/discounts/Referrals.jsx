@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Button from '../../components/Button'
 import PageHeader from '../../components/PageHeader'
 import SelectField from '../../components/SelectField'
 import Toggle from '../../components/Toggle'
 import AffixField from '../../components/discounts/AffixField'
 import { card } from '../../components/styles'
-import { creditExpiry, referralErrors, referralRules, referralStats, topReferrers } from '../../data/discounts'
+import { creditExpiry, referralErrors, referralRules } from '../../data/discounts'
 import { formatGhs } from '../../data/orders'
+import { loadReferrals, saveReferralRules } from '../../data/purchasing'
+import { useAdmin } from '../../session/admin'
 
 const heading = 'text-[16px] font-semibold text-[#111]'
 const switches = [
@@ -20,6 +22,28 @@ function Referrals() {
   const [saved, setSaved] = useState(referralRules)
   const [errors, setErrors] = useState({})
   const [notice, setNotice] = useState('')
+  const [failed, setFailed] = useState('')
+  const [saving, setSaving] = useState(false)
+  const { storeId } = useAdmin()
+  // Who has brought friends so far: { friends, referrers }.
+  const [activity, setActivity] = useState({ friends: 0, referrers: [] })
+
+  useEffect(() => {
+    loadReferrals(storeId).then((result) => {
+      if (result.error) return setFailed('The referral rules couldn’t be loaded. Check your connection and reload the page.')
+      const stored = { ...referralRules, ...result.rules }
+      setRules(stored)
+      setSaved(stored)
+      return setActivity({ friends: result.friends, referrers: result.referrers })
+    })
+  }, [storeId])
+
+  const topReferrers = activity.referrers.slice(0, 5)
+  const referralStats = [
+    { label: 'Friends referred', value: String(activity.friends) },
+    { label: 'Customers who referred', value: String(activity.referrers.length) },
+    { label: 'Top referrer', value: topReferrers[0]?.name ?? '—', note: topReferrers[0] ? `${topReferrers[0].friends} friend${topReferrers[0].friends === 1 ? '' : 's'}` : undefined },
+  ]
 
   const change = (field, value) => {
     setRules((current) => ({ ...current, [field]: value }))
@@ -28,23 +52,33 @@ function Referrals() {
   }
   const money = (field, label) => <AffixField label={label} className="flex-1" prefix="GHS" inputMode="decimal" value={rules[field]} onChange={(event) => change(field, event.target.value)} error={errors[field]} />
 
-  const save = (event) => {
+  const save = async (event) => {
     event.preventDefault()
     const next = referralErrors(rules)
     setErrors(next)
     if (Object.values(next).some(Boolean)) return
+    setSaving(true)
+    const { error } = await saveReferralRules(storeId, rules)
+    setSaving(false)
+    setFailed(error ? 'The rules couldn’t be saved. Only owners and managers can change them.' : '')
+    if (error) return
     setSaved(rules)
     setNotice(rules.programmeOn ? 'Referral rules saved.' : 'Referral rules saved. The programme is off, so customers will not see it.')
   }
 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-6">
-      <PageHeader title="Refer a friend" actions={<Button type="submit">Save</Button>}>
+      <PageHeader title="Refer a friend" actions={<Button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>}>
         Customers give {formatGhs(Number(saved.friendGets))} and get {formatGhs(Number(saved.customerGets))} when a friend places a first order.
       </PageHeader>
       <p role="status" className={notice ? '-my-2 text-[13px] font-medium text-[#027a48]' : 'sr-only'}>
         {notice}
       </p>
+      {failed && (
+        <p role="alert" className="-my-2 text-[13px] font-medium text-[#b42318]">
+          {failed}
+        </p>
+      )}
       <div className="flex flex-wrap items-stretch gap-4">
         {referralStats.map((stat) => (
           <div key={stat.label} className={`${card} flex min-w-0 flex-1 basis-[220px] flex-col gap-1.5 p-5 whitespace-nowrap`}>
@@ -86,12 +120,14 @@ function Referrals() {
               <li key={referrer.name} className="flex items-center gap-2.5 whitespace-nowrap">
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate text-[13px] font-semibold text-[#111]">{referrer.name}</span>
-                  <span className="text-[12px] text-[#6b6b6b]">{referrer.friends} friends</span>
                 </div>
-                <span className="text-[13px] font-medium text-[#111]">{formatGhs(referrer.credit)}</span>
+                <span className="text-[13px] font-medium text-[#111]">
+                  {referrer.friends} friend{referrer.friends === 1 ? '' : 's'}
+                </span>
               </li>
             ))}
           </ul>
+          {topReferrers.length === 0 && <p className="text-[13px] text-[#5b5853]">No one has referred a friend yet.</p>}
         </section>
       </div>
     </form>
