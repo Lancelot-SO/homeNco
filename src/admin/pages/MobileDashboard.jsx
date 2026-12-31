@@ -8,23 +8,12 @@ import PageHeader from '../components/PageHeader'
 import StatusPill from '../components/StatusPill'
 import { buttonVariants, focusRing } from '../components/styles'
 import { formatGhs, orderAction, orderStatuses, orderTotal, paymentPill } from '../data/orders'
+import { useAdmin } from '../session/admin'
 import { useOrders } from '../session/orders'
 
 const tile = 'rounded-[16px] border border-line bg-white'
 
-// Figures as the phone design shows them; they match the desktop dashboard's day.
-const counts = [
-  { label: 'To accept', value: '12', to: '/admin/orders?status=new' },
-  { label: 'To pack', value: '7', to: '/admin/orders?status=to-pack' },
-  { label: 'Low stock', value: '5', to: '/admin/inventory', tone: 'text-[#b42318]' },
-]
-
-const todos = [
-  { label: 'New orders to accept', count: 12, icon: cartIcon, to: '/admin/orders?status=new' },
-  { label: 'Out for delivery', count: 9, icon: truckIcon, to: '/admin/orders?status=out-for-delivery' },
-  { label: 'Return requests', count: 2, icon: returnsIcon, to: '/admin/orders/returns' },
-  { label: 'Failed payments', count: 3, icon: walletIcon, to: '/admin/payments' },
-]
+const hour = new Date().getHours()
 
 // "Today, 1:15pm" → "1:15pm"; older orders keep their date.
 const shortTime = (placed) => placed.replace(/^Today, /, '')
@@ -63,15 +52,31 @@ function OrderCard({ order }) {
 }
 
 // The dashboard on a phone: today's sales, what needs doing, and the newest orders.
-function MobileDashboard() {
-  const { orders } = useOrders()
+function MobileDashboard({ figures }) {
+  const { orders: all } = useOrders()
+  const { storeId } = useAdmin()
+  const orders = all.filter((order) => order.store === storeId)
+  const count = (label) => figures.todos.find((todo) => todo.label === label).count
+  const counts = [
+    { label: 'To accept', value: count('New orders to accept'), to: '/admin/orders?status=new' },
+    { label: 'To pack', value: count('Orders to pack'), to: '/admin/orders?status=to-pack' },
+    { label: 'Low stock', value: figures.lowStock, to: '/admin/inventory', tone: figures.lowStock ? 'text-[#b42318]' : undefined },
+  ]
+  const todos = [
+    { label: 'New orders to accept', count: count('New orders to accept'), icon: cartIcon, to: '/admin/orders?status=new' },
+    { label: 'Out for delivery', count: count('Out for delivery'), icon: truckIcon, to: '/admin/orders?status=out-for-delivery' },
+    { label: 'Return requests', count: figures.openReturns, icon: returnsIcon, to: '/admin/orders/returns' },
+    { label: 'Failed payments', count: figures.failedPayments, icon: walletIcon, to: '/admin/payments' },
+  ]
   return (
     <>
-      <PageHeader title="Good afternoon" />
+      <PageHeader title={hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'} />
       <section className="flex flex-col gap-1.5 rounded-[18px] border border-line bg-white p-[18px]">
         <h2 className="text-[13px] font-medium text-[#4a4a4a]">Sales today</h2>
-        <p className="text-[32px] font-semibold text-[#111]">GHS 8,450</p>
-        <p className="text-[12px] font-medium text-[#027a48]">↑ 18% vs last Saturday · 24 orders</p>
+        <p className="text-[32px] font-semibold text-[#111]">{formatGhs(figures.today.sales)}</p>
+        <p className={`text-[12px] font-medium ${figures.today.note.tone === 'success' ? 'text-[#027a48]' : figures.today.note.tone === 'danger' ? 'text-[#a80000]' : 'text-[#6b6b6b]'}`}>
+          {figures.today.note.note} · {figures.today.orders} order{figures.today.orders === 1 ? '' : 's'}
+        </p>
       </section>
       <ul className="flex gap-2.5">
         {counts.map((count) => (
