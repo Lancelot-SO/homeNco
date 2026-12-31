@@ -43,6 +43,8 @@ export const progressSteps = (order) => {
   const cancelled = order.status === 'cancelled'
   const times = [order.placed, minuteLater(order.placed), order.packedAt ?? 'Done', order.dispatchedAt ?? 'Done', order.deliveredAt ?? 'Done']
   return ['Order placed', 'Payment confirmed', 'Packed', 'Out for delivery', 'Delivered'].map((label, index) => {
+    // An order can be accepted and packed before it is paid for (pay on delivery, or a payment still awaited).
+    if (index === 1 && !paid(order) && !cancelled && done > 1) return { label, state: 'todo', note: waiting(order)[1] }
     if (index < done) return { label, state: 'done', note: times[index] }
     if (index === done) return cancelled ? { label, state: 'todo', note: 'Order cancelled' } : { label, state: 'current', note: waiting(order)[done] }
     return { label, state: 'todo', note: '—' }

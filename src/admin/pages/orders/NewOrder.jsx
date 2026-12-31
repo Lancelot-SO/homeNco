@@ -28,6 +28,7 @@ function NewOrder() {
   const [query, setQuery] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [notice, setNotice] = useState('')
+  const [saving, setSaving] = useState(false)
   const search = useRef(null)
   const set = (patch) => {
     setDraft((current) => ({ ...current, ...patch }))
@@ -65,13 +66,14 @@ function NewOrder() {
   const closing = { link: `Pay securely here: homeandco.com.gh/pay/${nextOrderId}`, 'on-delivery': 'Pay the rider by cash or MoMo when it arrives.', paid: 'We’ve received your payment. Thank you!' }[draft.payment]
   const message = `Hi ${draft.name.trim() || 'there'}, here’s your HOME & CO. order (${formatGhsExact(total)}): ${basket || 'no items yet'}. ${closing}`
 
-  const create = (event) => {
+  const create = async (event) => {
     event.preventDefault()
     setSubmitted(true)
-    if (Object.values(errors).some(Boolean)) return
+    if (Object.values(errors).some(Boolean) || saving) return
+    setSaving(true)
     const area = orderAreas.find((entry) => entry.value === draft.area)
     const known = history[0]?.customer
-    const order = addOrder({
+    const order = await addOrder({
       placed: 'Just now',
       source: 'WhatsApp',
       customer: { ...known, name: draft.name.trim(), initials: initialsOf(draft.name), phone: draft.phone.trim(), area: area.value, region: area.region, address: draft.address.trim() || area.value, gps: undefined, history: known ? known.history : 'First order' },
@@ -82,6 +84,11 @@ function NewOrder() {
       firstTime: !known,
       messages: [{ text: message, at: 'Today, just now' }],
     })
+    setSaving(false)
+    if (order.error) {
+      setNotice(order.error)
+      return
+    }
     navigate(`/admin/orders/${order.id}`, { state: { notice: draft.payment === 'link' ? `Order created. Payment link sent to ${draft.name.trim()} on WhatsApp.` : `Order created. ${draft.name.trim()} was told on WhatsApp.` } })
   }
 

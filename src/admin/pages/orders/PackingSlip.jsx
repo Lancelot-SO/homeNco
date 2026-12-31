@@ -118,9 +118,10 @@ function Slip({ order }) {
 function PackingSlip() {
   const { orderId } = useParams()
   const [params] = useSearchParams()
-  const { getOrder } = useOrders()
+  const { getOrder, loading } = useOrders()
   const [notice, setNotice] = useState('')
   const order = getOrder(orderId)
+  if (loading) return null
   if (!order) return <OrderNotFound title="Order not found">There is no order {orderId} to print a slip for.</OrderNotFound>
 
   // "Print slips" on the Orders list sends the rest of the selection in ?with=.

@@ -1,33 +1,114 @@
-import { useCallback, useMemo, useState } from 'react'
-import { seedOrders } from '../data/orders'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { seedReturns } from '../data/ordersReturns'
+import { useAdmin } from './admin'
 import { OrdersContext } from './orders'
+import { createOrder, loadOrders, saveMessage, saveOrderPatch } from './ordersApi'
 
+const noOrders = []
 const numberOf = (id) => Number(id.replace(/\D/g, '')) || 0
 
+// Orders come from Supabase (see ordersApi.js). A change shows straight away and is saved behind it; if the
+// save fails the orders are read again, so the screen goes back to what is really stored, and staff are told.
+// Returns are still the designed samples.
 function OrdersProvider({ children }) {
-  const [orders, setOrders] = useState(seedOrders)
+  const { status, user, storeId } = useAdmin()
+  const userId = status === 'staff' ? user.id : null
+  // `loadedFor` is the account the orders were read for: null until the first read comes back.
+  const [state, setState] = useState({ loadedFor: null, orders: [] })
   const [returns, setReturns] = useState(seedReturns)
+  const [error, setError] = useState('')
+  const saving = useRef(0)
+  const latest = useRef(state.orders)
+  useEffect(() => {
+    latest.current = state.orders
+  }, [state.orders])
 
-  const nextOrderId = `HC-${Math.max(...orders.map((entry) => numberOf(entry.id))) + 1}`
-  const getOrder = useCallback((id) => orders.find((order) => order.id === id), [orders])
-  const updateOrder = useCallback((id, patch) => setOrders((current) => current.map((order) => (order.id === id ? { ...order, ...patch, id } : order))), [])
-  const addOrder = useCallback(
-    (order) => {
-      const stored = { id: nextOrderId, placed: 'Just now', daysAgo: 0, status: 'new', ...order }
-      setOrders((current) => [stored, ...current])
-      return stored
+  const apply = useCallback(
+    (result) => {
+    if (result.error) {
+      console.error('Could not load orders', result.error)
+      setError('Orders couldn’t be loaded. Check your connection and reload the page.')
+      setState((current) => (current.loadedFor === userId ? current : { loadedFor: userId, orders: [] }))
+    } else if (saving.current === 0) {
+      setState({ loadedFor: userId, orders: result.orders })
+    }
     },
-    [nextOrderId],
+    [userId],
   )
+  const refresh = useCallback(() => (userId ? loadOrders().then(apply) : Promise.resolve()), [userId, apply])
+
+  // Read the orders when staff sign in, and again whenever they come back to the tab.
+  useEffect(() => {
+    if (!userId) return undefined
+    loadOrders().then(apply)
+    const onFocus = () => loadOrders().then(apply)
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [userId, apply])
+
+  useEffect(() => {
+    if (!error) return undefined
+    const timer = window.setTimeout(() => setError(''), 8000)
+    return () => window.clearTimeout(timer)
+  }, [error])
+
+  const loading = Boolean(userId) && state.loadedFor !== userId
+  const orders = loading ? noOrders : state.orders
+
+  const nextOrderId = `HC-${Math.max(10496, ...orders.map((entry) => numberOf(entry.id))) + 1}`
+  const getOrder = useCallback((id) => orders.find((order) => order.id === id), [orders])
+
+  const updateOrder = useCallback(
+    (id, patch) => {
+      const before = latest.current.find((order) => order.id === id)
+      if (!before) return
+      const after = { ...before, ...patch, id }
+      latest.current = latest.current.map((order) => (order.id === id ? after : order))
+      setState((current) => ({ ...current, orders: current.orders.map((order) => (order.id === id ? { ...order, ...patch, id } : order)) }))
+      saving.current += 1
+      saveOrderPatch(before, patch, userId).then((result) => {
+        saving.current -= 1
+        if (result.error) {
+          console.error('Could not save the order', result.error)
+          setError(saveMessage(result.error))
+        }
+        if (saving.current === 0) refresh()
+      })
+    },
+    [userId, refresh],
+  )
+
+  // Saves an order staff entered by hand. Resolves to the stored order, or { error: 'message' }.
+  const addOrder = useCallback(
+    async (order) => {
+      const saved = await createOrder(order, { storeId, userId })
+      if (saved.error) {
+        console.error('Could not create the order', saved.error)
+        return { error: saveMessage(saved.error) }
+      }
+      await refresh()
+      return { ...order, id: saved.number }
+    },
+    [storeId, userId, refresh],
+  )
+
   const getReturn = useCallback((id) => returns.find((entry) => entry.id === id) ?? returns.find((entry) => entry.orderId === id), [returns])
   const updateReturn = useCallback((id, patch) => setReturns((current) => current.map((entry) => (entry.id === id ? { ...entry, ...patch, id } : entry))), [])
 
   const value = useMemo(
-    () => ({ orders, getOrder, updateOrder, addOrder, nextOrderId, returns, getReturn, updateReturn }),
-    [orders, getOrder, updateOrder, addOrder, nextOrderId, returns, getReturn, updateReturn],
+    () => ({ orders, loading, getOrder, updateOrder, addOrder, nextOrderId, returns, getReturn, updateReturn }),
+    [orders, loading, getOrder, updateOrder, addOrder, nextOrderId, returns, getReturn, updateReturn],
   )
-  return <OrdersContext.Provider value={value}>{children}</OrdersContext.Provider>
+  return (
+    <OrdersContext.Provider value={value}>
+      {children}
+      {error && (
+        <p role="alert" className="fixed bottom-5 left-1/2 z-[100] w-[min(92vw,460px)] -translate-x-1/2 rounded-[12px] bg-[#b42318] px-4 py-3 text-center text-[13px] font-medium text-white shadow-lg">
+          {error}
+        </p>
+      )}
+    </OrdersContext.Provider>
+  )
 }
 
 export default OrdersProvider

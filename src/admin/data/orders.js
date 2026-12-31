@@ -122,9 +122,10 @@ export const orderTabs = [
 export const tabFromQuery = (status, fallback = 'all') => (status === 'to-pack' ? 'paid' : orderTabs.some((tab) => tab.id === status && !tab.to) ? status : fallback)
 
 export const dateRanges = [
-  { value: 'month', label: '1 Nov – 28 Nov 2026', days: 28 },
+  { value: 'month', label: 'Last 30 days', days: 30 },
   { value: 'week', label: 'Last 7 days', days: 7 },
   { value: 'today', label: 'Today', days: 1 },
+  { value: 'all', label: 'All time', days: Infinity },
 ]
 
 export const paymentFilters = [
@@ -186,7 +187,8 @@ export const deliveryMethods = {
 
 // An order names its method in `delivery`; otherwise it follows where the customer lives.
 export const deliveryKey = (order) => order.delivery ?? (order.customer.region !== 'Greater Accra' ? 'express' : order.customer.area.includes('Accra') ? 'same-day' : 'standard')
-export const orderDelivery = (order) => ({ key: deliveryKey(order), ...deliveryMethods[deliveryKey(order)] })
+// `deliveryInfo` is what this order was actually charged and promised (see session/ordersApi.js).
+export const orderDelivery = (order) => ({ key: deliveryKey(order), ...deliveryMethods[deliveryKey(order)], ...order.deliveryInfo })
 
 // The money lines of an order. The list's Total (`orderTotal`) is the goods; `paid` adds delivery and takes off any discount.
 export const orderSummary = (order) => {
@@ -199,7 +201,7 @@ export const orderSummary = (order) => {
 const methodNames = { MoMo: 'MTN MoMo', Telecel: 'Telecel Cash', AT: 'AT Money' }
 export const paymentMethodLabel = ({ payment }) => (payment.method === 'Card' ? `Visa ···· ${payment.card ?? '4421'}` : (methodNames[payment.method] ?? payment.method))
 // "Today, 1:15pm" → "28 Nov 2026, 1:15pm"
-export const placedOn = (order) => [`${28 - order.daysAgo} Nov 2026`, order.placed.split(', ')[1]].filter(Boolean).join(', ')
+export const placedOn = (order) => order.placedOn ?? [`${28 - order.daysAgo} Nov 2026`, order.placed.split(', ')[1]].filter(Boolean).join(', ')
 // A stable made-up Paystack reference for orders the designs give none.
 export const paymentReference = (order) => order.payment.reference ?? `PSK_${((Number(order.id.replace(/\D/g, '')) * 40503) % 0xfffffff).toString(16).padStart(7, '0')}`
 // Paystack keeps its 1.95% when an order is refunded.
