@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import plusIcon from '../../assets/icons/plus-white-16.svg'
 import Button from '../../components/Button'
 import Field from '../../components/Field'
@@ -10,8 +10,9 @@ import Breadcrumb from '../../components/products/Breadcrumb'
 import Thumb from '../../components/products/Thumb'
 import { card } from '../../components/styles'
 import { table } from '../../components/table'
-import { slugify } from '../../data/products'
-import { collectionStatuses, collectionTypes, collections as seed } from '../../data/productsMerchandising'
+import { deleteCollection, loadCollections, saveCollection } from '../../data/merchandising'
+import { collectionStatuses, collectionTypes } from '../../data/productsMerchandising'
+import { useAdmin } from '../../session/admin'
 
 const statusOptions = Object.entries(collectionStatuses).map(([value, status]) => ({ value, label: status.label }))
 const blank = { name: '', note: '', type: 'Automatic', rule: '', products: '', status: 'draft' }
@@ -78,16 +79,32 @@ function CollectionModal({ collection, onSave, onDelete, onClose }) {
 }
 
 function Collections() {
-  const [rows, setRows] = useState(seed)
+  const { storeId } = useAdmin()
+  // null until read.
+  const [loaded, setRows] = useState(null)
+  const [failed, setFailed] = useState('')
+  const rows = loaded ?? []
+
+  const show = useCallback((result) => {
+    if (result.error) return setFailed('Collections couldn’t be loaded. Check your connection and reload the page.')
+    return setRows(result.collections)
+  }, [])
+  const read = useCallback(() => loadCollections(storeId).then(show), [storeId, show])
+  useEffect(() => {
+    loadCollections(storeId).then(show)
+  }, [storeId, show])
+  const stored = async (result, message) => {
+    setFailed(result.error ? 'That change couldn’t be saved. Check your connection and try again.' : '')
+    setNotice(result.error ? '' : message)
+    await read()
+  }
   // null, 'new', or the id of the collection being edited.
   const [editing, setEditing] = useState(null)
   const [notice, setNotice] = useState('')
   const current = rows.find((collection) => collection.id === editing)
 
   const save = (values) => {
-    if (current) setRows(rows.map((collection) => (collection.id === current.id ? { ...collection, ...values } : collection)))
-    else setRows([{ ...values, id: `${slugify(values.name)}-${rows.length}` }, ...rows])
-    setNotice(current ? `${values.name} saved.` : `${values.name} created.`)
+    saveCollection(storeId, current, values).then((result) => stored(result, current ? `${values.name} saved.` : `${values.name} created.`))
     setEditing(null)
   }
 
@@ -109,6 +126,11 @@ function Collections() {
       <p role="status" className={notice ? '-my-2 text-[13px] font-medium text-[#027a48]' : 'sr-only'}>
         {notice}
       </p>
+      {failed && (
+        <p role="alert" className="-my-2 text-[13px] font-medium text-[#b42318]">
+          {failed}
+        </p>
+      )}
       <div className={`${card} overflow-hidden`}>
         <div className="relative overflow-x-auto">
           <table className={`${table.table} min-w-[960px]`}>
@@ -167,7 +189,7 @@ function Collections() {
               {rows.length === 0 && (
                 <tr>
                   <td colSpan={7} className="px-5 py-10 text-center text-[14px] text-[#5b5853]">
-                    No collections yet.
+                    {loaded ? 'No collections yet.' : 'Loading…'}
                   </td>
                 </tr>
               )}
@@ -182,8 +204,7 @@ function Collections() {
           onClose={() => setEditing(null)}
           onSave={save}
           onDelete={() => {
-            setRows(rows.filter((collection) => collection !== current))
-            setNotice(`${current.name} deleted.`)
+            deleteCollection(current.id).then((result) => stored(result, `${current.name} deleted.`))
             setEditing(null)
           }}
         />

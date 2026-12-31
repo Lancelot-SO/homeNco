@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Avatar from '../../components/Avatar'
 import Button from '../../components/Button'
 import Checkbox from '../../components/Checkbox'
@@ -6,7 +6,8 @@ import Modal, { ModalActions } from '../../components/Modal'
 import PageHeader from '../../components/PageHeader'
 import Breadcrumb from '../../components/products/Breadcrumb'
 import PillTabs from '../../components/products/PillTabs'
-import { reviewTabs, reviews as seed } from '../../data/productsMerchandising'
+import { loadReviews, saveReview } from '../../data/merchandising'
+import { reviewTabs } from '../../data/productsMerchandising'
 import { useAdmin } from '../../session/admin'
 
 const emptyQueues = { pending: 'No reviews are waiting for approval.', published: 'No published reviews yet.', hidden: 'No hidden reviews.' }
@@ -86,14 +87,29 @@ function ReplyModal({ review, storeName, onPost, onHide, onClose }) {
 
 function Reviews() {
   const { store } = useAdmin()
-  const [reviews, setReviews] = useState(seed)
+  const [reviews, setReviews] = useState([])
+  const [failed, setFailed] = useState('')
+
+  const show = useCallback((result) => {
+    if (result.error) return setFailed('Reviews couldn’t be loaded. Check your connection and reload the page.')
+    return setReviews(result.reviews)
+  }, [])
+  const read = useCallback(() => loadReviews(store.id).then(show), [store.id, show])
+  useEffect(() => {
+    loadReviews(store.id).then(show)
+  }, [store.id, show])
   const [tab, setTab] = useState('pending')
   const [replyingTo, setReplyingTo] = useState(null)
   const [notice, setNotice] = useState('')
 
   const update = (id, patch, message) => {
     setReviews(reviews.map((review) => (review.id === id ? { ...review, ...patch } : review)))
-    setNotice(message)
+    setNotice('')
+    saveReview(id, patch).then(({ error }) => {
+      setFailed(error ? 'That change couldn’t be saved. Check your connection and try again.' : '')
+      if (!error) setNotice(message)
+      return read()
+    })
   }
   const shown = reviews.filter((review) => review.state === tab)
   const replying = reviews.find((review) => review.id === replyingTo)
@@ -117,6 +133,11 @@ function Reviews() {
       <p role="status" className={notice ? '-my-2 text-[13px] font-medium text-[#027a48]' : 'sr-only'}>
         {notice}
       </p>
+      {failed && (
+        <p role="alert" className="-my-2 text-[13px] font-medium text-[#b42318]">
+          {failed}
+        </p>
+      )}
       <ul className="flex flex-col gap-2">
         {shown.map((review) => (
           <li key={review.id} className="flex flex-col gap-5 rounded-[14px] border border-line bg-white p-5 leading-[1.5] sm:flex-row sm:items-start">
@@ -124,7 +145,8 @@ function Reviews() {
               <div className="flex flex-wrap items-center gap-2.5">
                 <Avatar initials={review.initials} className="text-[11px] !font-semibold" />
                 <p className="text-[14px] font-semibold text-[#111]">
-                  {review.name} · {review.area}
+                  {review.name}
+                  {review.area && ` · ${review.area}`}
                 </p>
                 <span className="rounded-[10px] bg-[#edf7f0] px-2.5 py-1 text-[12px] font-semibold text-[#218c54]">Verified purchase</span>
                 {review.featured && <span className="rounded-[10px] bg-[#fff9e6] px-2.5 py-1 text-[12px] font-semibold text-[#1f1d1a]">Featured</span>}
@@ -183,7 +205,7 @@ function Reviews() {
             setReplyingTo(null)
           }}
           onPost={(patch, whatsApp) => {
-            update(replying.id, patch, `Reply posted under ${replying.name}’s review${whatsApp ? ' and sent on WhatsApp' : ''}.`)
+            update(replying.id, patch, `Reply posted under ${replying.name}’s review.${whatsApp ? ' WhatsApp isn’t connected yet, so it wasn’t sent there.' : ''}`)
             setReplyingTo(null)
           }}
         />

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import plusIcon from '../../assets/icons/plus-white-16.svg'
 import gripIcon from '../../assets/products/grip-16.svg'
 import Button from '../../components/Button'
@@ -11,8 +11,7 @@ import Breadcrumb from '../../components/products/Breadcrumb'
 import PillTabs from '../../components/products/PillTabs'
 import { card, focusRing } from '../../components/styles'
 import { table } from '../../components/table'
-import { slugify } from '../../data/products'
-import { categoriesByStore } from '../../data/productsMerchandising'
+import { deleteCategory, loadCategories, reorderCategories, saveCategory } from '../../data/merchandising'
 import { stores } from '../../data/stores'
 import { useAdmin } from '../../session/admin'
 
@@ -79,13 +78,30 @@ function CategoryModal({ category, storeName, taken, onSave, onDelete, onClose }
 function Categories() {
   const { store } = useAdmin()
   const [storeId, setStoreId] = useState(store.id)
-  const [byStore, setByStore] = useState(categoriesByStore)
+  // null until read: { storeId: categories }
+  const [byStore, setByStore] = useState(null)
+  const [failed, setFailed] = useState('')
   // null, 'new', or the id of the category being edited.
   const [editing, setEditing] = useState(null)
   const [dragged, setDragged] = useState(null)
   const [notice, setNotice] = useState('')
 
-  const rows = byStore[storeId]
+  const show = useCallback((result) => {
+    if (result.error) return setFailed('Categories couldn’t be loaded. Check your connection and reload the page.')
+    return setByStore(result.byStore)
+  }, [])
+  const read = useCallback(() => loadCategories().then(show), [show])
+  useEffect(() => {
+    loadCategories().then(show)
+  }, [show])
+  // Shows `message` once a change is stored, then reads the categories again; a refused change is said in red.
+  const stored = async (result, message) => {
+    setFailed(result.error ? 'That change couldn’t be saved. Check your connection and try again.' : '')
+    setNotice(result.error ? '' : message)
+    await read()
+  }
+
+  const rows = byStore?.[storeId] ?? []
   const storeName = stores.find((entry) => entry.id === storeId).name
   const setRows = (next) => setByStore({ ...byStore, [storeId]: next })
   const current = rows.find((category) => category.id === editing)
@@ -96,12 +112,10 @@ function Categories() {
     const next = rows.filter((category) => category.id !== id)
     next.splice(to, 0, rows[from])
     setRows(next)
-    setNotice(`${rows[from].name} moved to position ${to + 1} of ${rows.length}.`)
+    reorderCategories(next.map((category) => category.id)).then((result) => stored(result, `${rows[from].name} moved to position ${to + 1} of ${rows.length}.`))
   }
   const save = (values) => {
-    if (current) setRows(rows.map((category) => (category.id === current.id ? { ...category, ...values } : category)))
-    else setRows([...rows, { id: `${slugify(values.name)}-${rows.length}`, products: 0, ...values }])
-    setNotice(current ? `${values.name} saved.` : `${values.name} added to the ${storeName} menu.`)
+    saveCategory(storeId, current, values, rows.length).then((result) => stored(result, current ? `${values.name} saved.` : `${values.name} added to the ${storeName} menu.`))
     setEditing(null)
   }
 
@@ -124,6 +138,11 @@ function Categories() {
       <p role="status" className={notice ? '-my-2 text-[13px] font-medium text-[#027a48]' : 'sr-only'}>
         {notice}
       </p>
+      {failed && (
+        <p role="alert" className="-my-2 text-[13px] font-medium text-[#b42318]">
+          {failed}
+        </p>
+      )}
       <div className={`${card} overflow-hidden`}>
         <div className="relative overflow-x-auto">
           <table className={`${table.table} min-w-[860px]`}>
@@ -196,7 +215,7 @@ function Categories() {
               {rows.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-5 py-10 text-center text-[14px] text-[#5b5853]">
-                    {storeName} has no categories yet.
+                    {byStore ? `${storeName} has no categories yet.` : 'Loading…'}
                   </td>
                 </tr>
               )}
@@ -213,8 +232,7 @@ function Categories() {
           onClose={() => setEditing(null)}
           onSave={save}
           onDelete={() => {
-            setRows(rows.filter((category) => category !== current))
-            setNotice(`${current.name} deleted.`)
+            deleteCategory(current.id).then((result) => stored(result, `${current.name} deleted.`))
             setEditing(null)
           }}
         />
