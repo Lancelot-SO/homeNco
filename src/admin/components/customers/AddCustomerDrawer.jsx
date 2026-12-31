@@ -37,7 +37,7 @@ function AddCustomerDrawer({ existing, onClose, onSave }) {
       phone:
         phone.length < 10 || phone.length > 15
           ? 'Enter a WhatsApp number, such as 024 900 3321.'
-          : existing.some((customer) => digits(customer.phone) === phone)
+          : existing.some((customer) => digits(customer.phone).replace(/^233/, '0') === phone.replace(/^233/, '0'))
             ? 'A customer with this number is already on the list.'
             : undefined,
       email: !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? undefined : 'Enter an email address, such as name@example.com.',
@@ -62,7 +62,8 @@ function AddCustomerDrawer({ existing, onClose, onSave }) {
       lastOrderDaysAgo: Number.MAX_SAFE_INTEGER,
       tags: ['new', ...(offers ? ['whatsapp'] : []), ...typedTags],
       stores: [],
-      since: 'November 2026',
+      since: new Date().toLocaleString('en-GB', { month: 'long', year: 'numeric' }),
+      createdAt: new Date().toISOString(),
       account: false,
       address: form.address.trim(),
       gps: form.gps.trim(),
