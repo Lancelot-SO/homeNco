@@ -32,8 +32,8 @@ export const moreGroups = [
     label: 'Sell',
     items: [
       { label: 'Customers', to: '/admin/customers', icon: userIcon },
-      { label: 'Inventory', to: '/admin/inventory', icon: packageIcon, note: '5 low' },
-      { label: 'Discounts', to: '/admin/discounts', icon: tagIcon, note: '3 active' },
+      { label: 'Inventory', to: '/admin/inventory', icon: packageIcon },
+      { label: 'Discounts', to: '/admin/discounts', icon: tagIcon },
       { label: 'Delivery & riders', to: '/admin/delivery', icon: truckIcon },
     ],
   },

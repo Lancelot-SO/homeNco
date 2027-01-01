@@ -23,7 +23,6 @@ function OrderConfirmation() {
   const order = lastOrder
   const { contact } = order.details
   const firstName = contact.name?.trim().split(/\s+/)[0]
-  const sentTo = [contact.email && `the receipt to ${contact.email}`, contact.phone && `updates to WhatsApp ${contact.phone}`].filter(Boolean).join(' and ')
 
   return (
     <>
@@ -38,7 +37,8 @@ function OrderConfirmation() {
           </h1>
           <p className="text-[15px] leading-[1.45] text-[#4a4a4a] lg:mt-3 lg:max-w-[490px] lg:text-[14px] lg:leading-[1.5] lg:text-[#111]">
             {isPaid(order) ? `Order ${order.id} is confirmed.` : `We’ve received order ${order.id}. We’ll start packing as soon as your payment arrives.`}
-            {isPaid(order) && sentTo && ` We’ve sent ${sentTo}.`}
+            {' You can follow it any time under Track order with this number'}
+            {contact.phone ? ` and ${contact.phone}.` : '.'}
           </p>
           <div className="flex w-full flex-col gap-[14px] lg:mt-6 lg:w-auto lg:flex-row lg:gap-2.5">
             <a href={`#${progressId}`} className={`${button} bg-brand text-white hover:bg-[#5a2410] lg:bg-[#111] lg:hover:bg-[#333]`}>
