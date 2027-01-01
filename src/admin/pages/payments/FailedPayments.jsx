@@ -1,48 +1,34 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import chatIcon from '../../assets/payments/chat-white-16.svg'
-import Button from '../../components/Button'
 import PageHeader from '../../components/PageHeader'
+import Button from '../../components/Button'
 import StatusPill from '../../components/StatusPill'
 import { ledger } from '../../components/payments/ledger'
 import StatCard from '../../components/payments/StatCard'
 import { card, focusRing } from '../../components/styles'
-import { formatGhs } from '../../data/orders'
-import { failedStats, seedFailedPayments } from '../../data/payments'
-
-const waiting = (payment) => !payment.recovered && !payment.reminded
+import { formatMoney, paymentsOf, reminderText, unpaidOf, unpaidStats } from '../../data/payments'
+import { openWhatsApp } from '../../data/whatsapp'
+import { useOrders } from '../../session/orders'
 
 function FailedPayments() {
-  const [payments, setPayments] = useState(seedFailedPayments)
+  const { orders } = useOrders()
+  const payments = useMemo(() => paymentsOf(orders), [orders])
+  const unpaid = unpaidOf(payments)
+  // Orders whose reminder was opened in WhatsApp since this screen was opened.
+  const [reminded, setReminded] = useState([])
   const [notice, setNotice] = useState('')
 
-  const remind = (orders, message) => {
-    setPayments((current) => current.map((payment) => (orders.includes(payment.order) ? { ...payment, reminded: 'just now' } : payment)))
-    setNotice(message)
-  }
-  const remindAll = () => {
-    const due = payments.filter(waiting)
-    if (due.length === 0) return setNotice('Everyone on this list has already been reminded.')
-    remind(
-      due.map((payment) => payment.order),
-      `Payment reminders sent to ${due.length} customer${due.length === 1 ? '' : 's'} on WhatsApp.`,
-    )
+  const remind = (payment) => {
+    if (!openWhatsApp(payment.phone, reminderText(payment))) return setNotice(`${payment.customer} has no phone number to message.`)
+    setReminded((current) => [...current, payment.order])
+    setNotice(`WhatsApp opened with a payment reminder for ${payment.customer}. Press send there.`)
   }
 
   return (
     <>
-      <PageHeader
-        title="Failed payments"
-        actions={
-          <Button icon={chatIcon} onClick={remindAll}>
-            Send all reminders
-          </Button>
-        }
-      >
-        Customers who tried to pay but didn’t finish. Most recover with one reminder.
-      </PageHeader>
+      <PageHeader title="Failed payments">Orders that have not been paid for. Most are settled with one reminder.</PageHeader>
       <div className="grid gap-4 lg:grid-cols-3">
-        {failedStats.map((stat) => (
+        {unpaidStats(payments).map((stat) => (
           <StatCard key={stat.label} stat={stat} layout="stacked" />
         ))}
       </div>
@@ -66,7 +52,7 @@ function FailedPayments() {
                 <th scope="col" className={`${ledger.headCell} pr-4 pl-5`}>Order</th>
                 <th scope="col" className={`${ledger.headCell} pr-4`}>Customer</th>
                 <th scope="col" className={`${ledger.headCell} pr-4`}>Method</th>
-                <th scope="col" className={`${ledger.headCell} pr-4`}>Reason</th>
+                <th scope="col" className={`${ledger.headCell} pr-4`}>Payment</th>
                 <th scope="col" className={`${ledger.headCell} pr-4 text-right`}>Amount</th>
                 <th scope="col" className={`${ledger.headCell} pr-5`}>
                   <span className="sr-only">Reminder</span>
@@ -74,46 +60,43 @@ function FailedPayments() {
               </tr>
             </thead>
             <tbody>
-              {payments.map((payment) => (
+              {unpaid.map((payment) => (
                 <tr key={payment.order} className={ledger.row}>
                   <td className="py-[14px] pr-4 pl-5">
                     <div className="flex flex-col gap-0.5">
                       <Link to={`/admin/orders/${payment.order}`} className={`${ledger.strong} rounded-[4px] after:absolute after:inset-0 ${focusRing}`}>
                         {payment.order}
                       </Link>
-                      <span className={ledger.sub}>{payment.date}</span>
+                      <span className={ledger.sub}>{payment.when}</span>
                     </div>
                   </td>
                   <td className="py-[14px] pr-4">
                     <div className="flex flex-col gap-0.5">
-                      <span className="truncate text-[14px] text-[#111]">{payment.customer.name}</span>
-                      <span className={ledger.sub}>{payment.customer.phone}</span>
+                      <span className="truncate text-[14px] text-[#111]">{payment.customer}</span>
+                      <span className={ledger.sub}>{payment.phone}</span>
                     </div>
                   </td>
-                  <td className={`${ledger.cell} pr-4`}>{payment.method}</td>
-                  <td className={`${ledger.cell} pr-4`}>{payment.reason}</td>
-                  <td className={`${ledger.cell} pr-4 text-right`}>{formatGhs(payment.amount)}</td>
+                  <td className={`${ledger.cell} truncate pr-4`}>{payment.method}</td>
+                  <td className="py-[14px] pr-4">
+                    <StatusPill tone={payment.status === 'failed' ? 'danger' : 'warning'}>{payment.status === 'failed' ? 'Failed' : 'Not paid yet'}</StatusPill>
+                  </td>
+                  <td className={`${ledger.cell} pr-4 text-right`}>{formatMoney(payment.amount)}</td>
                   <td className="py-[14px] pr-5">
-                    {payment.recovered ? (
-                      <StatusPill tone="success">Recovered</StatusPill>
-                    ) : payment.reminded ? (
-                      <span className="inline-flex rounded-[10px] border border-line bg-white px-3 py-[7px] text-[13px] font-semibold whitespace-nowrap text-[#111]">Reminded {payment.reminded}</span>
-                    ) : (
-                      <div className="relative z-10 inline-flex">
-                        <Button
-                          variant="secondary"
-                          size={null}
-                          className="px-3 py-[7px] text-[13px]"
-                          onClick={() => remind([payment.order], `Payment reminder sent to ${payment.customer.name} on WhatsApp.`)}
-                          aria-label={`Send reminder to ${payment.customer.name} for order ${payment.order}`}
-                        >
-                          Send reminder
-                        </Button>
-                      </div>
-                    )}
+                    <div className="relative z-10 inline-flex">
+                      <Button variant="secondary" size={null} className="px-3 py-[7px] text-[13px]" onClick={() => remind(payment)} aria-label={`Send reminder to ${payment.customer} for order ${payment.order}`}>
+                        {reminded.includes(payment.order) ? 'Remind again' : 'Send reminder'}
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               ))}
+              {unpaid.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="border-t border-line px-5 py-10 text-center text-[14px] text-[#5b5853]">
+                    Every order has been paid for.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
