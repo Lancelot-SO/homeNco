@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import chatIcon from '../../assets/orders/chat-white-16.svg'
 import phoneIcon from '../../assets/orders/phone-16.svg'
@@ -9,7 +9,7 @@ import PageHeader from '../../components/PageHeader'
 import SelectField from '../../components/SelectField'
 import RadioCard from '../../components/orders/RadioCard'
 import { card, focusRing } from '../../components/styles'
-import { deliveryMethods, formatGhs, formatGhsExact } from '../../data/orders'
+import { formatGhs, formatGhsExact, loadDeliveryChoices } from '../../data/orders'
 import { emptyDraft, orderAreas, orderCatalog, paymentOptions } from '../../data/ordersCatalog'
 import { useCatalogue } from '../../data/productsStore'
 import { initialsOf } from '../../data/staff'
@@ -17,7 +17,6 @@ import { useAdmin } from '../../session/admin'
 import { useOrders } from '../../session/orders'
 
 const digits = (text) => text.replace(/\D/g, '')
-const methodOptions = Object.entries(deliveryMethods).map(([value, method]) => ({ value, label: `${method.label} · ${formatGhs(method.fee)}` }))
 const cell = 'py-[14px] text-[14px] text-[#111]'
 const head = 'py-3 text-left text-[11px] font-semibold whitespace-nowrap text-[#6b6b6b]'
 const iconInput = 'flex items-center gap-2 border bg-white px-[14px] py-[11px] focus-within:border-brand'
@@ -34,6 +33,11 @@ function NewOrder() {
   const [submitted, setSubmitted] = useState(false)
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
+  const [choices, setChoices] = useState([])
+  const showChoices = useCallback((loaded) => setChoices(loaded), [])
+  useEffect(() => {
+    loadDeliveryChoices(storeId).then(showChoices)
+  }, [storeId, showChoices])
   const search = useRef(null)
   const set = (patch) => {
     setDraft((current) => ({ ...current, ...patch }))
@@ -47,7 +51,10 @@ function NewOrder() {
   })
   const units = lines.reduce((sum, line) => sum + line.qty, 0)
   const subtotal = lines.reduce((sum, line) => sum + line.price * line.qty, 0)
-  const method = deliveryMethods[draft.method]
+  // The store's delivery options with the fee each gives this basket. Empty until read.
+  const choice = choices.find((entry) => entry.value === draft.method) ?? choices[0]
+  const method = { label: choice?.label ?? 'Delivery', fee: choice ? choice.fee(subtotal) : 0 }
+  const methodOptions = choices.map((entry) => ({ value: entry.value, label: `${entry.label} · ${entry.fee(subtotal) ? formatGhs(entry.fee(subtotal)) : 'Free'}` }))
   const total = subtotal + method.fee
   const payment = paymentOptions.find((option) => option.id === draft.payment)
 
@@ -87,7 +94,8 @@ function NewOrder() {
       source: 'WhatsApp',
       customer: { ...known, name: draft.name.trim(), initials: initialsOf(draft.name), phone: draft.phone.trim(), area: area.value, region: area.region, address: draft.address.trim() || area.value, gps: undefined, history: known ? known.history : 'First order' },
       items: lines.map(({ id, productId, name, image, price, qty, sku, options }) => ({ variantId: id, productId, name, image, price, qty, sku, options })),
-      delivery: draft.method,
+      delivery: choice?.value ?? draft.method,
+      deliveryInfo: method,
       status: payment.orderStatus,
       payment: draft.payment === 'paid' ? { ...payment.payment, reference: draft.reference.trim() } : payment.payment,
       firstTime: !known,
@@ -246,7 +254,7 @@ function NewOrder() {
             <h2 className="text-[16px] font-semibold text-[#111]">Delivery</h2>
             <div className="flex flex-col gap-4 sm:flex-row">
               <SelectField label="Area" value={draft.area} onChange={(area) => set({ area })} options={orderAreas.map((area) => area.value)} className="flex-1" />
-              <SelectField label="Method" value={draft.method} onChange={(value) => set({ method: value })} options={methodOptions} className="flex-1" />
+              <SelectField label="Method" value={choice?.value ?? draft.method} onChange={(value) => set({ method: value })} options={methodOptions} className="flex-1" />
             </div>
             <Field label="Address / landmark" autoComplete="off" value={draft.address} onChange={(event) => set({ address: event.target.value })} error={shown('address')} inputClassName="rounded-[12px]" />
           </section>

@@ -183,7 +183,8 @@ export async function saveOrderPatch(before, patch, userId) {
 
 // Saves an order staff entered by hand (New WhatsApp order). Resolves to { number } or { error }.
 export async function createOrder(order, { storeId, userId }) {
-  const method = deliveryMethods[order.delivery] ?? deliveryMethods.standard
+  // What staff chose on the New order screen: the option's name and the fee the settings give it.
+  const method = { label: order.deliveryInfo?.label ?? deliveryMethods[order.delivery]?.label ?? 'Standard', fee: order.deliveryInfo?.fee ?? 0 }
   const subtotal = order.items.reduce((sum, item) => sum + item.price * item.qty, 0)
   const saved = await supabase
     .from('orders')
