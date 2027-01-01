@@ -1,16 +1,14 @@
 import { useState } from 'react'
-import checkIcon from '../../assets/settings/check-ink-16.svg'
 import downloadIcon from '../../assets/settings/download-16.svg'
 import Button from '../../components/Button'
 import Modal, { ModalActions } from '../../components/Modal'
-import SelectField from '../../components/SelectField'
 import SettingsCard from '../../components/settings/SettingsCard'
 import SettingsPage from '../../components/settings/SettingsPage'
 import ToggleRow from '../../components/settings/ToggleRow'
 import { settingsTable } from '../../components/settings/table'
 import { downloadCsv } from '../../data/csv'
 import { ordersCsvRows } from '../../data/orders'
-import { backupChoices, recentActivity, signInOptions } from '../../data/settings'
+import { recentActivity, signInOptions } from '../../data/settings'
 import { useSetting, useSettings } from '../../data/settingsStore'
 import { useOrders } from '../../session/orders'
 
@@ -34,11 +32,9 @@ function SecuritySettings() {
   const { orders } = useOrders()
   const { stores } = useSettings()
   const [stored, saveStored] = useSetting('security')
-  const [options, setOptions] = useState(() => ({ ...Object.fromEntries(signInOptions.map((option) => [option.id, option.on])), ...stored.options }))
+  const [options, setOptions] = useState(() => ({ ...Object.fromEntries(signInOptions.map((option) => [option.id, option.on])), ...stored.options, ...Object.fromEntries(signInOptions.filter((option) => option.later).map((option) => [option.id, false])) }))
   // The protection about to be switched off, while the admin is asked.
   const [turningOff, setTurningOff] = useState(null)
-  const [backups, setBackups] = useState(stored.backups ?? { every: backupChoices.every[0], keep: backupChoices.keep[0] })
-  const [backupDraft, setBackupDraft] = useState(null)
   const [notice, setNotice] = useState('')
 
   const setOption = (id, on) => {
@@ -51,9 +47,18 @@ function SecuritySettings() {
       <SettingsPage title="Security" description="Protect the admin and your customers’ data." onSave={async () => setNotice((await saveStored({ options })).error ? '' : 'Security settings saved.')} saved={notice}>
         <SettingsCard title="Sign-in">
           <div className="flex flex-col">
-            {signInOptions.map((option) => (
-              <ToggleRow key={option.id} title={option.name} description={option.detail} checked={options[option.id]} onChange={(on) => (!on && option.confirmOff ? setTurningOff(option) : setOption(option.id, on))} />
-            ))}
+            {signInOptions.map((option) =>
+              option.later ? (
+                <div key={option.id} className="flex items-center gap-4 border-t border-line py-[14px]">
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="text-[14px] font-semibold text-[#6b6b6b]">{option.name}</span>
+                    <span className="text-[12px] text-[#6b6b6b]">{option.detail}</span>
+                  </div>
+                </div>
+              ) : (
+                <ToggleRow key={option.id} title={option.name} description={option.detail} checked={options[option.id]} onChange={(on) => (!on && option.confirmOff ? setTurningOff(option) : setOption(option.id, on))} />
+              ),
+            )}
           </div>
         </SettingsCard>
         <SettingsCard title="Recent activity">
@@ -108,10 +113,8 @@ function SecuritySettings() {
             <Button variant="secondary" icon={downloadIcon} onClick={() => downloadCsv('home-and-co-store-data.csv', storeDataRows(orders, stores))}>
               Download all store data
             </Button>
-            <Button variant="secondary" icon={checkIcon} onClick={() => setBackupDraft(backups)}>
-              Backups: {backups.every}, kept {backups.keep}
-            </Button>
           </div>
+          <p className="text-[12px] text-[#6b6b6b]">There are no automatic backups yet: the database’s current plan does not include them. Download the store data regularly until they are set up.</p>
         </SettingsCard>
       </SettingsPage>
       {turningOff && (
@@ -130,31 +133,6 @@ function SecuritySettings() {
               Turn off
             </Button>
           </ModalActions>
-        </Modal>
-      )}
-      {backupDraft && (
-        <Modal title="Backups" subtitle="Copies of your orders, customers and products, kept off this server." onClose={() => setBackupDraft(null)}>
-          <form
-            noValidate
-            className="flex flex-col gap-5"
-            onSubmit={(event) => {
-              event.preventDefault()
-              setBackups(backupDraft)
-              saveStored({ backups: backupDraft }).then(({ error }) => setNotice(error ? '' : `Backup preference saved: ${backupDraft.every}, kept ${backupDraft.keep}.`))
-              setBackupDraft(null)
-            }}
-          >
-            <div className="flex flex-col gap-4 sm:flex-row">
-              <SelectField label="Back up" className="flex-1" value={backupDraft.every} onChange={(every) => setBackupDraft({ ...backupDraft, every })} options={backupChoices.every.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }))} />
-              <SelectField label="Keep for" className="flex-1" value={backupDraft.keep} onChange={(keep) => setBackupDraft({ ...backupDraft, keep })} options={backupChoices.keep} />
-            </div>
-            <ModalActions>
-              <Button variant="secondary" onClick={() => setBackupDraft(null)}>
-                Cancel
-              </Button>
-              <Button type="submit">Save</Button>
-            </ModalActions>
-          </form>
         </Modal>
       )}
     </>

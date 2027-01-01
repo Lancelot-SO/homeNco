@@ -20,7 +20,7 @@
 //   }
 //
 // The free-delivery threshold and the standard fee come from data/deliverySettings.js.
-// Also exported: formatMoney(amount), approxUsd(amount), lineDetail(line), orderWhatsAppLink(...), and the
+// Also exported: formatMoney(amount), totalNote(amount), lineDetail(line), orderWhatsAppLink(...), and the
 // recommendation lists (oftenBoughtTogether, popularNow, goesWellWith).
 import { deliverySettings } from './deliverySettings'
 import { getProduct } from './products'
@@ -66,8 +66,15 @@ export const basketTotals = ({ items = [], promo = null, deliveryFee } = {}) => 
 export const formatMoney = (amount) => `GHS ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)}`
 
 // Rough dollar equivalent shown under the total, to the nearest 10 cents.
-const usdRate = 0.06495
-export const approxUsd = (amount) => `US$ ${(Math.round(amount * usdRate * 10) / 10).toFixed(2)}`
+// The total in the currency staff chose for estimates, "US$ 64.90", or '' when estimates are switched off.
+const currencySigns = { USD: 'US$ ', GBP: '£', EUR: '€', NGN: '₦' }
+export const approxTotal = (amount) => {
+  const { estimate } = deliverySettings()
+  if (!estimate) return ''
+  return `${currencySigns[estimate.code] ?? `${estimate.code} `}${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount / estimate.rate)}`
+}
+// The line under a total: the estimate and whether prices include VAT, whichever apply.
+export const totalNote = (amount) => [approxTotal(amount) && `≈ ${approxTotal(amount)}`, deliverySettings().vatIncluded && 'incl. VAT'].filter(Boolean).join(' · ')
 
 // Extra line information the basket shows that a basket line doesn't carry.
 //   attributes  spec chips, shown after the options the shopper chose ("Stainless · 32cm")

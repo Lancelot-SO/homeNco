@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import arrowRight from '../assets/icons/basket-arrow-right-14.svg'
 import lockIcon from '../assets/icons/basket-lock-13.svg'
 import whatsappIcon from '../assets/icons/basket-whatsapp-green-18.svg'
-import { approxUsd, formatMoney, paymentMethods } from '../data/basket'
+import { formatMoney, paymentMethods, totalNote } from '../data/basket'
 import Icon from '../../../shared/components/Icon'
 import BasketPromo from './BasketPromo'
 
@@ -51,7 +51,7 @@ function BasketSummary({ totals, whatsAppLink }) {
       <div className="hidden w-full flex-wrap items-end justify-between gap-x-4 gap-y-1 whitespace-nowrap lg:flex">
         <p className="flex flex-col gap-0.5 text-[#5b5853]">
           <span className="text-[13px] leading-[1.45]">Total</span>
-          <span className="text-[12px] leading-[1.4]">≈ {approxUsd(total)} · incl. VAT</span>
+          <span className="text-[12px] leading-[1.4]">{totalNote(total)}</span>
         </p>
         <p className="text-[36px] leading-none font-bold tracking-[-0.02em] text-[#1f1d1a]">{formatMoney(total)}</p>
       </div>

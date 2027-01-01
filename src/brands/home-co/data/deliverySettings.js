@@ -8,6 +8,9 @@ const defaults = {
   freeFrom: 500,
   standardFee: 30,
   cutoff: '12:00pm',
+  // The currency totals are also estimated in, { code, rate: GHS for one unit }, or null to show none.
+  estimate: { code: 'USD', rate: 15.4 },
+  vatIncluded: true,
   // By option code. `fee: null` means the standard rule: free from `freeFrom`, otherwise `standardFee`.
   options: [
     { code: 'same-day', name: 'Same-day', note: 'Accra · order before 12pm', fee: 25, regions: ['Greater Accra'], active: true },
@@ -19,7 +22,7 @@ const defaults = {
 const stored = () => {
   try {
     const value = JSON.parse(window.localStorage.getItem(storageKey))
-    return value && Array.isArray(value.options) ? value : null
+    return value && Array.isArray(value.options) ? { ...defaults, ...value } : null
   } catch {
     return null
   }
@@ -44,7 +47,13 @@ export async function refreshDeliverySettings() {
   asked = true
   const { data, error } = await supabase.rpc('delivery_settings', { p_store: 'home-co' })
   if (error || !data) return
+  // Staff choose the estimate currency by name, "US dollar (USD)", or "Don’t show estimates".
+  const currency = data.currency ?? {}
+  const code = currency.estimates ? (currency.estimates.match(/\(([A-Z]{3})\)/)?.[1] ?? null) : defaults.estimate.code
+  const rate = Number(currency.rates?.[code]) || (code === defaults.estimate.code ? defaults.estimate.rate : 0)
   const next = {
+    estimate: code && rate > 0 ? { code, rate } : null,
+    vatIncluded: currency.vatIncluded ?? true,
     freeFrom: Number(data.free_from),
     standardFee: Number(data.standard_fee),
     cutoff: data.cutoff,
