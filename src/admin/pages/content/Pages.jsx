@@ -8,7 +8,8 @@ import SelectField from '../../components/SelectField'
 import StatusPill from '../../components/StatusPill'
 import { card } from '../../components/styles'
 import { contentToday, pageStatuses, pageStores, shortDate, slug } from '../../data/content'
-import { updateContent, useContent } from '../../data/contentStore'
+import { editablePageIds } from '../../../brands/home-co/data/pageText'
+import { publishContent, updateContent, useContent } from '../../data/contentStore'
 import { useAdmin } from '../../session/admin'
 
 const headCell = 'py-3 pr-4 text-left text-[11px] font-semibold whitespace-nowrap text-[#6b6b6b]'
@@ -55,18 +56,19 @@ function PageModal({ page, pages, onSave, onClose }) {
 }
 
 function Pages() {
-  const { user } = useAdmin()
+  const { user, storeId } = useAdmin()
   const { pages } = useContent()
   // `undefined` closed, `null` a new page, otherwise the id of the page being edited.
   const [editing, setEditing] = useState(undefined)
   const [notice, setNotice] = useState('')
   const edited = pages.find((page) => page.id === editing) ?? null
 
-  const save = (values) => {
+  const save = async (values) => {
     const stamp = { updated: shortDate(contentToday), by: user.name.split(' ')[0] }
     updateContent({ pages: edited ? pages.map((page) => (page.id === edited.id ? { ...page, ...values, ...stamp } : page)) : [...pages, { id: `${slug(values.path)}-${pages.length}`, ...values, ...stamp }] })
-    setNotice(edited ? `“${values.title}” saved.` : `“${values.title}” created.`)
     setEditing(undefined)
+    setNotice('')
+    if (!(await publishContent()).error) setNotice(edited ? `“${values.title}” saved.` : `“${values.title}” created.`)
   }
 
   return (
@@ -86,14 +88,14 @@ function Pages() {
       </p>
       <div className={`${card} overflow-hidden`}>
         <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[880px] table-fixed border-collapse">
+          <table className="w-full min-w-[970px] table-fixed border-collapse">
             <colgroup>
               <col />
               <col className="w-[256px]" />
               <col className="w-[156px]" />
               <col className="w-[166px]" />
               <col className="w-[136px]" />
-              <col className="w-[100px]" />
+              <col className="w-[190px]" />
             </colgroup>
             <thead>
               <tr className="bg-[#f5f5f5]">
@@ -140,9 +142,17 @@ function Pages() {
                       </StatusPill>
                     </td>
                     <td className="py-[14px] pr-5">
-                      <Button variant="secondary" size="xs" className="!text-[13px] after:absolute after:inset-0" onClick={() => setEditing(page.id)} aria-label={`Edit page: ${page.title}`}>
-                        Edit
-                      </Button>
+                      <div className="flex items-center justify-end gap-2">
+                        {/* The words on the page; only the shop's designed pages have any to edit. */}
+                        {storeId === 'home-co' && editablePageIds.includes(page.id) && (
+                          <Button variant="secondary" size="xs" className="relative z-10 !text-[13px]" to={`/admin/content/pages/${page.id}/text`} aria-label={`Edit the wording of ${page.title}`}>
+                            Edit text
+                          </Button>
+                        )}
+                        <Button variant="secondary" size="xs" className="!text-[13px] after:absolute after:inset-0" onClick={() => setEditing(page.id)} aria-label={`Edit page: ${page.title}`}>
+                          Edit
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 )

@@ -17,7 +17,7 @@ import OrderNotFound from './OrderNotFound'
 const softPill = 'inline-flex shrink-0 items-center rounded-[10px] px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap'
 
 function ReturnDetail({ entry }) {
-  const { getOrder, updateOrder, updateReturn } = useOrders()
+  const { getOrder, updateReturn } = useOrders()
   // Which dialog is open: 'reject', 'finish' or null.
   const [dialog, setDialog] = useState(null)
   const [reason, setReason] = useState(rejectReasons[0])
@@ -37,19 +37,18 @@ function ReturnDetail({ entry }) {
   }
   const approveAndBook = () => {
     updateReturn(entry.id, { ...advanceReturn(entry, [returnNext.requested.event, returnNext.approved.event]), status: 'pickup-booked' })
-    setNotice(`${entry.id} approved. ${entry.pickup.partner} collects it ${entry.pickup.earliest}.`)
+    setNotice(`${entry.id} approved and the pickup booked.`)
   }
   const reject = () => {
-    updateReturn(entry.id, { status: 'rejected', timeline: [...entry.timeline, { date: today, text: `Return rejected · ${reason}` }] })
+    updateReturn(entry.id, { status: 'rejected', rejectReason: reason, timeline: [...entry.timeline, { date: today, text: `Return rejected · ${reason}` }] })
     setDialog(null)
     setNotice(`${entry.id} rejected. ${entry.customer.name} was told on WhatsApp.`)
   }
   const finish = () => {
-    updateReturn(entry.id, advanceReturn(entry, [resolution.event]))
-    // A refund also shows on the order it came from.
-    if (order && resolution.id === 'refund') updateOrder(order.id, { payment: { ...order.payment, status: 'refunded', refundedAmount: (order.payment.refundedAmount ?? 0) + entry.amount, refundedAt: 'Today, just now' } })
+    // Money is involved, so only say it is done once it has been saved.
+    updateReturn(entry.id, advanceReturn(entry, [resolution.event])).then((result) => setNotice(result.error ? '' : `${entry.id}: ${resolution.event.toLowerCase()}.`))
+    // The database notes a refund against the order as it closes the return (see returnsApi.js).
     setDialog(null)
-    setNotice(`${entry.id}: ${resolution.event.toLowerCase()}.`)
   }
 
   return (
@@ -109,7 +108,7 @@ function ReturnDetail({ entry }) {
           <section className={`${card} flex flex-col gap-4 p-6`}>
             <h2 className="text-[16px] font-semibold text-[#111]">Customer’s reason</h2>
             <span className={`${softPill} self-start bg-[#fff1f1] text-[#a80000]`}>{entry.reason}</span>
-            <p className="text-[14px] text-[#111]">“{entry.quote}”</p>
+            {entry.quote && <p className="text-[14px] text-[#111]">“{entry.quote}”</p>}
             {entry.photos > 0 && (
               <ul aria-label={`${entry.photos} photo${entry.photos === 1 ? '' : 's'} from the customer`} className="flex flex-wrap gap-2">
                 {Array.from({ length: entry.photos }, (_, index) => (
@@ -135,7 +134,7 @@ function ReturnDetail({ entry }) {
             <ModalRow label="Address">{entry.pickup.address}</ModalRow>
             <ModalRow label="Partner">{entry.pickup.partner}</ModalRow>
             <ModalRow label={entry.status === 'requested' || entry.status === 'approved' ? 'Earliest' : 'Booked for'}>{entry.pickup.earliest}</ModalRow>
-            <ModalRow label="Cost to you">{formatGhs(entry.pickup.cost)}</ModalRow>
+            {entry.pickup.cost !== undefined && <ModalRow label="Cost to you">{formatGhs(entry.pickup.cost)}</ModalRow>}
           </section>
           <section className={`${card} flex flex-col gap-4 p-6`}>
             <h2 className="text-[16px] font-semibold text-[#111]">Timeline</h2>
@@ -196,8 +195,9 @@ function ReturnDetail({ entry }) {
 // Reached by return id (R-2292) or, from the Orders list, by the order's id (HC-10491).
 function ReturnDetailPage() {
   const { returnId } = useParams()
-  const { getReturn } = useOrders()
+  const { getReturn, loading } = useOrders()
   const entry = getReturn(returnId)
+  if (loading) return null
   if (!entry)
     return (
       <OrderNotFound title="Return not found" back="/admin/orders/returns" backLabel="Back to returns">

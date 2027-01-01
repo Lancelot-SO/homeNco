@@ -408,9 +408,10 @@ function DesktopOrderDetail({ order }) {
 // The phone design is a different layout (see MobileOrderDetail).
 function OrderDetailPage() {
   const { orderId } = useParams()
-  const { getOrder } = useOrders()
+  const { getOrder, loading } = useOrders()
   const desktop = useIsDesktop()
   const order = getOrder(orderId)
+  if (loading) return null
   if (!order) return <OrderNotFound title="Order not found">There is no order {orderId}.</OrderNotFound>
   return desktop ? <DesktopOrderDetail key={orderId} order={order} /> : <MobileOrderDetail key={orderId} order={order} />
 }

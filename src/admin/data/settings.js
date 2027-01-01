@@ -11,7 +11,6 @@ import storeIcon from '../assets/settings/store-16.svg'
 import truckIcon from '../assets/settings/truck-16.svg'
 import userIcon from '../assets/settings/user-16.svg'
 import walletIcon from '../assets/settings/wallet-16.svg'
-import { storeById } from './stores'
 
 // The settings areas, in the order of the side list. `to` is relative to /admin/settings.
 export const settingsNav = [
@@ -26,19 +25,6 @@ export const settingsNav = [
 ]
 
 export const siteDomain = 'homeandco.com.gh'
-
-const storeRow = (id, slug, details) => {
-  const store = storeById(id)
-  return { id, name: store.name, category: store.category, address: slug ? `${siteDomain}/${slug}` : siteDomain, products: store.products, status: 'live', details: { name: store.name, ...details } }
-}
-
-// The rows of the Stores table. `details` is what the form above the table edits; a row without it has not been set up yet.
-export const seedSettingsStores = [
-  storeRow('home-co', '', { tagline: 'Crafted to outlast trends.', email: 'hello@homeandco.com.gh', phone: '+233 20 738 6135', address: 'Spintex Road, Accra · GPS GA-110-2287', hours: 'Mon–Fri 8am–6pm · Sat 9am–2pm', registration: 'BN-2026-118452' }),
-  storeRow('nev-gray', 'nevgray', { tagline: 'Everyday pieces, cut to last.', email: 'hello@homeandco.com.gh', phone: '+233 20 738 6135', address: 'Spintex Road, Accra · GPS GA-110-2287', hours: 'Mon–Fri 8am–6pm · Sat 9am–2pm', registration: 'BN-2026-118452' }),
-  storeRow('miss-keela', 'misskeela', { tagline: 'Skin first.', email: 'hello@homeandco.com.gh', phone: '+233 20 738 6135', address: 'Spintex Road, Accra · GPS GA-110-2287', hours: 'Mon–Fri 8am–6pm · Sat 9am–2pm', registration: 'BN-2026-118452' }),
-  { id: 'new-collection', name: 'New collection', category: 'Not named yet', address: '', products: 0, status: 'soon' },
-]
 
 // "What will it sell?" in the add-store dialog.
 export const storeTypes = [
@@ -62,12 +48,12 @@ export const slugOf = (name) =>
     .replace(/[^a-z0-9]+/g, '')
 
 // Payments. The key is only ever the masked placeholder the design shows.
-export const paystack = { status: 'Connected · live mode', publicKey: 'pk_live_••••••••••••3f9a', lastTest: 'Last test payment succeeded on 26 Nov. Webhooks are working.' }
+export const paystack = { status: 'Not connected yet', publicKey: 'Added when Paystack is connected', lastTest: 'Paystack is connected as the last step before the shop takes payments. Until then orders are placed without paying online.' }
 
-export const settlementAccounts = ['GCB Bank ···· 2201', 'Ecobank ···· 7740', 'MTN MoMo wallet ···· 6135']
+export const settlementAccounts = ['Chosen when Paystack is connected']
 
 export const paymentMethods = [
-  { id: 'mtn', name: 'MTN Mobile Money', detail: 'Fee 1.95% · most used (62% of orders)', on: true },
+  { id: 'mtn', name: 'MTN Mobile Money', detail: 'Fee 1.95%', on: true },
   { id: 'telecel', name: 'Telecel Cash', detail: 'Fee 1.95%', on: true },
   { id: 'at', name: 'AT Money', detail: 'Fee 1.95%', on: true },
   { id: 'card', name: 'Visa and Mastercard', detail: 'Fee 1.95% · 3-D Secure on', on: true },
@@ -136,14 +122,13 @@ export const notificationGroups = [
 ]
 
 // WhatsApp.
-export const whatsapp = { status: 'Connected · verified business', number: '+233 20 738 6135', displayName: 'HOME & CO.', sent: 8412, allowance: 10000 }
+export const whatsapp = { status: 'Not connected yet · messages are not being sent', number: '+233 20 738 6135', displayName: 'HOME & CO.', sent: 0, allowance: 10000 }
 
 export const seedTemplates = [
-  { name: 'order_confirmed', usedFor: 'After payment', status: 'approved' },
-  { name: 'out_for_delivery', usedFor: 'Rider leaves hub', status: 'approved' },
-  { name: 'payment_reminder', usedFor: 'Failed payments', status: 'approved' },
-  { name: 'back_in_stock', usedFor: 'Notify me list', status: 'approved' },
-  { name: 'christmas_offer', usedFor: 'Marketing', status: 'review' },
+  { name: 'order_confirmed', usedFor: 'After payment', status: 'review' },
+  { name: 'out_for_delivery', usedFor: 'Rider leaves hub', status: 'review' },
+  { name: 'payment_reminder', usedFor: 'Failed payments', status: 'review' },
+  { name: 'back_in_stock', usedFor: 'Notify me list', status: 'review' },
 ]
 
 export const templateUses = ['Marketing', 'Order updates', 'Delivery updates', 'Payment reminders', 'Customer care']
@@ -160,11 +145,7 @@ export const signInOptions = [
   { id: 'ghana-only', name: 'Only allow sign-in from Ghana', detail: 'Blocks admin access from other countries', on: false },
 ]
 
-export const recentActivity = [
-  { when: 'Today, 1:40pm', who: 'Store owner', what: 'Changed payout bank account', where: 'Accra · MacBook' },
-  { when: 'Today, 9:02am', who: 'Esi Quaye', what: 'Signed in', where: 'Accra · iPhone' },
-  { when: 'Yesterday', who: 'Unknown', what: 'Failed sign-in (3 tries) · blocked', where: 'Lagos, Nigeria', alert: true },
-  { when: '26 Nov', who: 'Store owner', what: 'Invited Adwoa Mensah', where: 'Accra · MacBook' },
-]
+// Sign-ins and sensitive changes; nothing records them yet.
+export const recentActivity = []
 
 export const backupChoices = { every: ['daily', 'weekly'], keep: ['30 days', '90 days', '1 year'] }

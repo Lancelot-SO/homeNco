@@ -12,7 +12,7 @@ import IconField from '../../components/settings/IconField'
 import SettingsCard from '../../components/settings/SettingsCard'
 import SettingsPage from '../../components/settings/SettingsPage'
 import { settingsTable } from '../../components/settings/table'
-import { seedSettingsStores, siteDomain, storeTypes } from '../../data/settings'
+import { saveStoreDetails, useSettings } from '../../data/settingsStore'
 import { emailError, phoneError } from '../../data/staff'
 import { useAdmin } from '../../session/admin'
 
@@ -23,7 +23,7 @@ function StoreSettings() {
   const navigate = useNavigate()
   // The add-store dialog is this page at /admin/settings/stores/new, so links elsewhere can open it.
   const adding = Boolean(useMatch('/admin/settings/stores/new'))
-  const [rows, setRows] = useState(seedSettingsStores)
+  const { stores: rows } = useSettings()
   const [selectedId, setSelectedId] = useState(storeId)
   const selected = rows.find((row) => row.id === selectedId) ?? rows[0]
   const [form, setForm] = useState(selected.details)
@@ -44,35 +44,20 @@ function StoreSettings() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const save = () => {
+  const save = async () => {
     const found = { name: form.name.trim() ? '' : 'Enter the store name', email: emailError(form.email), phone: phoneError(form.phone), address: form.address.trim() ? '' : 'Enter the business address' }
     setErrors(found)
     if (Object.values(found).some(Boolean)) return
     const details = Object.fromEntries(Object.entries(form).map(([field, value]) => [field, value.trim()]))
-    setRows(rows.map((row) => (row.id === selected.id ? { ...row, name: details.name, details } : row)))
     setForm(details)
-    setSaved(`${details.name} details saved.`)
+    if (!(await saveStoreDetails(selected.id, details)).error) setSaved(`${details.name} details saved.`)
   }
 
   const closeDialog = () => navigate('/admin/settings')
 
+  // A store needs its own storefront, prefixes and catalogue before it can exist, so one cannot be made from here yet.
   const create = (store) => {
-    const base = seedSettingsStores[0].details
-    const row = {
-      id: store.slug,
-      name: store.name,
-      category: storeTypes.find((type) => type.id === store.type).label,
-      address: `${siteDomain}/${store.slug}`,
-      products: 0,
-      status: 'soon',
-      details: { name: store.name, tagline: '', email: store.email, phone: store.phone, address: base.address, hours: base.hours, registration: base.registration },
-    }
-    // The new store takes the place of the unnamed "New collection" row while there is one.
-    setRows(rows.some((entry) => !entry.details) ? rows.map((entry) => (entry.details ? entry : row)) : [...rows, row])
-    setSelectedId(row.id)
-    setForm(row.details)
-    setErrors({})
-    setSaved(`${store.name} added. Finish its details below, then add products to take it live.`)
+    setSaved(`${store.name} wasn’t added: a new store needs its storefront built first.`)
     closeDialog()
   }
 
@@ -163,7 +148,7 @@ function StoreSettings() {
           </div>
         </SettingsCard>
       </SettingsPage>
-      {adding && <AddStoreModal takenSlugs={rows.filter((row) => row.details).map((row) => row.address.split('/')[1] ?? '')} defaults={seedSettingsStores[0].details} onCreate={create} onClose={closeDialog} />}
+      {adding && <AddStoreModal takenSlugs={rows.filter((row) => row.details).map((row) => row.address.split('/')[1] ?? '')} defaults={rows[0].details} onCreate={create} onClose={closeDialog} />}
     </>
   )
 }

@@ -10,15 +10,14 @@ import StatusPill from '../components/StatusPill'
 import { card, focusRing } from '../components/styles'
 import { useIsDesktop } from '../components/useIsDesktop'
 import { downloadCsv } from '../data/csv'
-import { dashboardReportRows, formatShort, recentOrders, revenue, stats, today, todos } from '../data/dashboard'
+import { useDashboard } from '../components/useDashboard'
+import { dashboardReportRows, formatShort, today } from '../data/dashboard'
 import { useAdmin } from '../session/admin'
 import MobileDashboard from './MobileDashboard'
 
-const noteTones = { success: 'text-[#027a48]', danger: 'text-[#a80000]' }
+const noteTones = { success: 'text-[#027a48]', danger: 'text-[#a80000]', neutral: 'text-[#6b6b6b]' }
 // Height of the tallest bar; the others scale against it.
 const barHeight = 187
-
-const downloadReport = () => downloadCsv('home-and-co-report-2026-11-28.csv', dashboardReportRows())
 
 function StatCard({ stat }) {
   return (
@@ -40,10 +39,11 @@ function StatCard({ stat }) {
   )
 }
 
-function Revenue() {
+function Revenue({ revenue }) {
   const [period, setPeriod] = useState('7d')
   const { total, change, bars } = revenue[period]
-  const highest = Math.max(...bars.map((bar) => bar.value))
+  // 1 when nothing has sold, so the empty bars have a height to scale against.
+  const highest = Math.max(1, ...bars.map((bar) => bar.value))
 
   return (
     <section aria-labelledby="admin-revenue-title" className={`${card} flex min-w-0 flex-1 basis-[520px] flex-col gap-4 px-6 py-[22px]`}>
@@ -80,7 +80,7 @@ function Revenue() {
           return (
             <li key={bar.label} className="flex min-w-0 flex-1 flex-col items-center gap-2">
               <span className={`text-[11px] font-semibold whitespace-nowrap ${current ? 'text-[#1f1d1a]' : 'text-[#7a7772]'} ${bars.length > 7 ? 'max-xl:sr-only' : ''}`}>{formatShort(bar.value)}</span>
-              <span aria-hidden="true" style={{ height: Math.round((bar.value / highest) * barHeight) }} className={`w-full rounded-[10px] ${current ? 'bg-brand' : 'bg-[#e0e0e0]'}`} />
+              <span aria-hidden="true" style={{ height: Math.max(2, Math.round((bar.value / highest) * barHeight)) }} className={`w-full rounded-[10px] ${current ? 'bg-brand' : 'bg-[#e0e0e0]'}`} />
               <span className={`max-w-full truncate text-[12px] ${current ? 'font-semibold text-[#1f1d1a]' : 'font-medium text-[#5b5853]'}`}>{bar.label}</span>
             </li>
           )
@@ -90,7 +90,7 @@ function Revenue() {
   )
 }
 
-function Todos() {
+function Todos({ todos }) {
   return (
     <section aria-labelledby="admin-todo-title" className={`${card} flex w-full flex-col gap-1 px-6 py-[22px] xl:w-[340px] xl:shrink-0`}>
       <h2 id="admin-todo-title" className="pb-2 text-[18px] font-semibold text-[#1f1d1a]">
@@ -117,7 +117,7 @@ function Todos() {
 const headCell = 'text-left text-[12px] font-semibold whitespace-nowrap text-[#7a7772]'
 const cell = 'text-[14px] whitespace-nowrap text-[#1f1d1a]'
 
-function RecentOrders() {
+function RecentOrders({ recentOrders }) {
   return (
     <section aria-labelledby="admin-recent-orders-title" className={`${card} flex flex-col gap-3 overflow-hidden pt-[22px] pb-1`}>
       <div className="flex items-center gap-3 px-6 font-semibold text-[#1f1d1a]">
@@ -189,6 +189,13 @@ function RecentOrders() {
                 </td>
               </tr>
             ))}
+            {recentOrders.length === 0 && (
+              <tr>
+                <td colSpan={7} className="px-5 py-10 text-center text-[14px] text-[#5b5853]">
+                  No orders yet.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
@@ -199,7 +206,10 @@ function RecentOrders() {
 function Dashboard() {
   const { store } = useAdmin()
   const desktop = useIsDesktop()
-  if (!desktop) return <MobileDashboard />
+  const figures = useDashboard()
+  if (!desktop) return <MobileDashboard figures={figures} />
+  const { stats, revenue, todos, recentOrders } = figures
+  const downloadReport = () => downloadCsv(`${store.id}-report-${new Date().toISOString().slice(0, 10)}.csv`, dashboardReportRows(figures, store.name))
 
   return (
     <>
@@ -224,10 +234,10 @@ function Dashboard() {
         ))}
       </div>
       <div className="flex flex-wrap items-stretch gap-4">
-        <Revenue />
-        <Todos />
+        <Revenue revenue={revenue} />
+        <Todos todos={todos} />
       </div>
-      <RecentOrders />
+      <RecentOrders recentOrders={recentOrders} />
     </>
   )
 }

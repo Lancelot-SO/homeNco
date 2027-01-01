@@ -8,53 +8,58 @@ import RiderModal from '../../components/delivery/RiderModal'
 import { listTable, squarePill } from '../../components/delivery/listTable'
 import { card } from '../../components/styles'
 import { downloadCsv } from '../../data/csv'
-import { packedOrders, riderStats, riderStatuses, runLabel, seedRiders, waybillRows } from '../../data/delivery'
+import { riderStats, riderStatuses, ridersToday, waybillRows } from '../../data/delivery'
+import { nowLabel } from '../../data/ordersDetail'
+import { useRiders } from '../../data/ridersStore'
+import { useAdmin } from '../../session/admin'
+import { useOrders } from '../../session/orders'
 
 const noteTones = { success: 'text-[#027a48]', danger: 'text-[#b42318]', muted: 'text-[#6b6b6b]' }
 const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
+// Riders are stored in Supabase; their runs are the orders that are out for delivery in their name.
 function Riders() {
-  const [riders, setRiders] = useState(seedRiders)
-  const [waiting, setWaiting] = useState(packedOrders)
+  const { riders: stored, loading, error, addRider, updateRider, clearRidersError } = useRiders()
+  const { orders: allOrders, updateOrder } = useOrders()
+  const { storeId, user } = useAdmin()
   // { kind: 'add' } | { kind: 'edit' | 'assign', id }
   const [dialog, setDialog] = useState(null)
   const [notice, setNotice] = useState('')
+  if (loading) return null
 
+  const orders = allOrders.filter((order) => order.store === storeId)
+  const riders = ridersToday(stored, orders)
+  const waiting = orders.filter((order) => order.status === 'packed').map((order) => ({ id: order.id, customer: order.customer.name, area: order.customer.area || order.customer.region || '—' }))
   const active = dialog?.id ? riders.find((rider) => rider.id === dialog.id) : null
 
   const saveRider = (values) => {
+    clearRidersError()
     if (active) {
-      const status = values.status
-      // Going off for the day, or coming back to the hub, rewrites the run the row shows.
-      const run = status === active.status ? active.run : status === 'off' ? ['Off today'] : ['At the hub', waiting.length ? `${waiting.length} orders packed` : 'No orders waiting']
-      setRiders(riders.map((rider) => (rider.id === active.id ? { ...rider, ...values, run } : rider)))
+      updateRider(active.id, values)
       setNotice(`${values.name} saved.`)
     } else {
-      setRiders([...riders, { id: `${slug(values.name)}-${Date.now()}`, ...values, today: ['0'], run: ['At the hub', 'No run yet'], orders: [] }])
+      addRider(values)
       setNotice(`${values.name} added as a rider.`)
     }
     setDialog(null)
   }
 
+  // Hands the chosen packed orders to the rider: each moves to "Out for delivery" in their name.
   const assignRun = (ids) => {
-    setRiders(riders.map((rider) => (rider.id === active.id ? { ...rider, status: 'on-route', orders: ids, today: [rider.today[0], `${ids.length} on route`], run: [runLabel(ids), 'Left the hub just now'] } : rider)))
-    setWaiting(waiting.filter((order) => !ids.includes(order.id)))
-    setNotice(`${ids.length} ${ids.length === 1 ? 'order' : 'orders'} assigned to ${active.name}. Customers were told on WhatsApp.`)
+    ids.forEach((id) => {
+      const order = orders.find((entry) => entry.id === id)
+      updateOrder(id, { status: 'out-for-delivery', rider: { name: active.name, initials: active.initials }, dispatchedAt: nowLabel, activity: [...(order.activity ?? []), { by: user.name, text: `Assigned ${active.name}`, at: nowLabel }] })
+    })
+    setNotice(`${ids.length} ${ids.length === 1 ? 'order' : 'orders'} assigned to ${active.name}.`)
     setDialog(null)
   }
 
   // What the row's button does depends on where the rider is.
   const action = (rider) => {
     const label = (text) => `${text}: ${rider.name}`
-    if (rider.status === 'on-route')
-      return (
-        <Button variant="secondary" size="xs" className="text-[13px]" to={`/admin/delivery/tracking?rider=${rider.id}`} aria-label={label('Track')}>
-          Track
-        </Button>
-      )
     if (rider.status === 'in-transit')
       return (
-        <Button variant="secondary" size="xs" className="text-[13px]" onClick={() => downloadCsv(`waybill-${slug(rider.name)}-2026-11-28.csv`, waybillRows(rider))} aria-label={label('Download waybill')}>
+        <Button variant="secondary" size="xs" className="text-[13px]" onClick={() => downloadCsv(`waybill-${slug(rider.name)}-${new Date().toISOString().slice(0, 10)}.csv`, waybillRows(rider))} aria-label={label('Download waybill')}>
           Waybill
         </Button>
       )
@@ -84,7 +89,7 @@ function Riders() {
         Today’s runs, who’s carrying what, and partner couriers for outside Accra.
       </PageHeader>
       <div className="flex flex-wrap gap-4">
-        {riderStats.map((stat) => (
+        {riderStats(orders, riders).map((stat) => (
           <div key={stat.label} className={`${card} flex min-w-0 flex-1 basis-[220px] flex-col gap-1.5 p-5 whitespace-nowrap`}>
             <p className="text-[13px] font-medium text-[#4a4a4a]">{stat.label}</p>
             <p className="text-[26px] font-semibold text-[#111]">{stat.value}</p>
@@ -92,8 +97,8 @@ function Riders() {
           </div>
         ))}
       </div>
-      <p role="status" className={notice ? '-my-2 text-[13px] font-medium text-[#027a48]' : 'sr-only'}>
-        {notice}
+      <p role="status" className={error || notice ? `-my-2 text-[13px] font-medium ${error ? 'text-[#b42318]' : 'text-[#027a48]'}` : 'sr-only'}>
+        {error || notice}
       </p>
       <div className={`${card} overflow-hidden`}>
         <div className="relative overflow-x-auto">
@@ -126,11 +131,11 @@ function Riders() {
                     <td className={`${listTable.cell} pl-5`}>
                       <div className="flex min-w-0 flex-col gap-0.5">
                         <span className={listTable.strong}>{rider.name}</span>
-                        <span className={listTable.sub}>{rider.partner ? `Partner · ${rider.partner}` : `${rider.phone} · ${rider.vehicle}`}</span>
+                        <span className={listTable.sub}>{rider.partner ? `Partner · ${rider.partner}` : [rider.phone, rider.vehicle].filter(Boolean).join(' · ') || 'No phone number yet'}</span>
                       </div>
                     </td>
                     <td className={listTable.cell}>
-                      <div className={listTable.main}>{rider.zone}</div>
+                      <div className={listTable.main}>{rider.zone || '—'}</div>
                     </td>
                     {[rider.today, rider.run].map(([main, sub], index) => (
                       // Two fixed columns (today, current run), so the index is a stable key.
@@ -150,6 +155,13 @@ function Riders() {
                   </tr>
                 )
               })}
+              {riders.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-5 py-10 text-center text-[14px] text-[#5b5853]">
+                    No riders yet. Add your riders and courier partners to hand orders to them.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import plusIcon from '../../assets/icons/plus-white-16.svg'
 import Button from '../../components/Button'
 import Checkbox from '../../components/Checkbox'
@@ -11,9 +11,10 @@ import Breadcrumb from '../../components/products/Breadcrumb'
 import PillTabs from '../../components/products/PillTabs'
 import { card, focusRing } from '../../components/styles'
 import { table } from '../../components/table'
-import { poOrdered, poReceived, poStatuses, purchaseOrders, suppliers as seedSuppliers, todayLabel } from '../../data/inventory'
+import { poOrdered, poReceived, poStatuses, todayLabel } from '../../data/inventory'
 import { formatGhs } from '../../data/orders'
-import { findVariant } from '../../data/products'
+import { findVariant, stockRows } from '../../data/products'
+import { addPurchaseOrder, addSupplier, loadPurchasing, saveReceived } from '../../data/purchasing'
 import { useCatalogue } from '../../data/productsStore'
 import { useAdmin } from '../../session/admin'
 
@@ -137,8 +138,12 @@ function SupplierModal({ taken, onSave, onClose }) {
   )
 }
 
-function NewOrderModal({ suppliers, onSave, onClose }) {
+const notListed = 'other'
+
+// `stock` is the store's catalogue as [{ id, name }]: an order for one of those adds to its stock when it is received.
+function NewOrderModal({ suppliers, stock, onSave, onClose }) {
   const [supplier, setSupplier] = useState(suppliers[0].name)
+  const [variantId, setVariantId] = useState(stock[0]?.id ?? notListed)
   const [values, setValues] = useState({ item: '', quantity: '', expected: '', total: '' })
   const [errors, setErrors] = useState({})
   const set = (key) => (event) => setValues({ ...values, [key]: event.target.value })
@@ -146,20 +151,22 @@ function NewOrderModal({ suppliers, onSave, onClose }) {
   const submit = (event) => {
     event.preventDefault()
     const found = {}
-    if (!values.item.trim()) found.item = 'Say what you are ordering.'
+    const picked = stock.find((row) => row.id === variantId)
+    if (!picked && !values.item.trim()) found.item = 'Say what you are ordering.'
     if (!/^\d+$/.test(values.quantity.trim()) || Number(values.quantity) === 0) found.quantity = 'Enter a whole number above 0.'
     if (!values.expected.trim()) found.expected = 'Enter when it should arrive, such as 12 Dec.'
     if (!/^\d+(\.\d{1,2})?$/.test(values.total.trim()) || Number(values.total) === 0) found.total = 'Enter the order total in GHS.'
     setErrors(found)
-    if (Object.keys(found).length === 0) onSave({ supplier, item: values.item.trim(), quantity: Number(values.quantity), expected: values.expected.trim(), total: Number(values.total) })
+    if (Object.keys(found).length === 0) onSave({ supplier, variantId: picked?.id, item: picked?.name ?? values.item.trim(), quantity: Number(values.quantity), expected: values.expected.trim(), total: Number(values.total) })
   }
 
   return (
     <Modal title="New purchase order" subtitle="Record what you’ve ordered so you know when it arrives." onClose={onClose} width="max-w-[520px]">
       <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
         <SelectField label="Supplier" value={supplier} onChange={setSupplier} options={suppliers.map((entry) => entry.name)} />
-        <div className="grid items-start gap-4 sm:grid-cols-[1fr_120px]">
-          <Field label="Item" value={values.item} onChange={set('item')} error={errors.item} placeholder="Honeycomb wok 32cm" autoComplete="off" />
+        <SelectField label="Product" value={variantId} onChange={setVariantId} options={[...stock.map((row) => ({ value: row.id, label: row.name })), { value: notListed, label: 'Something not in the catalogue' }]} />
+        <div className={`grid items-start gap-4 ${variantId === notListed ? 'sm:grid-cols-[1fr_120px]' : ''}`}>
+          {variantId === notListed && <Field label="Item" value={values.item} onChange={set('item')} error={errors.item} placeholder="Honeycomb wok 32cm" autoComplete="off" />}
           <Field label="Quantity" inputMode="numeric" value={values.quantity} onChange={set('quantity')} error={errors.quantity} placeholder="24" autoComplete="off" />
         </div>
         <div className="grid items-start gap-4 sm:grid-cols-2">
@@ -178,14 +185,32 @@ function NewOrderModal({ suppliers, onSave, onClose }) {
 }
 
 function PurchaseOrders() {
-  const { user } = useAdmin()
+  const { user, storeId } = useAdmin()
   const { products, setStock } = useCatalogue()
   const [tab, setTab] = useState('orders')
-  const [orders, setOrders] = useState(purchaseOrders)
-  const [suppliers, setSuppliers] = useState(seedSuppliers)
+  const [orders, setOrders] = useState([])
+  const [suppliers, setSuppliers] = useState([])
+  const [loaded, setLoaded] = useState(false)
+  const [failed, setFailed] = useState('')
   // null, 'supplier', 'order', or { receive: <PO id> }.
   const [dialog, setDialog] = useState(null)
   const [notice, setNotice] = useState('')
+
+  const show = useCallback((result) => {
+    if (result.error) return setFailed('Purchase orders couldn’t be loaded. Check your connection and reload the page.')
+    setOrders(result.orders)
+    setSuppliers(result.suppliers)
+    return setLoaded(true)
+  }, [])
+  useEffect(() => {
+    loadPurchasing().then(show)
+  }, [show])
+  // Says `message` once a change is stored, then reads everything again; a refused change is said in red.
+  const afterSave = (result, message) => {
+    setFailed(result.error ? 'That change couldn’t be saved. Check your connection and try again.' : '')
+    setNotice(result.error ? '' : message)
+    return loadPurchasing().then(show)
+  }
 
   const receiving = dialog?.receive && orders.find((order) => order.id === dialog.receive)
   const openOrders = (name) => orders.filter((order) => order.supplier === name && order.status !== 'received').length
@@ -199,17 +224,17 @@ function PurchaseOrders() {
       })
     const next = { ...order, items }
     const done = poReceived(next) === poOrdered(next)
-    setOrders(orders.map((entry) => (entry.id === order.id ? { ...next, status: done ? 'received' : 'partial', expected: done ? todayLabel : order.expected, note: done ? 'Received' : `Partly received ${poReceived(next)}/${poOrdered(next)}`, receivedNote: note } : entry)))
+    const saved = { ...next, status: done ? 'received' : 'partial', expected: done ? todayLabel : order.expected, note: done ? 'Received' : `Partly received ${poReceived(next)}/${poOrdered(next)}`, receivedNote: note }
+    setOrders(orders.map((entry) => (entry.id === order.id ? saved : entry)))
     const arrived = counts.reduce((sum, value) => sum + value, 0)
-    setNotice(`${arrived} item${arrived === 1 ? '' : 's'} received on ${order.id}.${note ? ` Note saved: ${note}` : ''}`)
+    saveReceived(saved).then((result) => afterSave(result, `${arrived} item${arrived === 1 ? '' : 's'} received on ${order.id}.${note ? ` Note saved: ${note}` : ''}`))
     setDialog(null)
   }
 
-  const createOrder = ({ supplier, item, quantity, expected, total }) => {
-    const number = Math.max(...orders.map((order) => Number(order.id.slice(3)))) + 1
-    const id = `PO-${String(number).padStart(4, '0')}`
-    setOrders([{ id, created: todayLabel, supplier, via: suppliers.find((entry) => entry.name === supplier).location, summary: `${item} ×${quantity}`, expected, total, status: 'ordered', items: [{ name: item, ordered: quantity, received: 0 }] }, ...orders])
-    setNotice(`${id} created for ${supplier}.`)
+  const createOrder = ({ supplier, variantId, item, quantity, expected, total }) => {
+    addPurchaseOrder({ supplierId: suppliers.find((entry) => entry.name === supplier).id, storeId, summary: `${item} ×${quantity}`, total, expected, items: [{ name: item, ordered: quantity, received: 0, ...(variantId ? { variantId } : {}) }] }).then((result) =>
+      afterSave(result, `${result.number} created for ${supplier}.`),
+    )
     setTab('orders')
     setDialog(null)
   }
@@ -226,7 +251,14 @@ function PurchaseOrders() {
             <Button variant="secondary" onClick={() => setDialog('supplier')}>
               Add supplier
             </Button>
-            <Button icon={plusIcon} onClick={() => setDialog('order')}>
+            <Button
+              icon={plusIcon}
+              onClick={() => {
+                // An order needs someone to order from.
+                if (!suppliers.length) setNotice('Add a supplier first, then create the purchase order.')
+                setDialog(suppliers.length ? 'order' : 'supplier')
+              }}
+            >
               New purchase order
             </Button>
           </>
@@ -246,6 +278,11 @@ function PurchaseOrders() {
       <p role="status" className={notice ? '-my-2 text-[13px] font-medium text-[#027a48]' : 'sr-only'}>
         {notice}
       </p>
+      {failed && (
+        <p role="alert" className="-my-2 text-[13px] font-medium text-[#b42318]">
+          {failed}
+        </p>
+      )}
       <div className={`${card} overflow-hidden`}>
         <div className="relative overflow-x-auto">
           {tab === 'orders' ? (
@@ -305,6 +342,13 @@ function PurchaseOrders() {
                     </tr>
                   )
                 })}
+                {orders.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-5 py-10 text-center text-[14px] text-[#5b5853]">
+                      {loaded ? 'No purchase orders yet.' : 'Loading…'}
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           ) : (
@@ -335,6 +379,13 @@ function PurchaseOrders() {
                     <td className={`${table.cell} pr-5 text-right`}>{openOrders(supplier.name)}</td>
                   </tr>
                 ))}
+                {suppliers.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-10 text-center text-[14px] text-[#5b5853]">
+                      {loaded ? 'No suppliers yet. Add the people you buy stock from.' : 'Loading…'}
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           )}
@@ -346,14 +397,13 @@ function PurchaseOrders() {
           taken={suppliers.map((supplier) => supplier.name)}
           onClose={() => setDialog(null)}
           onSave={(supplier) => {
-            setSuppliers([...suppliers, supplier])
-            setNotice(`${supplier.name} added to your suppliers.`)
+            addSupplier(supplier).then((result) => afterSave(result, `${supplier.name} added to your suppliers.`))
             setTab('suppliers')
             setDialog(null)
           }}
         />
       )}
-      {dialog === 'order' && <NewOrderModal suppliers={suppliers} onClose={() => setDialog(null)} onSave={createOrder} />}
+      {dialog === 'order' && <NewOrderModal suppliers={suppliers} stock={stockRows(products.filter((product) => product.storeId === storeId)).map((row) => ({ id: row.id, name: row.name }))} onClose={() => setDialog(null)} onSave={createOrder} />}
     </>
   )
 }

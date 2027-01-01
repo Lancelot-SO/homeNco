@@ -24,8 +24,8 @@ function NewSegmentModal({ customers, segments, onClose, onCreate }) {
     event.preventDefault()
     const id = customerId(name)
     if (!id) return setError('Give the segment a name.')
-    if (segments.some((segment) => segment.id === id)) return setError('There is already a segment with this name.')
-    onCreate({ id, name: name.trim(), count, rule: rule.label, action: 'Send offer', matches: rule.matches })
+    if (segments.some((segment) => segment.id === id || segment.name.trim().toLowerCase() === name.trim().toLowerCase())) return setError('There is already a segment with this name.')
+    onCreate({ id, name: name.trim(), count, rule: rule.label, action: 'Send offer', matches: rule.matches }, rule.value)
   }
 
   return (
@@ -102,8 +102,8 @@ function Segments() {
           customers={customers}
           segments={segments}
           onClose={() => setCreating(false)}
-          onCreate={(segment) => {
-            addSegment(segment)
+          onCreate={(segment, ruleId) => {
+            addSegment(segment, ruleId)
             setCreating(false)
             setNotice(`${segment.name} created with ${people(segment.count)}.`)
           }}

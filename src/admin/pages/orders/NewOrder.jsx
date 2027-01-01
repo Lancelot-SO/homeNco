@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import chatIcon from '../../assets/orders/chat-white-16.svg'
 import phoneIcon from '../../assets/orders/phone-16.svg'
@@ -10,8 +10,10 @@ import SelectField from '../../components/SelectField'
 import RadioCard from '../../components/orders/RadioCard'
 import { card, focusRing } from '../../components/styles'
 import { deliveryMethods, formatGhs, formatGhsExact } from '../../data/orders'
-import { catalog, catalogItem, orderAreas, paymentOptions, sampleDraft } from '../../data/ordersCatalog'
+import { emptyDraft, orderAreas, orderCatalog, paymentOptions } from '../../data/ordersCatalog'
+import { useCatalogue } from '../../data/productsStore'
 import { initialsOf } from '../../data/staff'
+import { useAdmin } from '../../session/admin'
 import { useOrders } from '../../session/orders'
 
 const digits = (text) => text.replace(/\D/g, '')
@@ -24,17 +26,25 @@ const textInput = 'w-full min-w-0 bg-transparent text-[14px] font-medium text-[#
 function NewOrder() {
   const navigate = useNavigate()
   const { orders, addOrder, nextOrderId } = useOrders()
-  const [draft, setDraft] = useState(sampleDraft)
+  const { storeId } = useAdmin()
+  const { products } = useCatalogue()
+  const catalog = useMemo(() => orderCatalog(products, storeId), [products, storeId])
+  const [draft, setDraft] = useState(emptyDraft)
   const [query, setQuery] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [notice, setNotice] = useState('')
+  const [saving, setSaving] = useState(false)
   const search = useRef(null)
   const set = (patch) => {
     setDraft((current) => ({ ...current, ...patch }))
     setNotice('')
   }
 
-  const lines = draft.lines.map((line) => ({ ...catalogItem(line.id), qty: line.qty }))
+  // A line whose product has since been removed from the catalogue drops out.
+  const lines = draft.lines.flatMap((line) => {
+    const item = catalog.find((entry) => entry.id === line.id)
+    return item ? [{ ...item, qty: line.qty }] : []
+  })
   const units = lines.reduce((sum, line) => sum + line.qty, 0)
   const subtotal = lines.reduce((sum, line) => sum + line.price * line.qty, 0)
   const method = deliveryMethods[draft.method]
@@ -65,23 +75,29 @@ function NewOrder() {
   const closing = { link: `Pay securely here: homeandco.com.gh/pay/${nextOrderId}`, 'on-delivery': 'Pay the rider by cash or MoMo when it arrives.', paid: 'We’ve received your payment. Thank you!' }[draft.payment]
   const message = `Hi ${draft.name.trim() || 'there'}, here’s your HOME & CO. order (${formatGhsExact(total)}): ${basket || 'no items yet'}. ${closing}`
 
-  const create = (event) => {
+  const create = async (event) => {
     event.preventDefault()
     setSubmitted(true)
-    if (Object.values(errors).some(Boolean)) return
+    if (Object.values(errors).some(Boolean) || saving) return
+    setSaving(true)
     const area = orderAreas.find((entry) => entry.value === draft.area)
     const known = history[0]?.customer
-    const order = addOrder({
+    const order = await addOrder({
       placed: 'Just now',
       source: 'WhatsApp',
       customer: { ...known, name: draft.name.trim(), initials: initialsOf(draft.name), phone: draft.phone.trim(), area: area.value, region: area.region, address: draft.address.trim() || area.value, gps: undefined, history: known ? known.history : 'First order' },
-      items: lines.map(({ name, image, price, qty, sku, options }) => ({ name, image, price, qty, sku, options })),
+      items: lines.map(({ id, productId, name, image, price, qty, sku, options }) => ({ variantId: id, productId, name, image, price, qty, sku, options })),
       delivery: draft.method,
       status: payment.orderStatus,
       payment: draft.payment === 'paid' ? { ...payment.payment, reference: draft.reference.trim() } : payment.payment,
       firstTime: !known,
       messages: [{ text: message, at: 'Today, just now' }],
     })
+    setSaving(false)
+    if (order.error) {
+      setNotice(order.error)
+      return
+    }
     navigate(`/admin/orders/${order.id}`, { state: { notice: draft.payment === 'link' ? `Order created. Payment link sent to ${draft.name.trim()} on WhatsApp.` : `Order created. ${draft.name.trim()} was told on WhatsApp.` } })
   }
 

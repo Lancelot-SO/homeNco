@@ -94,7 +94,7 @@ function Customers() {
         Everyone who has shopped with you or created an account.
       </PageHeader>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {customerStats.map((stat) => (
+        {customerStats(customers).map((stat) => (
           <StatCard key={stat.label} stat={stat} />
         ))}
       </div>

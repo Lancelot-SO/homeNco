@@ -6,10 +6,11 @@ import { navFooter, navGroups } from '../data/nav'
 import { canSee, useAdmin } from '../session/admin'
 import StoreMenu from './StoreMenu'
 import { focusRing } from './styles'
+import { useNavCounts } from './useNavCounts'
 
 const badgeTones = { brand: 'bg-brand text-white', danger: 'bg-[#fff1f1] text-[#a80000]' }
 
-function NavItem({ item }) {
+function NavItem({ item, count }) {
   return (
     <NavLink
       to={item.to}
@@ -20,10 +21,10 @@ function NavItem({ item }) {
     >
       <img src={item.icon} alt="" className="shrink-0" />
       <span className="min-w-0 flex-1">{item.label}</span>
-      {item.badge && (
-        <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${badgeTones[item.badge.tone]}`}>
-          {item.badge.count}
-          <span className="sr-only">{item.badge.tone === 'danger' ? ' need attention' : ' waiting'}</span>
+      {item.badge && count > 0 && (
+        <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${badgeTones[item.badge]}`}>
+          {count}
+          <span className="sr-only">{item.badge === 'danger' ? ' need attention' : ' waiting'}</span>
         </span>
       )}
     </NavLink>
@@ -32,6 +33,7 @@ function NavItem({ item }) {
 
 function Sidebar() {
   const { store, user } = useAdmin()
+  const counts = useNavCounts()
   // Box of the switcher button while its menu is open, otherwise null.
   const [storeMenuAnchor, setStoreMenuAnchor] = useState(null)
 
@@ -69,7 +71,7 @@ function Sidebar() {
               <div key={group.label} className="flex flex-col gap-0.5">
                 <p className="pb-1.5 pl-3 text-[11px] font-semibold text-[#7a7772]">{group.label}</p>
                 {group.items.map((item) => (
-                  <NavItem key={item.to} item={item} />
+                  <NavItem key={item.to} item={item} count={counts[item.to]} />
                 ))}
               </div>
             ))}

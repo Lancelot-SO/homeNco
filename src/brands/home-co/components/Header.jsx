@@ -12,7 +12,7 @@ import userIcon from '../assets/icons/user.svg'
 import { useCart } from '../../../shared/context/cart'
 import { useAccount } from '../account/account'
 import { initials } from '../data/account'
-import { navLinks } from '../data/home'
+import { useSiteContent } from '../data/siteContent'
 import Icon from '../../../shared/components/Icon'
 import MobileMenu from './MobileMenu'
 import SearchSuggestions from './SearchSuggestions'
@@ -29,6 +29,8 @@ function Header() {
   const { count } = useCart()
   const { user, signedIn, signOut } = useAccount()
   const navigate = useNavigate()
+  // The main menu, as set in the admin (Content → Navigation).
+  const { menu: navLinks } = useSiteContent()
   const location = useLocation()
   const headerRef = useRef(null)
   const [query, setQuery] = useState('')
@@ -102,7 +104,7 @@ function Header() {
 
           <nav aria-label="Main" className="hidden shrink-0 items-center gap-6 lg:flex xl:gap-10">
             {navLinks.map((link) =>
-              link.label === 'Shop' ? (
+              link.opensMenu ? (
                 <button
                   key={link.label}
                   type="button"

@@ -26,7 +26,7 @@ const photos = {
 
 export const navLinks = [
   { label: 'Home', to: '/' },
-  { label: 'Shop', to: '/shop', hasMenu: true },
+  { label: 'Shop', to: '/shop', hasMenu: true, opensMenu: true },
   { label: 'Categories', to: '/categories', hasMenu: true },
   { label: 'Deals', to: '/deals' },
   { label: 'About', to: '/about' },

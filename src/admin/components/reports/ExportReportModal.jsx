@@ -8,9 +8,11 @@ import Checkbox from '../Checkbox'
 import Modal, { ModalActions } from '../Modal'
 import SelectField from '../SelectField'
 import { downloadCsv } from '../../data/csv'
-import { accountsEmail, exportFormats, exportReports, rangeDays, reportStores, transactionRanges } from '../../data/reports'
+import { useCatalogue } from '../../data/productsStore'
+import { accountsEmail, exportFormats, exportReports, fileDate, rangeDays, reportStores, transactionRanges } from '../../data/reports'
+import { useOrders } from '../../session/orders'
 
-const fileName = (report, range, store) => `${report.id}-${store ? `${store.id}-` : ''}${range}-2026-11-28.csv`
+const fileName = (report, range, store) => `${report.id}-${store ? `${store.id}-` : ''}${range}-${fileDate()}.csv`
 
 // "Export report" dialog: pick a report, dates, format and stores, then download.
 // `onDone(message)` closes it and hands the page a line to confirm what was saved.
@@ -22,6 +24,9 @@ function ExportReportModal({ initialReport = 'transactions', initialStores, onCl
   const [perStore, setPerStore] = useState(true)
   const [emailCopy, setEmailCopy] = useState(false)
   const [error, setError] = useState('')
+  const { orders } = useOrders()
+  const { products } = useCatalogue()
+  const data = { orders, products }
   const datesId = useId()
   const errorId = useId()
 
@@ -39,8 +44,8 @@ function ExportReportModal({ initialReport = 'transactions', initialStores, onCl
     const report = exportReports.find((entry) => entry.id === reportId)
     const days = rangeDays(range)
     const chosen = reportStores.filter((store) => storeIds.includes(store.id))
-    if (perStore && chosen.length > 1) chosen.forEach((store) => downloadCsv(fileName(report, range, store), report.rows([store.id], days)))
-    else downloadCsv(fileName(report, range, chosen.length === 1 ? chosen[0] : null), report.rows(storeIds, days))
+    if (perStore && chosen.length > 1) chosen.forEach((store) => downloadCsv(fileName(report, range, store), report.rows([store.id], days, data)))
+    else downloadCsv(fileName(report, range, chosen.length === 1 ? chosen[0] : null), report.rows(storeIds, days, data))
 
     const files = perStore && chosen.length > 1 ? `${chosen.length} files` : '1 file'
     // Only CSV can be written in the browser; say so rather than hand over a mislabelled file.

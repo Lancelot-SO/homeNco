@@ -4,8 +4,12 @@ import jars from '../assets/images/products/laundry-basket.png'
 import blackPot from '../assets/images/products/stockpot.png'
 import casserole from '../assets/images/products/wok.png'
 
-// The admin's "today" (the designs' date), as an ISO day so schedules can be compared with it.
-export const contentToday = '2026-11-28'
+// The pictures the designed banners start with, by the name a stored banner keeps for them.
+export const bannerAssets = { stockpot: blackPot, kettle, 'air-fryer': airFryer, wok: casserole, 'laundry-basket': jars }
+
+const now = new Date()
+// Today as an ISO day, so schedules can be compared with it.
+export const contentToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const parts = (iso) => {
@@ -34,11 +38,11 @@ export const bannerStatus = ({ schedule }) => {
 export const linkTargets = [
   { value: '/shop', name: 'the shop' },
   { value: '/collections/cookware', name: 'Cookware' },
-  { value: '/collections/new-arrivals', name: 'New in' },
+  { value: '/new-arrivals', name: 'New in' },
   { value: '/collections/best-sellers', name: 'Bestsellers' },
   { value: '/collections/home-essentials', name: 'Home essentials' },
   { value: '/deals', name: 'the APPLIANCE30 sale' },
-  { value: '/track', name: 'Track order' },
+  { value: '/track-order', name: 'Track order' },
 ]
 
 export const bannerNote = (banner) => {
@@ -46,48 +50,39 @@ export const bannerNote = (banner) => {
   return banner.large ? `Large banner · links to ${name}` : `Links to ${name}`
 }
 
-const published = [
-  { date: '24 Nov', note: 'Published · Store owner' },
-  { date: '10 Nov', note: 'Christmas draft · Esi' },
-  { date: '1 Nov', note: 'Published · Store owner' },
-]
-const always = { mode: 'now', start: '2026-12-01', end: '2026-12-31' }
+// Nothing has been published until staff publish it.
+const published = []
+const always = { mode: 'now', start: contentToday, end: contentToday }
 
 // The homepage hero plus the five "Offers and collections" banners, in the order the store shows them.
 // `secondary` is the hero's second button, which the banner editor previews but does not edit.
 export const banners = [
-  { id: 'hero', place: 'hero', name: 'Homepage hero', title: 'Beautiful living starts at home.', text: 'Kitchen essentials, cookware, dining pieces and home accessories.', button: 'Shop now', secondary: 'Browse categories', link: '/shop', image: null, schedule: { mode: 'schedule', start: '2026-12-01', end: '2026-12-31' }, history: published },
-  { id: 'upgrade-your-kitchen', place: 'offers', name: 'Upgrade your kitchen', title: 'Upgrade your kitchen', text: 'Cookware made to last, from stockpots to woks.', button: 'Shop cookware', link: '/collections/cookware', large: true, image: blackPot, schedule: always, history: published },
-  { id: 'new-arrivals', place: 'offers', name: 'New Arrivals', title: 'New Arrivals', text: 'Fresh picks for your kitchen and home.', button: 'Shop new in', link: '/collections/new-arrivals', image: kettle, schedule: always, history: published },
-  { id: 'special-offers', place: 'offers', name: 'Special Offers', title: 'Special Offers', text: '30% off appliances with code APPLIANCE30.', button: 'Shop the sale', link: '/deals', image: airFryer, schedule: { mode: 'schedule', start: '2026-11-23', end: '2026-11-30' }, history: published },
-  { id: 'bestselling-kitchen-essentials', place: 'offers', name: 'Bestselling Kitchen Essentials', title: 'Bestselling Kitchen Essentials', text: 'The pieces our customers buy again and again.', button: 'Shop bestsellers', link: '/collections/best-sellers', image: casserole, schedule: always, history: published },
-  { id: 'home-essentials-collection', place: 'offers', name: 'Home Essentials Collection', title: 'Home Essentials Collection', text: 'Storage, laundry and everyday helpers.', button: 'Shop the collection', link: '/collections/home-essentials', image: jars, schedule: always, history: published },
+  { id: 'hero', place: 'hero', name: 'Homepage hero', title: 'Upgrade Your Kitchen, Love Your Home.', text: 'Quality cookware, appliances and dining essentials for every home and every cook, delivered across Ghana.', button: 'Shop Now', link: '/shop', image: null, schedule: always, history: published },
+  { id: 'upgrade-your-kitchen', place: 'offers', name: 'Upgrade your kitchen', title: 'Upgrade your kitchen', text: 'Cookware made to last, from stockpots to woks.', button: 'Shop cookware', link: '/collections/cookware', large: true, image: blackPot, asset: 'stockpot', schedule: always, history: published },
+  { id: 'new-arrivals', place: 'offers', name: 'New Arrivals', title: 'New Arrivals', text: 'Fresh picks for your kitchen and home.', button: 'Shop new in', link: '/new-arrivals', image: kettle, asset: 'kettle', schedule: always, history: published },
+  { id: 'special-offers', place: 'offers', name: 'Special Offers', title: 'Special Offers', text: '30% off appliances with code APPLIANCE30.', button: 'Shop the sale', link: '/deals', image: airFryer, asset: 'air-fryer', schedule: always, history: published },
+  { id: 'bestselling-kitchen-essentials', place: 'offers', name: 'Bestselling Kitchen Essentials', title: 'Bestselling Kitchen Essentials', text: 'The pieces our customers buy again and again.', button: 'Shop bestsellers', link: '/collections/best-sellers', image: casserole, asset: 'wok', schedule: always, history: published },
+  { id: 'home-essentials-collection', place: 'offers', name: 'Home Essentials Collection', title: 'Home Essentials Collection', text: 'Storage, laundry and everyday helpers.', button: 'Shop the collection', link: '/collections/home-essentials', image: jars, asset: 'laundry-basket', schedule: always, history: published },
 ]
 
 // A blank banner for "Add banner"; it joins the list when first published.
 export const newBanner = () => ({ id: 'new', place: 'offers', name: 'New banner', title: '', text: '', button: 'Shop now', link: '/shop', image: null, schedule: always, history: [] })
 
-// Homepage sections, top to bottom. `editor` picks what the right-hand column edits.
+// Homepage sections, top to bottom: the ones the shop's homepage is built from. `editor` picks what the right-hand
+// column edits; a section with a `heading` shows it on the shop.
 export const sections = [
   { id: 'announcement', name: 'Announcement bar', on: true, editor: 'announcement' },
   { id: 'hero', name: 'Hero', on: true, editor: 'hero' },
-  { id: 'welcome', name: 'Welcome intro', on: true, heading: 'Welcome to HOME & CO.' },
-  { id: 'categories', name: 'Shop by category', on: true, heading: 'Shop by category' },
-  { id: 'ready-to-cook', name: 'Ready to cook', on: true, heading: 'Ready to cook' },
+  { id: 'categories', name: 'Shop by category', on: true },
+  { id: 'favourites', name: 'Customer favourites', on: true, heading: 'Kitchen Favourites' },
   { id: 'offers', name: 'Offers and collections', on: true, editor: 'offers' },
-  { id: 'favourites', name: 'Customer favourites', on: true, heading: 'Customer favourites' },
-  { id: 'why', name: 'Why HOME & CO.', on: true, heading: 'Why HOME & CO.' },
-  { id: 'reviews', name: 'Customer reviews', on: true, heading: 'What our customers say' },
-  { id: 'instagram', name: 'Instagram', on: false, heading: 'Follow us on Instagram' },
-  { id: 'newsletter', name: 'Newsletter', on: true, heading: 'Join the HOME & CO. list' },
+  { id: 'just-landed', name: 'New arrivals', on: true, heading: 'Just Landed' },
+  { id: 'reviews', name: 'Customer reviews', on: true, heading: 'Loved in Homes Across Ghana' },
+  { id: 'why', name: 'Why HOME & CO.', on: true },
 ]
 
-// Sections that "Add a section" offers until they are on the homepage.
-export const extraSections = [
-  { id: 'brand-story', name: 'Brand story', on: true, heading: 'Our story' },
-  { id: 'featured-video', name: 'Featured video', on: true, heading: 'See it in the kitchen' },
-  { id: 'recently-viewed', name: 'Recently viewed', on: true, heading: 'Recently viewed' },
-]
+// Sections that "Add a section" offers until they are on the homepage. The shop has no others yet.
+export const extraSections = []
 
 // Messages in the bar at the top of every page; the ones switched on rotate in this order.
 export const announcements = [
@@ -99,11 +94,12 @@ export const announcements = [
 
 // The storefront's main menu. A link with `categories` opens the category menu instead of going to an address.
 export const menuLinks = [
+  { id: 'home', label: 'Home', path: '/' },
   { id: 'shop', label: 'Shop', path: '', categories: 6 },
-  { id: 'new-arrivals', label: 'New arrivals', path: '/collections/new-arrivals' },
-  { id: 'best-sellers', label: 'Best sellers', path: '/collections/best-sellers' },
+  { id: 'categories', label: 'Categories', path: '/categories' },
   { id: 'deals', label: 'Deals', path: '/deals' },
-  { id: 'track', label: 'Track order', path: '/track' },
+  { id: 'about', label: 'About', path: '/about' },
+  { id: 'contact', label: 'Contact', path: '/contact' },
 ]
 
 export const pageStores = ['All stores', 'HOME & CO.', 'Nev Gray', 'Miss Keela']
@@ -111,56 +107,37 @@ export const pageStatuses = { published: { label: 'Published', tone: 'success' }
 
 // Storefront pages staff can edit. The Content tabs count nine: the design lists eight, "Contact Us" fills the ninth.
 export const pages = [
-  { id: 'about', title: 'About Us', summary: 'A home is more than just a space.', path: '/about', store: 'All stores', updated: '12 Nov', by: 'Store owner', status: 'published' },
-  { id: 'help', title: 'FAQs', summary: '24 questions in 6 topics', path: '/help', store: 'All stores', updated: '26 Nov', by: 'Esi', status: 'published' },
-  { id: 'delivery', title: 'Delivery Information', summary: 'Zones, prices and times', path: '/delivery', store: 'All stores', updated: '20 Nov', by: 'Store owner', status: 'published' },
-  { id: 'returns', title: 'Returns & Refunds', summary: '7-day returns policy', path: '/returns', store: 'All stores', updated: '3 Nov', by: 'Store owner', status: 'published' },
-  { id: 'privacy', title: 'Privacy Policy', summary: 'Data Protection Act, 2012', path: '/privacy', store: 'All stores', updated: '1 Oct', by: 'Store owner', status: 'published' },
-  { id: 'terms', title: 'Terms & Conditions', summary: '', path: '/terms', store: 'All stores', updated: '1 Oct', by: 'Store owner', status: 'published' },
-  { id: 'size-guide', title: 'Size guide', summary: 'Women and men, in cm', path: '/size-guide', store: 'Nev Gray', updated: '18 Nov', by: 'Esi', status: 'draft' },
+  { id: 'about', title: 'About Us', summary: 'A home is more than just a space.', path: '/about', store: 'All stores', updated: '', by: '', status: 'published' },
+  { id: 'help', title: 'FAQs', summary: '24 questions in 6 topics', path: '/faqs', store: 'All stores', updated: '', by: '', status: 'published' },
+  { id: 'delivery', title: 'Delivery Information', summary: 'Zones, prices and times', path: '/delivery', store: 'All stores', updated: '', by: '', status: 'published' },
+  { id: 'returns', title: 'Returns & Refunds', summary: '7-day returns policy', path: '/returns', store: 'All stores', updated: '', by: '', status: 'published' },
+  { id: 'privacy', title: 'Privacy Policy', summary: 'Data Protection Act, 2012', path: '/privacy', store: 'All stores', updated: '', by: '', status: 'published' },
+  { id: 'terms', title: 'Terms & Conditions', summary: '', path: '/terms', store: 'All stores', updated: '', by: '', status: 'published' },
+  { id: 'size-guide', title: 'Size guide', summary: 'Women and men, in cm', path: '/size-guide', store: 'Nev Gray', updated: '', by: '', status: 'draft' },
   { id: 'shades', title: 'Shade guide', summary: '24 foundation shades', path: '/shades', store: 'Miss Keela', updated: '', by: '', status: 'draft' },
-  { id: 'contact', title: 'Contact Us', summary: 'WhatsApp, phone and showroom hours', path: '/contact', store: 'All stores', updated: '5 Nov', by: 'Store owner', status: 'published' },
+  { id: 'contact', title: 'Contact Us', summary: 'WhatsApp, phone and showroom hours', path: '/contact', store: 'All stores', updated: '', by: '', status: 'published' },
 ]
 
-// The media library as a whole; the screen lists its newest files.
-export const mediaLibrary = { files: 1248, unused: 42, used: '3.1 GB', space: '10 GB' }
 export const mediaFilters = [
   { id: 'all', label: 'All' },
   { id: 'products', label: 'Products' },
   { id: 'banners', label: 'Banners' },
-  { id: 'pages', label: 'Pages' },
   { id: 'unused', label: 'Unused' },
-]
-
-// `use` is where a file appears: products, banners, pages or unused. `where` names the place for the selected file's note.
-export const mediaFiles = [
-  { id: 'wok-32-front', name: 'wok-32-front.jpg', size: '1200×1200', weight: '180 KB', use: 'products', where: 'Honeycomb Stainless Wok, 32cm' },
-  { id: 'wok-32-lid', name: 'wok-32-lid.jpg', size: '1440×600', weight: '203 KB', use: 'unused' },
-  { id: 'air-fryer-5l', name: 'air-fryer-5l.jpg', size: '1200×1500', weight: '226 KB', use: 'products', where: 'Digital Air Fryer, 5.5L' },
-  { id: 'hero-dec', name: 'hero-dec.jpg', size: '1200×1200', weight: '249 KB', use: 'banners', where: 'Homepage hero' },
-  { id: 'linen-shirt-sand', name: 'linen-shirt-sand.jpg', size: '1440×600', weight: '272 KB', use: 'products', where: 'Nev Gray · Linen shirt' },
-  { id: 'serum-30ml', name: 'serum-30ml.jpg', size: '1200×1500', weight: '295 KB', use: 'products', where: 'Miss Keela · Serum, 30ml' },
-  { id: 'dinner-set-12', name: 'dinner-set-12.jpg', size: '1200×1200', weight: '318 KB', use: 'products', where: '12-Piece Dinner Set' },
-  { id: 'kettle-17', name: 'kettle-17.jpg', size: '1440×600', weight: '341 KB', use: 'banners', where: 'New Arrivals banner' },
-  { id: 'basket-leather', name: 'basket-leather.jpg', size: '1200×1500', weight: '364 KB', use: 'products', where: 'Laundry Basket, Leather Handles' },
-  { id: 'stockpot-28', name: 'stockpot-28.jpg', size: '1200×1200', weight: '387 KB', use: 'products', where: 'Stainless Steel Stockpot' },
-  { id: 'nevgray-hero', name: 'nevgray-hero.jpg', size: '1440×600', weight: '410 KB', use: 'banners', where: 'Nev Gray homepage hero' },
-  { id: 'KK-SHADES', name: 'KK-SHADES.jpg', size: '1200×1500', weight: '433 KB', use: 'pages', where: 'Shade guide' },
 ]
 
 // How the store's homepage appears in search results and shared links.
 export const seo = {
   domain: 'homeandco.com.gh',
-  title: 'HOME & CO. | Kitchen, cookware and home essentials in Ghana',
+  title: 'HOME & CO. — Everything your home needs',
   description: 'Shop cookware, appliances, dining and storage. Pay with MoMo or card. Same-day delivery in Accra.',
   titleLimit: 60,
   descriptionLimit: 160,
 }
 
 export const seoServices = [
-  { id: 'analytics', name: 'Google Analytics', detail: 'G-8XK2••••• connected', on: true },
-  { id: 'search-console', name: 'Google Search Console', detail: 'Verified · 214 pages indexed', on: true },
-  { id: 'sitemap', name: 'Product sitemap', detail: 'homeandco.com.gh/sitemap.xml', on: true },
+  { id: 'analytics', name: 'Google Analytics', detail: 'Not connected yet' },
+  { id: 'search-console', name: 'Google Search Console', detail: 'Not verified yet' },
+  { id: 'sitemap', name: 'Product sitemap', detail: 'Published when the shop goes live' },
 ]
 
 // "about-us" from "About Us": ids for things staff add.

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import downloadIcon from '../../assets/icons/download-16.svg'
 import Button from '../../components/Button'
@@ -8,17 +8,29 @@ import ShareBar from '../../components/reports/ShareBar'
 import { reportTable } from '../../components/reports/reportTable'
 import { card, focusRing } from '../../components/styles'
 import { downloadCsv } from '../../data/csv'
-import { count, customerFacts, customerStats, customersCsvRows, newCustomersByMonth, ordersByArea } from '../../data/reports'
+import { useCustomers } from '../../data/customersStore'
+import { count, customerReport, customersCsvRows, fileDate } from '../../data/reports'
+import { useAdmin } from '../../session/admin'
+import { useOrders } from '../../session/orders'
 
 // Height of the tallest bar; the others scale against it.
 const barHeight = 160
 
 function CustomerReport() {
   const [notice, setNotice] = useState('')
-  const most = Math.max(...newCustomersByMonth.map((row) => row.customers))
+  const { storeId } = useAdmin()
+  const { orders } = useOrders()
+  const { customers } = useCustomers()
+  // The chosen store's orders, and the customers who have bought from it.
+  const report = useMemo(
+    () => customerReport(orders.filter((order) => order.store === storeId), customers.filter((customer) => customer.stores.includes(storeId))),
+    [orders, customers, storeId],
+  )
+  const { newByMonth } = report
+  const most = Math.max(1, ...newByMonth.map((row) => row.customers))
 
   const exportRows = () => {
-    downloadCsv('customer-report-2026-11-28.csv', customersCsvRows())
+    downloadCsv(`customer-report-${fileDate()}.csv`, customersCsvRows(report))
     setNotice('Customer report downloaded.')
   }
 
@@ -32,12 +44,12 @@ function CustomerReport() {
           </Button>
         }
       >
-        Who buys, where they live and how often they come back. 1 – 28 Nov.
+        Who buys, where they live and how often they come back. {report.dates}.
       </PageHeader>
       <p role="status" className={notice ? '-my-2 text-[13px] font-medium text-[#027a48]' : 'sr-only'}>
         {notice}
       </p>
-      <ReportStats stats={customerStats} />
+      <ReportStats stats={report.stats} />
       <div className="flex flex-col items-start gap-6 lg:flex-row">
         <section aria-labelledby="customer-report-area" className={`${card} flex w-full min-w-0 flex-1 flex-col gap-4 p-6`}>
           <h2 id="customer-report-area" className="text-[16px] font-semibold text-[#111]">
@@ -59,7 +71,7 @@ function CustomerReport() {
                   </tr>
                 </thead>
                 <tbody>
-                  {ordersByArea.map((row) => (
+                  {report.areas.map((row) => (
                     <tr key={row.area} className={`${reportTable.row} transition-colors hover:bg-[#fbfaf9]`}>
                       <td className={`${reportTable.strong} pr-4 pl-5`}>
                         <Link to="/admin/customers" className={`rounded-[4px] after:absolute after:inset-0 ${focusRing}`}>
@@ -72,6 +84,13 @@ function CustomerReport() {
                       </td>
                     </tr>
                   ))}
+                  {report.areas.length === 0 && (
+                    <tr>
+                      <td colSpan={3} className="px-5 py-8 text-center text-[13px] text-[#6b6b6b]">
+                        No orders in the last 30 days.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -82,19 +101,19 @@ function CustomerReport() {
             New vs returning
           </h2>
           <ul aria-label="New customers per month" className="flex items-end gap-2.5">
-            {newCustomersByMonth.map((row, index) => {
-              const current = index === newCustomersByMonth.length - 1
+            {newByMonth.map((row, index) => {
+              const current = index === newByMonth.length - 1
               return (
                 <li key={row.month} title={`${row.customers} new customers`} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
                   <span className="sr-only">{row.customers} new customers in</span>
-                  <span aria-hidden="true" style={{ height: (row.customers / most) * barHeight }} className={`w-full rounded-[6px] ${current ? 'bg-brand' : 'bg-[#d9d9d9]'}`} />
+                  <span aria-hidden="true" style={{ height: Math.max(4, (row.customers / most) * barHeight) }} className={`w-full rounded-[6px] ${current ? 'bg-brand' : 'bg-[#d9d9d9]'}`} />
                   <span className="text-[11px] text-[#6b6b6b]">{row.month}</span>
                 </li>
               )
             })}
           </ul>
           <dl className="flex flex-col gap-4">
-            {customerFacts.map((fact) => (
+            {report.facts.map((fact) => (
               <div key={fact.label} className="flex items-start justify-between gap-4 py-0.5 text-[13px]">
                 <dt className="text-[#4a4a4a]">{fact.label}</dt>
                 <dd className="font-medium text-[#111]">{fact.value}</dd>

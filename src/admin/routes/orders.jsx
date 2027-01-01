@@ -1,4 +1,5 @@
 import { Route } from 'react-router'
+import CatalogueGate from '../components/products/CatalogueGate'
 import NewOrder from '../pages/orders/NewOrder'
 import OrderDetail from '../pages/orders/OrderDetail'
 import Orders from '../pages/orders/Orders'
@@ -11,7 +12,10 @@ import Returns from '../pages/orders/Returns'
 export const ordersRoutes = (
   <>
     <Route path="orders" element={<Orders />} />
-    <Route path="orders/new" element={<NewOrder />} />
+    {/* The new-order form picks from the catalogue. */}
+    <Route element={<CatalogueGate />}>
+      <Route path="orders/new" element={<NewOrder />} />
+    </Route>
     <Route path="orders/returns" element={<Returns />} />
     <Route path="orders/returns/:returnId" element={<ReturnDetail />} />
     <Route path="orders/:orderId" element={<OrderDetail />} />

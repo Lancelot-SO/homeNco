@@ -1,14 +1,25 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import PageHeader from '../../components/PageHeader'
 import { card, focusRing } from '../../components/styles'
 import { settingsNav } from '../../data/settings'
+import { clearSettingsError, useSettingsLoader } from '../../data/settingsStore'
+import { useAdmin } from '../../session/admin'
 
 // Shared frame of every settings area: the page header, the side list and the area itself.
 // The header's button belongs to the area, so areas render it into `actionSlot` (see SettingsPage).
 function SettingsLayout() {
   const [actionSlot, setActionSlot] = useState(null)
   const { pathname } = useLocation()
+  const { storeId } = useAdmin()
+  const { loading, error } = useSettingsLoader()
+
+  useEffect(() => {
+    if (!error) return undefined
+    const timer = window.setTimeout(clearSettingsError, 8000)
+    return () => window.clearTimeout(timer)
+  }, [error])
+
   // The add-store dialog has its own address but is still the store area.
   const inStores = pathname.startsWith('/admin/settings/stores')
   return (
@@ -32,10 +43,16 @@ function SettingsLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="flex w-full min-w-0 flex-1 flex-col gap-5">
-          <Outlet context={{ actionSlot }} />
+        {/* Keyed by store, so switching store starts each area from that store's settings. */}
+        <div key={storeId} className="flex w-full min-w-0 flex-1 flex-col gap-5">
+          {!loading && <Outlet context={{ actionSlot }} />}
         </div>
       </div>
+      {error && (
+        <p role="alert" className="fixed bottom-5 left-1/2 z-[100] w-[min(92vw,460px)] -translate-x-1/2 rounded-[12px] bg-[#b42318] px-4 py-3 text-center text-[13px] font-medium text-white shadow-lg">
+          {error}
+        </p>
+      )}
     </>
   )
 }

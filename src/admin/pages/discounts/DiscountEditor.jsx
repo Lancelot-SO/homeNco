@@ -53,7 +53,7 @@ function EditorForm({ existing, taken, onSave }) {
     if (Object.values(next).some(Boolean)) return
     const discount = discountFromForm(form, existing)
     onSave(discount)
-    navigate('/admin/discounts', { state: { notice: `Discount ${discount.code} ${existing ? 'saved' : 'created'}.${announce ? ` ${subscribers} WhatsApp subscribers will be told when it starts.` : ''}` } })
+    navigate('/admin/discounts', { state: { notice: `Discount ${discount.code} ${existing ? 'saved' : 'created'}.` } })
   }
 
   const value = Number(form.value)

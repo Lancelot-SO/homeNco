@@ -4,17 +4,16 @@ import { formatGhs } from '../../data/reports'
 // Drawing size in SVG units; the SVG stretches to the card's width, so only the height is real pixels.
 const width = 1000
 const height = 200
-const axisMax = 10000
-const axisLabels = ['GHS 10k', 'GHS 7.5k', 'GHS 5k', 'GHS 2.5k', '0']
 
-const points = (values) => values.map((value, index) => [(index / (values.length - 1)) * width, height - (value / axisMax) * height])
-const line = (values) => points(values).map(([x, y], index) => `${index ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')
+const points = (values, axisMax) => values.map((value, index) => [(index / (values.length - 1)) * width, height - (value / axisMax) * height])
+const line = (values, axisMax) => points(values, axisMax).map(([x, y], index) => `${index ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')
 
 // Revenue per day as a line over the previous period's dashed line.
-// `series` is { labels, current, previous, ticks }: one label per point, and the few labels printed under the chart.
+// `series` is { labels, current, previous, ticks, max, axis }: one label per point, the few labels printed under the
+// chart, the figure the top of the chart stands for, and the labels down its side (top first).
 function RevenueChart({ series }) {
   const [active, setActive] = useState(null)
-  const { labels, current, previous, ticks } = series
+  const { labels, current, previous, ticks, max: axisMax, axis: axisLabels } = series
   const last = labels.length - 1
 
   const pick = (event) => {
@@ -47,9 +46,9 @@ function RevenueChart({ series }) {
           className="relative h-[200px] min-w-0 flex-1 rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
-            <path d={`${line(current)}L${width} ${height}L0 ${height}Z`} fill="#3d1505" fillOpacity="0.12" />
-            <path d={line(previous)} fill="none" stroke="#b3b3b3" strokeWidth="2" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
-            <path d={line(current)} fill="none" stroke="#3d1505" strokeWidth="3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            <path d={`${line(current, axisMax)}L${width} ${height}L0 ${height}Z`} fill="#3d1505" fillOpacity="0.12" />
+            <path d={line(previous, axisMax)} fill="none" stroke="#b3b3b3" strokeWidth="2" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
+            <path d={line(current, axisMax)} fill="none" stroke="#3d1505" strokeWidth="3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           </svg>
           {active != null && (
             <>

@@ -3,13 +3,15 @@ import SettingsCard from '../../components/settings/SettingsCard'
 import SettingsPage from '../../components/settings/SettingsPage'
 import ToggleRow from '../../components/settings/ToggleRow'
 import { notificationGroups } from '../../data/settings'
+import { useSetting } from '../../data/settingsStore'
 
 function NotificationSettings() {
-  const [on, setOn] = useState(() => Object.fromEntries(notificationGroups.flatMap((group) => group.items.map((item) => [item.id, item.on]))))
+  const [stored, saveStored] = useSetting('notifications')
+  const [on, setOn] = useState(() => ({ ...Object.fromEntries(notificationGroups.flatMap((group) => group.items.map((item) => [item.id, item.on]))), ...stored.on }))
   const [saved, setSaved] = useState(false)
 
   return (
-    <SettingsPage title="Notifications" description="What you and your customers get told, and where." onSave={() => setSaved(true)} saved={saved && 'Notification settings saved.'}>
+    <SettingsPage title="Notifications" description="What you and your customers get told, and where." onSave={async () => setSaved(!(await saveStored({ on })).error)} saved={saved && 'Notification settings saved.'}>
       {notificationGroups.map((group) => (
         <SettingsCard key={group.title} title={group.title}>
           <div className="flex flex-col">

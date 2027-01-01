@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Route } from 'react-router'
+import { Navigate, Route } from 'react-router'
 import AccountGate from './account/AccountGate'
 import About from './pages/About'
 import Contact from './pages/Contact'
@@ -22,6 +22,7 @@ import AccountSettings from './pages/AccountSettings'
 import SavedPayments from './pages/SavedPayments'
 import ReferFriend from './pages/ReferFriend'
 import CheckoutLayout from './components/CheckoutLayout'
+import DeliverySettingsSync from './components/DeliverySettingsSync'
 import Layout from './components/Layout'
 import OrdersGate from './orders/OrdersGate'
 import OrdersProvider from './orders/OrdersProvider'
@@ -54,7 +55,7 @@ import TrackOrder from './pages/TrackOrder'
 // HOME & CO. (kitchen & home) is mounted at the site root.
 // The checkout steps use their own slim layout; everything else uses the store layout.
 export const homeCoRoutes = (
-  <Route element={<AccountProvider><CheckoutProvider><OrdersProvider><Outlet /></OrdersProvider></CheckoutProvider></AccountProvider>}>
+  <Route element={<AccountProvider><CheckoutProvider><OrdersProvider><DeliverySettingsSync /></OrdersProvider></CheckoutProvider></AccountProvider>}>
     <Route path="checkout" element={<CheckoutLayout />}>
       <Route index element={<Checkout />} />
       <Route path="start" element={<CheckoutStart />} />

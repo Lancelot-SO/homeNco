@@ -10,14 +10,15 @@ import tagIcon from '../assets/icons/nav-tag-18.svg'
 import truckIcon from '../assets/icons/nav-truck-18.svg'
 import userIcon from '../assets/icons/nav-user-18.svg'
 
-// Sidebar groups. `badge.tone` is 'brand' (work waiting) or 'danger' (needs attention).
+// Sidebar groups. `badge` is the tone of the item's count: 'brand' (work waiting) or 'danger' (needs attention).
+// The counts themselves are worked out from live data in components/useNavCounts.js.
 // `min` limits a section to 'manager' (owners and managers) or 'owner'; without it every member of staff sees it.
 export const navGroups = [
   { label: 'Overview', items: [{ label: 'Dashboard', to: '/admin', end: true, icon: dashboardIcon }] },
   {
     label: 'Sales',
     items: [
-      { label: 'Orders', to: '/admin/orders', icon: cartIcon, badge: { count: 12, tone: 'brand' } },
+      { label: 'Orders', to: '/admin/orders', icon: cartIcon, badge: 'brand' },
       { label: 'Payments', to: '/admin/payments', icon: cardIcon, min: 'manager' },
       { label: 'Customers', to: '/admin/customers', icon: userIcon, min: 'manager' },
     ],
@@ -26,7 +27,7 @@ export const navGroups = [
     label: 'Catalogue',
     items: [
       { label: 'Products', to: '/admin/products', icon: tagIcon, min: 'manager' },
-      { label: 'Inventory', to: '/admin/inventory', icon: packageIcon, badge: { count: 5, tone: 'danger' }, min: 'manager' },
+      { label: 'Inventory', to: '/admin/inventory', icon: packageIcon, badge: 'danger', min: 'manager' },
       { label: 'Discounts', to: '/admin/discounts', icon: tagIcon, min: 'manager' },
     ],
   },

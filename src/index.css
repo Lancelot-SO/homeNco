@@ -21,3 +21,11 @@
     background: #fff;
   }
 }
+
+/* The announcement bar's messages fade in as they take turns. */
+@keyframes announcement {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

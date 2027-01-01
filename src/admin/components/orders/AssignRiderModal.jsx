@@ -7,7 +7,9 @@ import Modal, { ModalActions } from '../Modal'
 import { useIsDesktop } from '../useIsDesktop'
 import { itemCount, itemsLabel } from '../../data/orders'
 import { nowLabel } from '../../data/ordersDetail'
-import { defaultRiderNote, riderFor, riders } from '../../data/ordersRiders'
+import { ridersToday } from '../../data/delivery'
+import { defaultRiderNote, riderFor } from '../../data/ordersRiders'
+import { useRiders } from '../../data/ridersStore'
 import { useAdmin } from '../../session/admin'
 import { useOrders } from '../../session/orders'
 import BottomSheet from '../BottomSheet'
@@ -15,11 +17,11 @@ import BottomSheet from '../BottomSheet'
 // Hands one order, or several from the list's bulk bar, to a rider and moves them to "Out for delivery".
 // `onAssigned(rider)` runs after the orders are updated. On phones it is a bottom sheet with the suggested rider first;
 // the sheet has no note field, so the rider gets the standard note.
-function AssignRiderModal({ orders, onClose, onAssigned }) {
+function AssignForm({ riders, orders, onClose, onAssigned }) {
   const { updateOrder } = useOrders()
   const { user } = useAdmin()
   const desktop = useIsDesktop()
-  const [suggested] = useState(() => riderFor(orders))
+  const [suggested] = useState(() => riderFor(riders, orders))
   const [riderId, setRiderId] = useState(suggested.id)
   const [note, setNote] = useState(defaultRiderNote)
   const [notify, setNotify] = useState(true)
@@ -106,6 +108,26 @@ function AssignRiderModal({ orders, onClose, onAssigned }) {
       </ModalActions>
     </Modal>
   )
+}
+
+// Waits for the riders, and says so when there is nobody to hand the order to.
+function AssignRiderModal({ orders, onClose, onAssigned }) {
+  const { riders, loading } = useRiders()
+  const { orders: all } = useOrders()
+  if (loading) return null
+  const available = ridersToday(riders, all).filter((rider) => rider.active)
+  if (available.length === 0)
+    return (
+      <Modal title="Assign a rider" subtitle="There are no riders to choose from yet. Add your riders and courier partners first." onClose={onClose}>
+        <ModalActions>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button to="/admin/delivery/riders">Add a rider</Button>
+        </ModalActions>
+      </Modal>
+    )
+  return <AssignForm riders={available} orders={orders} onClose={onClose} onAssigned={onAssigned} />
 }
 
 export default AssignRiderModal

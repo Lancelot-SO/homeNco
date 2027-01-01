@@ -1,94 +1,111 @@
 import arrowLeftIcon from '../assets/icons/arrow-left-16.svg'
 import cartIcon from '../assets/icons/cart-16.svg'
 import packageIcon from '../assets/icons/package-16.svg'
-import starIcon from '../assets/icons/star-16.svg'
 import truckIcon from '../assets/icons/truck-16.svg'
+import { formatGhs, orderStatuses, orderSummary, paymentMethodLabel } from './orders'
 
-// The mock figures all describe one trading day, so the admin's "today" is fixed to it.
-export const today = { short: 'Sat, 28 Nov 2026', long: 'Saturday, 28 November', brief: 'Sat 28 Nov' }
+const now = new Date()
+const part = (options) => now.toLocaleDateString('en-GB', options)
+// Today, as the header and the dashboard write it: 'Sat, 28 Nov 2026', 'Saturday, 28 November', 'Sat 28 Nov'.
+export const today = {
+  short: `${part({ weekday: 'short' })}, ${part({ day: 'numeric', month: 'short', year: 'numeric' })}`,
+  long: `${part({ weekday: 'long' })}, ${part({ day: 'numeric', month: 'long' })}`,
+  brief: `${part({ weekday: 'short' })} ${part({ day: 'numeric', month: 'short' })}`,
+}
 
-export const stats = [
-  { label: 'Sales today', value: 'GHS 8,450', note: '↑ 18% vs last Sat', tone: 'success' },
-  { label: 'Orders today', value: '24', note: '↑ 12% vs last Sat', tone: 'success' },
-  { label: 'Awaiting payment', value: '3', note: 'GHS 1,240 pending', tone: 'danger' },
-  { label: 'Low stock', value: '5 items', note: 'Restock this week', tone: 'danger', to: '/admin/inventory' },
-]
-
-// Revenue per period, in GHS. The last bar is the current one. Only the 7-day view is drawn in the design;
-// the 30-day and 12-month figures are placeholders until real reporting exists.
-export const revenue = {
-  '7d': {
-    label: '7 days',
-    total: 'GHS 52,380',
-    change: '↑ 9% vs last week',
-    bars: [
-      { label: 'Sun', value: 5200 },
-      { label: 'Mon', value: 6800 },
-      { label: 'Tue', value: 4900 },
-      { label: 'Wed', value: 8100 },
-      { label: 'Thu', value: 7400 },
-      { label: 'Fri', value: 9600 },
-      { label: 'Sat', value: 10300 },
-    ],
-  },
-  '30d': {
-    label: '30 days',
-    total: 'GHS 198,640',
-    change: '↑ 6% vs previous 30 days',
-    bars: [
-      { label: '30 Oct – 5 Nov', value: 44100 },
-      { label: '6 – 12 Nov', value: 47900 },
-      { label: '13 – 19 Nov', value: 48200 },
-      { label: '20 – 26 Nov', value: 52380 },
-      { label: '27 – 28 Nov', value: 19900 },
-    ],
-  },
-  '12m': {
-    label: '12 months',
-    total: 'GHS 1.94m',
-    change: '↑ 22% vs last year',
-    bars: [
-      { label: 'Dec', value: 214000 },
-      { label: 'Jan', value: 118000 },
-      { label: 'Feb', value: 126000 },
-      { label: 'Mar', value: 141000 },
-      { label: 'Apr', value: 139000 },
-      { label: 'May', value: 152000 },
-      { label: 'Jun', value: 148000 },
-      { label: 'Jul', value: 161000 },
-      { label: 'Aug', value: 169000 },
-      { label: 'Sep', value: 174000 },
-      { label: 'Oct', value: 186000 },
-      { label: 'Nov', value: 198640 },
-    ],
-  },
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const dayStart = (date, back = 0) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - back)
+const sales = (orders) => orders.reduce((sum, order) => sum + orderSummary(order).paid, 0)
+const between = (orders, from, to) => orders.filter((order) => new Date(order.placedAt) >= from && new Date(order.placedAt) < to)
+// '↑ 18% vs last Sat', and the tone to write it in. With nothing to compare against it says so.
+const versus = (value, before, what) => {
+  if (!before) return { note: `Nothing ${what} to compare`, tone: 'neutral' }
+  const change = Math.round(((value - before) / before) * 100)
+  return { note: `${change < 0 ? '↓' : '↑'} ${Math.abs(change)}% vs ${what}`, tone: change < 0 ? 'danger' : 'success' }
 }
 
 export const formatShort = (value) => {
   if (value >= 1_000_000) return `GHS ${(value / 1_000_000).toFixed(2)}m`
   if (value >= 100_000) return `GHS ${Math.round(value / 1000)}k`
-  return `GHS ${(value / 1000).toFixed(1)}k`
+  if (value >= 1000) return `GHS ${(value / 1000).toFixed(1)}k`
+  return `GHS ${Math.round(value)}`
 }
 
-export const todos = [
-  { label: 'New orders to accept', count: 12, icon: cartIcon, to: '/admin/orders?status=new' },
-  { label: 'Orders to pack', count: 7, icon: packageIcon, to: '/admin/orders?status=to-pack' },
-  { label: 'Out for delivery', count: 9, icon: truckIcon, to: '/admin/orders?status=out-for-delivery' },
-  { label: 'Return requests', count: 2, icon: arrowLeftIcon, to: '/admin/orders/returns' },
-  { label: 'Reviews to approve', count: 4, icon: starIcon, to: '/admin/products/reviews' },
-]
+const itemsLine = ({ items }) => `${items[0].name}${items.length > 1 ? ` + ${items.length - 1} more` : items[0].qty > 1 ? ` ×${items[0].qty}` : ''}`
 
-export const recentOrders = [
-  { id: 'HC-10496', customer: 'Kofi Asante', initials: 'KA', place: 'East Legon, Accra', items: 'Digital Air Fryer, 5.5L', total: 'GHS 1,090', payment: 'MTN MoMo', status: 'New', tone: 'highlight' },
-  { id: 'HC-10495', customer: 'Abena Boateng', initials: 'AB', place: 'Kumasi', items: 'Honeycomb Wok + 1 more', total: 'GHS 910', payment: 'Visa ···· 4421', status: 'Paid', tone: 'success' },
-  { id: 'HC-10494', customer: 'Yaw Mensah', initials: 'YM', place: 'Tema', items: 'Laundry Basket, Leather Handles ×2', total: 'GHS 420', payment: 'Telecel Cash', status: 'Awaiting payment', tone: 'warning' },
-  { id: 'HC-10493', customer: 'Efua Owusu', initials: 'EO', place: 'Takoradi', items: '6-Piece Knife Block', total: 'GHS 640', payment: 'AT Money', status: 'Out for delivery', tone: 'info' },
-  { id: 'HC-10492', customer: 'Nana Ama', initials: 'NA', place: 'Spintex, Accra', items: 'Electric Rice Cooker', total: 'GHS 455', payment: 'MTN MoMo', status: 'Delivered', tone: 'success' },
-]
+// Everything the dashboard shows, worked out from one store's orders, the open returns and its stock.
+//   orders     the admin's orders for the store, newest first (see session/orders.js)
+//   returns    the returns of those orders
+//   lowStock   how many stock items are low or sold out
+// Sales are what each order comes to (goods, less discount, plus delivery); cancelled orders are left out.
+export const dashboardFigures = ({ orders, returns, lowStock }) => {
+  const now = new Date()
+  const kept = orders.filter((order) => order.status !== 'cancelled')
+  const todays = between(kept, dayStart(now), dayStart(now, -1))
+  const lastWeek = between(kept, dayStart(now, 7), dayStart(now, 6))
+  const lastDay = `last ${now.toLocaleDateString('en-GB', { weekday: 'short' })}`
+  const awaiting = kept.filter((order) => order.payment.status === 'awaiting')
+  const count = (status) => orders.filter((order) => order.status === status).length
+  const openReturns = returns.filter((entry) => entry.status !== 'refunded' && entry.status !== 'rejected').length
+
+  const stats = [
+    { label: 'Sales today', value: formatGhs(sales(todays)), ...versus(sales(todays), sales(lastWeek), lastDay) },
+    { label: 'Orders today', value: String(todays.length), ...versus(todays.length, lastWeek.length, lastDay) },
+    { label: 'Awaiting payment', value: String(awaiting.length), note: `${formatGhs(sales(awaiting))} pending`, tone: awaiting.length ? 'danger' : 'neutral' },
+    { label: 'Low stock', value: `${lowStock} item${lowStock === 1 ? '' : 's'}`, note: lowStock ? 'Restock this week' : 'Nothing running low', tone: lowStock ? 'danger' : 'neutral', to: '/admin/inventory' },
+  ]
+
+  // Revenue per period. The last bar is the current one.
+  const period = (label, bars, before, what) => {
+    const total = bars.reduce((sum, bar) => sum + bar.value, 0)
+    return { label, total: formatGhs(total), change: versus(total, before, what).note, bars }
+  }
+  const days = [6, 5, 4, 3, 2, 1, 0].map((back) => ({ label: dayStart(now, back).toLocaleDateString('en-GB', { weekday: 'short' }), value: sales(between(kept, dayStart(now, back), dayStart(now, back - 1))) }))
+  // Thirty days as five runs of six.
+  const runs = [4, 3, 2, 1, 0].map((back) => {
+    const from = dayStart(now, back * 6 + 5)
+    const to = dayStart(now, back * 6 - 1)
+    const last = dayStart(now, back * 6)
+    return { label: `${from.getDate()} ${months[from.getMonth()]} – ${last.getDate()} ${months[last.getMonth()]}`, value: sales(between(kept, from, to)) }
+  })
+  const year = [11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map((back) => {
+    const from = new Date(now.getFullYear(), now.getMonth() - back, 1)
+    return { label: months[from.getMonth()], value: sales(between(kept, from, new Date(from.getFullYear(), from.getMonth() + 1, 1))) }
+  })
+  const revenue = {
+    '7d': period('7 days', days, sales(between(kept, dayStart(now, 13), dayStart(now, 6))), 'last week'),
+    '30d': period('30 days', runs, sales(between(kept, dayStart(now, 59), dayStart(now, 29))), 'previous 30 days'),
+    '12m': period('12 months', year, sales(between(kept, new Date(now.getFullYear() - 2, now.getMonth() + 1, 1), new Date(now.getFullYear() - 1, now.getMonth() + 1, 1))), 'last year'),
+  }
+
+  const todos = [
+    { label: 'New orders to accept', count: count('new'), icon: cartIcon, to: '/admin/orders?status=new' },
+    { label: 'Orders to pack', count: count('paid'), icon: packageIcon, to: '/admin/orders?status=to-pack' },
+    { label: 'Out for delivery', count: count('out-for-delivery'), icon: truckIcon, to: '/admin/orders?status=out-for-delivery' },
+    { label: 'Return requests', count: openReturns, icon: arrowLeftIcon, to: '/admin/orders/returns' },
+  ]
+
+  const recentOrders = orders.slice(0, 5).map((order) => {
+    const waiting = order.status !== 'cancelled' && order.payment.status === 'awaiting' && order.status === 'new'
+    return {
+      id: order.id,
+      customer: order.customer.name,
+      initials: order.customer.initials,
+      place: order.customer.area || order.customer.region || '—',
+      items: itemsLine(order),
+      total: formatGhs(orderSummary(order).paid),
+      payment: paymentMethodLabel(order),
+      status: waiting ? 'Awaiting payment' : orderStatuses[order.status].label,
+      tone: waiting ? 'warning' : orderStatuses[order.status].tone,
+    }
+  })
+
+  return { stats, revenue, todos, recentOrders, today: { sales: sales(todays), orders: todays.length, note: versus(sales(todays), sales(lastWeek), lastDay) }, failedPayments: orders.filter((order) => order.payment.status === 'failed').length, openReturns, lowStock }
+}
 
 // Rows of what the dashboard shows, for the "Download report" button (see data/csv.js).
-export const dashboardReportRows = () => [
-  ['HOME & CO. daily report', today.short],
+export const dashboardReportRows = ({ stats, revenue, recentOrders }, storeName) => [
+  [`${storeName} daily report`, today.short],
   [],
   ['Summary'],
   ...stats.map((stat) => [stat.label, stat.value, stat.note]),

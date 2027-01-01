@@ -90,9 +90,11 @@ function Navigation() {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
   }, [hash])
 
-  const publish = () => {
-    setNotice(unpublished ? 'Published. Customers see the new bar and menu now.' : 'Nothing new to publish.')
-    publishContent()
+  const publish = async () => {
+    if (!unpublished) return setNotice('Nothing new to publish.')
+    setNotice('')
+    const { error } = await publishContent()
+    if (!error) setNotice('Announcement bar and menu published.')
   }
 
   const saveLink = (values) => {

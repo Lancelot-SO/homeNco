@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import calendarIcon from '../../assets/reports/calendar-15.svg'
 import downloadSmallIcon from '../../assets/reports/download-14.svg'
@@ -13,7 +13,8 @@ import SearchInput from '../../components/SearchInput'
 import { focusRing } from '../../components/styles'
 import { downloadCsv } from '../../data/csv'
 import {
-  allStoresSales,
+  datesLabel,
+  fileDate,
   formatGhs,
   formatGhsExact,
   paymentMethods,
@@ -24,10 +25,11 @@ import {
   storeReportCsvRows,
   storeSales,
   transactionRanges,
-  transactions,
   transactionsCsvRows,
+  transactionsOf,
   transactionStatuses,
 } from '../../data/reports'
+import { useOrders } from '../../session/orders'
 
 const pageSize = 7
 const panel = 'rounded-[16px] border border-[#e6e6e6] bg-white'
@@ -60,13 +62,13 @@ function StoreCard({ sales, selected, onView, onExport }) {
           <h2 className="truncate text-[16px] font-semibold text-[#1c1c1c]">{store.name}</h2>
           <p className="truncate text-[12px] text-[#737373]">{store.line}</p>
         </div>
-        <p className="shrink-0 text-[12px] font-medium whitespace-nowrap text-[#027a48]">{sales.change}</p>
+        <p className={`shrink-0 text-[12px] font-medium whitespace-nowrap ${sales.change.startsWith('↓') ? 'text-[#b42318]' : 'text-[#027a48]'}`}>{sales.change}</p>
       </div>
       <div className="flex flex-col gap-1">
         <p className="text-[13px] text-[#737373]">Gross sales</p>
         <p className="text-[30px] font-semibold text-[#1c1c1c]">{formatGhs(sales.gross)}</p>
         <p className="text-[13px] text-[#545454]">
-          {sales.orders} orders · avg {formatGhs(sales.average)}
+          {sales.orders} order{sales.orders === 1 ? '' : 's'} · avg {formatGhs(sales.average)}
         </p>
       </div>
       <div className="flex flex-col gap-1.5">
@@ -124,7 +126,10 @@ function TransactionsByStore() {
   const tableHeading = useRef(null)
 
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const { orders } = useOrders()
   const days = rangeDays(range)
+  const transactions = useMemo(() => transactionsOf(orders), [orders])
+  const { stores: salesByStore, all: allStoresSales } = useMemo(() => storeSales(orders, days), [orders, days])
   const shown = transactions.filter(
     (row) =>
       row.daysAgo < days &&
@@ -137,7 +142,7 @@ function TransactionsByStore() {
   const currentPage = Math.min(page, pageCount)
   const rows = shown.slice((currentPage - 1) * pageSize, currentPage * pageSize)
   // The tabs narrow the summary and the payments; every store keeps its card so they can be compared.
-  const summary = storeSales.filter((sales) => storeId === 'all' || sales.storeId === storeId)
+  const summary = salesByStore.filter((sales) => storeId === 'all' || sales.storeId === storeId)
 
   // Changing what is listed goes back to the first page.
   const refine = (setValue) => (value) => {
@@ -150,11 +155,11 @@ function TransactionsByStore() {
     tableHeading.current?.focus({ preventScroll: true })
   }
   const exportStore = (id) => {
-    downloadCsv(`transactions-${id === 'all' ? 'all-stores' : id}-2026-11-28.csv`, storeReportCsvRows(id))
+    downloadCsv(`transactions-${id === 'all' ? 'all-stores' : id}-${fileDate()}.csv`, storeReportCsvRows(id, orders, days))
     setNotice(`${id === 'all' ? 'All stores' : reportStore(id).name} report downloaded.`)
   }
   const exportShown = () => {
-    downloadCsv('transactions-2026-11-28.csv', transactionsCsvRows(shown))
+    downloadCsv(`transactions-${fileDate()}.csv`, transactionsCsvRows(shown))
     setNotice(`${shown.length} transaction${shown.length === 1 ? '' : 's'} downloaded.`)
   }
 
@@ -194,7 +199,7 @@ function TransactionsByStore() {
         {notice}
       </p>
       <div className="flex flex-wrap items-stretch gap-5">
-        {storeSales.map((sales) => (
+        {salesByStore.map((sales) => (
           <StoreCard key={sales.storeId} sales={sales} selected={sales.storeId === storeId} onView={() => viewStore(sales.storeId)} onExport={() => exportStore(sales.storeId)} />
         ))}
       </div>
@@ -203,7 +208,7 @@ function TransactionsByStore() {
           <h2 id="transactions-summary-title" className="min-w-0 flex-1 text-[17px] font-semibold text-[#1c1c1c]">
             Store summary
           </h2>
-          <p className="text-[13px] whitespace-nowrap text-[#737373]">1 – 28 Nov 2026 · all payment methods</p>
+          <p className="text-[13px] whitespace-nowrap text-[#737373]">{datesLabel(days)} · all payment methods</p>
         </div>
         <div className="relative overflow-x-auto">
           <table className="w-full min-w-[1100px] table-fixed border-collapse">
@@ -330,7 +335,7 @@ function TransactionsByStore() {
               {rows.map((row) => {
                 const store = reportStore(row.storeId)
                 return (
-                  <tr key={row.reference} className="relative border-t border-[#e6e6e6] transition-colors hover:bg-[#fbfaf9]">
+                  <tr key={row.order} className="relative border-t border-[#e6e6e6] transition-colors hover:bg-[#fbfaf9]">
                     <td className={`${cell} py-[15px] pl-6`}>{row.reference}</td>
                     <td className={cell}>
                       <Link to={`/admin/orders/${row.order}`} className={`rounded-[4px] after:absolute after:inset-0 ${focusRing}`}>

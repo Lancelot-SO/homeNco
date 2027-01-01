@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useSearchParams } from 'react-router'
 import AddedToBasket from './AddedToBasket'
+import AnnouncementBar from './AnnouncementBar'
 import ChatWidget from './ChatWidget'
 import CookieConsent from './CookieConsent'
 import Footer from './Footer'
@@ -72,6 +73,7 @@ function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
+      <AnnouncementBar />
       {/* The store bar sits below the header on mobile and above it on desktop. */}
       <div className="flex flex-col-reverse lg:flex-col">
         <StoreBar current="home-co" />

@@ -2,8 +2,7 @@ import { available } from './products'
 
 // Stock movements, purchase orders and suppliers for the Inventory screens.
 
-// The admin's "today" in the designs.
-export const today = new Date(2026, 10, 28)
+export const today = new Date()
 const shortDate = (date) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 export const todayLabel = shortDate(today)
 export const clockLabel = () => new Date().toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(' ', '')
@@ -80,24 +79,7 @@ export const poStatuses = {
 }
 
 // items: { name, detail?, ordered, received, variantId? }. `variantId` ties a line to the catalogue so receiving it adds stock.
-export const purchaseOrders = [
-  { id: 'PO-0915', created: '27 Nov', supplier: 'Guangzhou Homeware Co.', via: 'via Tema port', summary: 'Air fryers ×40, kettles ×60', expected: '12 Dec', note: 'Shipping', total: 38400, status: 'transit', items: [{ name: 'Digital Air Fryer, 5.5L', ordered: 40, received: 0, variantId: 'digital-air-fryer' }, { name: 'Stainless Kettle, 1.7L', ordered: 60, received: 0, variantId: 'stainless-kettle' }] },
-  { id: 'PO-0914', created: '25 Nov', supplier: 'Accra Linen Mills', via: 'Kaneshie', summary: 'Linen shirts ×120 (Nev Gray)', expected: '3 Dec', total: 21600, status: 'ordered', items: [{ name: 'Relaxed Linen Shirt', detail: 'Sand / M', ordered: 120, received: 0, variantId: 'relaxed-linen-shirt-sa-m' }] },
-  { id: 'PO-0912', created: '18 Nov', supplier: 'Tema Kitchen Supplies', via: 'Tema', summary: 'Honeycomb wok 32cm ×24', expected: '28 Nov', note: 'Received', total: 9840, status: 'received', items: [{ name: 'Honeycomb Stainless Wok', detail: '32cm', ordered: 24, received: 24, variantId: 'honeycomb-wok-32' }] },
-  { id: 'PO-0910', created: '12 Nov', supplier: 'Glow Labs Ghana', via: 'East Legon', summary: 'Vitamin C serum ×80 (Miss Keela)', expected: '2 Dec', note: 'Partly received 50/80', total: 12000, status: 'partial', waiting: 17, items: [{ name: 'Vitamin C Brightening Serum', detail: '30ml', ordered: 60, received: 50 }, { name: 'Hydrating Gel Cleanser', detail: '150ml', ordered: 20, received: 0 }] },
-]
-
 export const poOrdered = (order) => order.items.reduce((total, item) => total + item.ordered, 0)
 export const poReceived = (order) => order.items.reduce((total, item) => total + item.received, 0)
-
-// The first four supply the orders above; the last two are not in the designs.
-export const suppliers = [
-  { name: 'Guangzhou Homeware Co.', location: 'Guangzhou, via Tema port', contact: '+86 20 5550 0142', supplies: 'Small appliances' },
-  { name: 'Accra Linen Mills', location: 'Kaneshie, Accra', contact: '030 255 0118', supplies: 'Linen clothing' },
-  { name: 'Tema Kitchen Supplies', location: 'Tema', contact: '030 355 0164', supplies: 'Cookware' },
-  { name: 'Glow Labs Ghana', location: 'East Legon, Accra', contact: '024 555 0137', supplies: 'Skincare' },
-  { name: 'Kumasi Woodcraft', location: 'Kumasi', contact: '032 255 0190', supplies: 'Utensils and boards' },
-  { name: 'Ashanti Basketry', location: 'Bolgatanga', contact: '020 555 0171', supplies: 'Baskets and storage' },
-]
 
 export const stockCsvRows = (rows) => [['Product', 'SKU', 'On hand', 'In orders', 'Available', 'Target'], ...rows.map(({ name, sku, variant }) => [name, sku, variant.onHand, variant.reserved, available(variant), variant.target])]
