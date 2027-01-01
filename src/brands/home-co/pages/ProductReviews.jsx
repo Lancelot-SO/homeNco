@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import chevronDown from '../assets/icons/search-chevron-down-14.svg'
 import { categories } from '../data/home'
 import { getProduct } from '../data/products'
-import { formatCount, getReviews, reviewFilters, reviewSortOptions, useSubmittedReviews } from '../data/reviews'
+import { formatCount, reviewFilters, reviewSortOptions, useReviews } from '../data/reviews'
 import Icon from '../../../shared/components/Icon'
 import MobilePageBar from '../components/MobilePageBar'
 import ReviewCard from '../components/ReviewCard'
@@ -41,32 +41,22 @@ function Breadcrumb({ product, crumb }) {
 }
 
 function Reviews({ product }) {
-  const details = getReviews(product)
-  const submitted = useSubmittedReviews(product.slug)
+  const details = useReviews(product)
+  const submitted = details.mine
   const [searchParams, setSearchParams] = useSearchParams()
   const [writing, setWriting] = useState(() => searchParams.get('write') === '1')
   const [filterId, setFilterId] = useState('all')
   const [sortId, setSortId] = useState(reviewSortOptions[0].id)
   const [visible, setVisible] = useState(pageSize)
-  const [voted, setVoted] = useState(() => new Set())
 
-  // Reviews written this session count towards the totals.
-  const counts = { ...details.summary.counts }
-  for (const review of submitted) counts[review.rating] += 1
-  const summary = {
-    ...details.summary,
-    counts,
-    total: details.summary.total + submitted.length,
-    photos: details.summary.photos + submitted.filter((review) => review.photos.length > 0).length,
-  }
+  const { summary } = details
 
   const filter = reviewFilters.find((option) => option.id === filterId)
   const sort = reviewSortOptions.find((option) => option.id === sortId)
-  // This session's reviews stay on top, whatever the sort.
+  // The shopper's own review that is still being checked stays on top, whatever the sort.
   const results = [...submitted.filter(filter.match), ...details.reviews.filter(filter.match).sort(sort.compare)]
   const shown = results.slice(0, visible)
-  // The mock list holds only the first few of the reviews the summary counts.
-  const total = Math.max(filter.total(summary), results.length)
+  const total = results.length
 
   const closeDialog = () => {
     setWriting(false)
@@ -76,13 +66,6 @@ function Reviews({ product }) {
       setSearchParams(next, { replace: true })
     }
   }
-
-  const toggleVote = (id) =>
-    setVoted((current) => {
-      const next = new Set(current)
-      if (!next.delete(id)) next.add(id)
-      return next
-    })
 
   return (
     <>
@@ -143,7 +126,7 @@ function Reviews({ product }) {
           <section aria-label="Reviews" className="flex min-w-0 flex-col lg:flex-1">
             <div className="hidden items-start justify-between gap-4 pb-4 lg:flex">
               <p aria-live="polite" className="text-[14px] leading-[normal] text-[#6b6b6b]">
-                {shown.length > 0 ? `Showing 1–${shown.length} of ${formatCount(total)}` : 'No reviews to show'}
+                {details.loading ? 'Loading reviews…' : shown.length > 0 ? `Showing 1–${shown.length} of ${formatCount(total)}` : filterId === 'all' ? 'No reviews yet. Be the first to write one.' : 'No reviews to show'}
               </p>
               <label
                 className="relative flex shrink-0 items-center rounded-[10px] border border-line px-3 py-2 text-[13px] leading-[normal] font-medium whitespace-nowrap text-[#111] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand"
@@ -171,7 +154,7 @@ function Reviews({ product }) {
             {shown.length > 0 ? (
               <ul className="flex flex-col gap-[18px] lg:gap-0">
                 {shown.map((review) => (
-                  <ReviewCard key={review.id} review={review} voted={voted.has(review.id)} onVote={() => toggleVote(review.id)} />
+                  <ReviewCard key={review.id} review={review} />
                 ))}
               </ul>
             ) : (

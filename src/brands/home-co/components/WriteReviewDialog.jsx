@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import close19 from '../assets/icons/close-19.svg'
 import close22 from '../assets/icons/close-22.svg'
-import { addReview, getReviews, reviewOrder } from '../data/reviews'
+import { useAccount } from '../account/account'
+import { addReview } from '../data/reviews'
 import Icon from '../../../shared/components/Icon'
 import Photo from '../../../shared/components/Photo'
 import Dialog, { Grabber } from './Dialog'
@@ -33,10 +34,12 @@ function Header({ title, onClose }) {
 }
 
 function ReviewForm({ product, onClose, onSubmitted }) {
-  const details = getReviews(product)
+  const { user } = useAccount()
+  const [sending, setSending] = useState(false)
+  const [failed, setFailed] = useState('')
   const [rating, setRating] = useState(0)
   const [body, setBody] = useState('')
-  const [name, setName] = useState('')
+  const [name, setName] = useState(user?.name ?? '')
   const [photos, setPhotos] = useState([])
   const [errors, setErrors] = useState({})
   const firstStarRef = useRef(null)
@@ -53,7 +56,7 @@ function ReviewForm({ product, onClose, onSubmitted }) {
   const addPhotos = (event) => {
     const picked = [...event.target.files].filter((file) => file.type.startsWith('image/'))
     event.target.value = ''
-    setPhotos((current) => [...current, ...picked.slice(0, maxPhotos - current.length).map((file) => ({ url: URL.createObjectURL(file), name: file.name }))])
+    setPhotos((current) => [...current, ...picked.slice(0, maxPhotos - current.length).map((file) => ({ url: URL.createObjectURL(file), name: file.name, file }))])
   }
 
   const removePhoto = (item) => {
@@ -61,7 +64,7 @@ function ReviewForm({ product, onClose, onSubmitted }) {
     setPhotos((current) => current.filter((other) => other !== item))
   }
 
-  const onSubmit = (event) => {
+  const onSubmit = async (event) => {
     event.preventDefault()
     const text = body.trim()
     const found = {}
@@ -72,9 +75,12 @@ function ReviewForm({ product, onClose, onSubmitted }) {
     if (found.rating) return firstStarRef.current.focus()
     if (found.body) return bodyRef.current.focus()
 
-    addReview(product.slug, { name: name.trim(), rating, body: text, photos: photos.map((item) => item.url) })
-    previewsRef.current = []
-    onSubmitted()
+    setSending(true)
+    setFailed('')
+    const { error } = await addReview(product, { name: name.trim(), rating, body: text, files: photos.map((item) => item.file) })
+    setSending(false)
+    if (error) return setFailed(error)
+    return onSubmitted()
   }
 
   return (
@@ -86,12 +92,10 @@ function ReviewForm({ product, onClose, onSubmitted }) {
         <Photo photo={product.photo} background="bg-[#f5f5f5]" className="size-11 shrink-0 rounded-[10px] lg:size-14" />
         <div className="flex min-w-0 flex-1 flex-col leading-[1.5] lg:gap-0.5">
           <p className="truncate text-[14px] font-semibold text-[#111] lg:text-[15px]">
-            <span className="lg:hidden">{details.title}</span>
-            <span className="hidden lg:inline">{details.dialogName}</span>
+            {product.name}
           </p>
           <p className="truncate text-[12px] text-[#6b6b6b] lg:text-[13px]">
-            Delivered {reviewOrder.delivered}
-            <span className="hidden lg:inline"> · Order {reviewOrder.number}</span>
+            {product.category}
           </p>
         </div>
       </div>
@@ -202,10 +206,15 @@ function ReviewForm({ product, onClose, onSubmitted }) {
         <button type="button" onClick={onClose} className={`max-lg:hidden ${secondary}`}>
           Cancel
         </button>
-        <button type="submit" className={`max-lg:flex-1 ${primary}`}>
-          Submit review
+        <button type="submit" disabled={sending} className={`max-lg:flex-1 ${primary}`}>
+          {sending ? 'Sending…' : 'Submit review'}
         </button>
       </div>
+      {failed && (
+        <p role="alert" className={errorText}>
+          {failed}
+        </p>
+      )}
 
       <p className="text-center text-[12px] leading-[1.5] text-[#6b6b6b] lg:text-left">
         <span className="lg:hidden">Reviews are checked before going live, usually within a day.</span>
@@ -221,7 +230,7 @@ function Submitted({ product, onClose }) {
       <Grabber />
       <Header title="Thanks for your review" onClose={onClose} />
       <p role="status" className="text-[14px] leading-[1.5] text-[#4a4a4a] lg:text-[15px]">
-        We check reviews before they go live, usually within a day. Until then yours shows at the top of the reviews for {product.name} on this device.
+        We check reviews before they go live, usually within a day. Until then only you can see yours, at the top of the reviews for {product.name}.
       </p>
       <div className="flex flex-col gap-2.5 lg:flex-row-reverse lg:justify-start">
         <button type="button" onClick={onClose} className={primary}>
@@ -235,10 +244,29 @@ function Submitted({ product, onClose }) {
   )
 }
 
-// "2.6 Write a review": a sheet on mobile, a modal from `lg`. Nothing is sent anywhere;
-// the review is kept for the session and shown on the product's reviews page.
+// "2.6 Write a review": a sheet on mobile, a modal from `lg`. A signed-in shopper's review is saved and waits
+// for staff to approve it; a visitor is asked to sign in first.
+function SignInFirst({ product, onClose }) {
+  return (
+    <div className="flex flex-col gap-4 px-5 pt-3 pb-7 lg:gap-5 lg:p-8">
+      <Grabber />
+      <Header title="Sign in to write a review" onClose={onClose} />
+      <p className="text-[14px] leading-[1.5] text-[#4a4a4a] lg:text-[15px]">Reviews come from shoppers with an account, so others know they are real. Sign in, then come back to {product.name}.</p>
+      <div className="flex flex-col gap-2.5 lg:flex-row-reverse lg:justify-start">
+        <Link to="/account/sign-in" state={{ from: `/products/${product.slug}/reviews?write=1` }} onClick={onClose} className={primary}>
+          Sign in
+        </Link>
+        <button type="button" onClick={onClose} className={secondary}>
+          Not now
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function WriteReviewDialog({ open, onClose, product }) {
   const [done, setDone] = useState(false)
+  const { signedIn } = useAccount()
 
   if (!open || !product) return null
 
@@ -249,7 +277,7 @@ function WriteReviewDialog({ open, onClose, product }) {
 
   return (
     <Dialog onClose={close} labelledBy="write-review-title" className="rounded-t-[24px] lg:w-[600px]">
-      {done ? <Submitted product={product} onClose={close} /> : <ReviewForm product={product} onClose={close} onSubmitted={() => setDone(true)} />}
+      {!signedIn ? <SignInFirst product={product} onClose={close} /> : done ? <Submitted product={product} onClose={close} /> : <ReviewForm product={product} onClose={close} onSubmitted={() => setDone(true)} />}
     </Dialog>
   )
 }

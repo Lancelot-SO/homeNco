@@ -74,12 +74,6 @@ export const newArrivals = fromCatalogue([
 
 export const bundle = { price: 1290, oldPrice: 1518 }
 
-export const reviews = [
-  { name: 'Akosua M.', city: 'Tema', product: 'Honeycomb Wok Set', quote: 'I cook jollof in this wok every week. Nothing sticks, and it still looks new.', photo: photos.wokSet },
-  { name: 'Kwame O.', city: 'Accra', product: 'Stainless Steel Stockpot', quote: 'Paid with MoMo and the stockpot arrived in East Legon the same afternoon.', photo: photos.stockpot },
-  { name: 'Efua B.', city: 'Kumasi', product: 'Storage Jars, Set of 3', quote: 'The jars keep my gari and rice fresh, and they look neat on the counter.', photo: photos.storageJars, desktopOnly: true },
-]
-
 export const footerColumns = [
   {
     title: 'Shop',

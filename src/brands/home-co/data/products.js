@@ -1,14 +1,5 @@
 // Product lookups and detail-page content. The products come from the database (see catalogue.js);
-// the example reviews and the delivery notes below are still placeholders.
-import reviewCooking from '../assets/images/classic-insta-cook.png'
-import wokJollof from '../assets/images/classic-insta-jollof.png'
-import reviewStove from '../assets/images/classic-insta-stove.png'
-import wokSide from '../assets/images/cream-dutch-oven.png'
-import reviewTable from '../assets/images/product-review-table.png'
-import avatarAkosua from '../assets/images/product-reviewer-akosua.png'
-import avatarEfua from '../assets/images/product-reviewer-efua.png'
-import avatarKwame from '../assets/images/product-reviewer-kwame.png'
-import wokOpen from '../assets/images/product-wok-open.png'
+// the delivery notes below are still placeholders. Reviews are in reviews.js.
 import { catalogueProduct, catalogueProducts } from './catalogue'
 
 // Every product has at least: slug, name, category, rating, reviews, price, photo, inStock.
@@ -16,34 +7,6 @@ import { catalogueProduct, catalogueProducts } from './catalogue'
 export const products = catalogueProducts()
 
 export const getProduct = (slug) => catalogueProduct(slug)
-
-const defaultReviews = [
-  {
-    name: 'Akosua Mensah',
-    date: '12/11/2026',
-    rating: 5,
-    quote: '“My fried rice has never been this good. Nothing sticks to the bottom anymore. Delivery to Tema was quick.”',
-    shortQuote: '“My fried rice has never been this good. Nothing sticks to the bottom anymore.”',
-    avatar: avatarAkosua,
-    photos: [{ src: wokJollof }, { src: wokOpen, blend: true }, { src: reviewCooking, mobileSrc: reviewStove }],
-  },
-  {
-    name: 'Kwame Owusu',
-    date: '03/11/2026',
-    rating: 5,
-    quote: '“Heavy, solid, worth every cedi. Paid with MoMo, super smooth.”',
-    avatar: avatarKwame,
-    photos: [{ src: reviewStove }, { src: wokSide, blend: true }],
-  },
-  {
-    name: 'Efua Boateng',
-    date: '28/10/2026',
-    rating: 5,
-    quote: '“Solid and easy to clean. Buying the stockpot next.”',
-    avatar: avatarEfua,
-    photos: [{ src: reviewTable }],
-  },
-]
 
 const defaultShipping = [
   { icon: 'card', label: 'Discount', value: 'HOMECO10 · 10% off' },
@@ -112,7 +75,6 @@ export const getProductDetail = (product) => {
       (outOfStock
         ? [{ icon: 'clock', title: 'We’ll message you on WhatsApp', text: 'The moment it’s back in stock' }, standardDelivery]
         : defaultDelivery),
-    reviewList: product.reviewList ?? defaultReviews,
     related: related.map(toCard).filter(Boolean),
     stockNote:
       product.stockNote ??

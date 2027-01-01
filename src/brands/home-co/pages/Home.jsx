@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import arrowBrand13 from '../assets/icons/arrow-right-brand-13.svg'
 import arrowWhite15 from '../assets/icons/arrow-right-white-15.svg'
@@ -20,7 +21,8 @@ import Icon from '../../../shared/components/Icon'
 import Photo from '../../../shared/components/Photo'
 import ProductSection from '../components/ProductSection'
 import SectionHeading from '../components/SectionHeading'
-import { bundle, categories, featuredProducts, formatPrice, newArrivals, reviews } from '../data/home'
+import { bundle, categories, featuredProducts, formatPrice, newArrivals } from '../data/home'
+import { loadFeaturedReviews } from '../data/reviews'
 import { defaultContent, defaultHeroMobileText, useSiteContent } from '../data/siteContent'
 
 const trustPoints = [
@@ -142,35 +144,30 @@ function BundleBanner() {
   )
 }
 
+// The reviews staff marked as featured (admin → Products → Reviews). With none featured, the section is left out.
 function Reviews({ heading }) {
+  const [reviews, setReviews] = useState([])
+  useEffect(() => {
+    let current = true
+    loadFeaturedReviews(3).then((list) => current && setReviews(list))
+    return () => {
+      current = false
+    }
+  }, [])
+  if (reviews.length === 0) return null
   return (
     <section className={`${container} flex flex-col gap-[14px] py-6 lg:gap-8 lg:py-14`}>
-      <SectionHeading title={heading} rulesOnMobile={false}>
-        <p className="flex items-center gap-1.5 text-[13px] leading-[normal] whitespace-nowrap lg:gap-2">
-          <span className="text-star lg:text-[16px]" aria-hidden>★★★★★</span>
-          <span className="font-medium text-body lg:text-[15px]">
-            4.8 <span className="hidden lg:inline">out of 5 </span>from 3,200+ reviews
-          </span>
-        </p>
-      </SectionHeading>
+      <SectionHeading title={heading} rulesOnMobile={false} />
       <div className="grid gap-[14px] lg:grid-cols-3 lg:gap-[18px]">
-        {reviews.map((review) => (
-          <figure key={review.name} className={`flex-col gap-2.5 rounded-2xl bg-tile p-[18px] lg:gap-[18px] lg:rounded-[18px] lg:p-7 ${review.desktopOnly ? 'hidden lg:flex' : 'flex'}`}>
-            <p className="text-[13px] leading-[normal] text-star lg:text-[16px]" aria-label="5 out of 5 stars">★★★★★</p>
-            <blockquote className="text-[15px] leading-[1.45] font-medium text-ink lg:text-[18px]">“{review.quote}”</blockquote>
+        {reviews.map((review, index) => (
+          <figure key={review.id} className={`flex-col gap-2.5 rounded-2xl bg-tile p-[18px] lg:gap-[18px] lg:rounded-[18px] lg:p-7 ${index === 2 ? 'hidden lg:flex' : 'flex'}`}>
+            <p className="text-[13px] leading-[normal] text-star lg:text-[16px]" aria-label={`${review.rating} out of 5 stars`}>
+              {'★'.repeat(review.rating)}
+            </p>
+            <blockquote className="line-clamp-5 text-[15px] leading-[1.45] font-medium break-words text-ink lg:text-[18px]">“{review.body}”</blockquote>
             <figcaption className="leading-[normal]">
-              <p className="text-[12px] text-muted lg:hidden">
-                {review.name} · {review.city} · Verified purchase
-              </p>
-              <div className="hidden items-center gap-3 lg:flex">
-                <Photo photo={review.photo} background="bg-white" className="size-11 shrink-0 rounded-[10px]" />
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <p className="text-[14px] font-semibold text-ink">
-                    {review.name} · {review.city}
-                  </p>
-                  <p className="truncate text-[12px] text-muted">Verified purchase · {review.product}</p>
-                </div>
-              </div>
+              <p className="text-[12px] text-muted lg:text-[14px] lg:font-semibold lg:text-ink">{review.name}</p>
+              {review.product && <p className="truncate text-[12px] text-muted">{review.product}</p>}
             </figcaption>
           </figure>
         ))}

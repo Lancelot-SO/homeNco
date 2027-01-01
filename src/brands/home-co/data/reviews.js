@@ -1,13 +1,7 @@
-// Mock product reviews. Replace with Supabase queries in the backend phase.
-import { useSyncExternalStore } from 'react'
-import dinnerware from '../assets/images/dinnerware.png'
-import dutchOven from '../assets/images/dutch-oven.png'
-import fryingPan from '../assets/images/frying-pan.png'
-import jollof from '../assets/images/review-photo-jollof.png'
-import stove from '../assets/images/review-photo-stove.png'
-import tumblers from '../assets/images/ribbed-tumblers.png'
-import blackStockpot from '../assets/images/search-black-stockpot.png'
-import utensilSet from '../assets/images/utensil-set.png'
+// Product reviews, read from and written to Supabase (public.reviews, photos in the `review-photos` bucket).
+// Anyone reads the approved ones; a signed-in shopper also gets their own that are still being checked.
+import { useEffect, useSyncExternalStore } from 'react'
+import { supabase } from '../../../shared/lib/supabase'
 
 export const ratingLabels = { 1: 'Poor', 2: 'Not great', 3: 'It’s okay', 4: 'Really good', 5: 'Excellent' }
 
@@ -20,10 +14,9 @@ export const reviewFilters = [
 ]
 
 export const reviewSortOptions = [
-  { id: 'helpful', label: 'Most helpful', compare: (a, b) => b.helpful - a.helpful },
-  { id: 'newest', label: 'Newest', compare: (a, b) => b.date.localeCompare(a.date) },
-  { id: 'highest', label: 'Highest rated', compare: (a, b) => b.rating - a.rating },
-  { id: 'lowest', label: 'Lowest rated', compare: (a, b) => a.rating - b.rating },
+  { id: 'newest', label: 'Newest', compare: (a, b) => b.at.localeCompare(a.at) },
+  { id: 'highest', label: 'Highest rated', compare: (a, b) => b.rating - a.rating || b.at.localeCompare(a.at) },
+  { id: 'lowest', label: 'Lowest rated', compare: (a, b) => a.rating - b.rating || b.at.localeCompare(a.at) },
 ]
 
 export const formatCount = (count) => new Intl.NumberFormat('en-US').format(count)
@@ -32,101 +25,95 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'sh
 // '2026-11-12' -> '12 Nov 2026'
 export const formatReviewDate = (date) => dateFormat.format(new Date(`${date}T00:00:00Z`))
 
-const review = (id, name, city, date, rating, body, helpful, photos = []) => ({ id, name, city, date, rating, body, helpful, photos, verified: true })
+const photoUrl = (path) => supabase.storage.from('review-photos').getPublicUrl(path).data.publicUrl
 
-const wok = {
-  // The design's wording for this product on the reviews screens.
-  title: 'Honeycomb Stainless Wok',
-  crumb: 'Honeycomb Wok',
-  dialogName: 'Honeycomb Stainless Wok, 32cm',
-  summary: { rating: 4.8, total: 1204, photos: 312, counts: { 5: 940, 4: 180, 3: 60, 2: 14, 1: 10 } },
-  customerPhotos: [dutchOven, blackStockpot, fryingPan, utensilSet, dinnerware, tumblers],
-  reviews: [
-    review('wok-1', 'Akosua Mensah', 'Tema', '2026-11-12', 5, 'My fried rice has never been this good. Nothing sticks to the bottom anymore. Delivery to Tema was quick.', 24, [jollof, dutchOven, stove]),
-    review('wok-2', 'Kwame Owusu', 'Kumasi', '2026-11-03', 5, 'Heavy, solid, worth every cedi. Paid with MoMo, super smooth.', 24, [stove]),
-    review('wok-3', 'Efua Boateng', 'Accra', '2026-10-28', 5, 'Solid and easy to clean. Buying the stockpot next.', 24),
-    review('wok-4', 'Esi Quaye', 'Takoradi', '2026-11-12', 5, 'Heavy, solid, worth every cedi. Paid with MoMo, super smooth.', 24, [jollof, dutchOven, stove]),
-    review('wok-5', 'Kojo Asare', 'Kumasi', '2026-11-03', 5, 'Bought it for my mum in Kumasi, delivered in two days. She cooks palava sauce in it every Sunday now.', 24, [stove]),
-    review('wok-6', 'Abena Darko', 'Accra', '2026-11-18', 4, 'Cooks beautifully and heats fast on gas. It is heavier than I expected, so I use two hands when it is full.', 19),
-    review('wok-7', 'Yaw Boadu', 'Cape Coast', '2026-10-21', 5, 'The honeycomb surface really works. Eggs slide off with a little oil and it still looks new after a month.', 17, [jollof]),
-    review('wok-8', 'Adwoa Sarpong', 'Tamale', '2026-10-15', 4, 'Good wok, even heat. Delivery to Tamale took five days, a bit longer than promised.', 12),
-    review('wok-9', 'Nana Agyeman', 'Accra', '2026-10-09', 3, 'It cooks well but food does stick if the heat is too high. Take the time to season it first.', 9),
-    review('wok-10', 'Mawuli Dotse', 'Ho', '2026-09-30', 5, 'Big enough for the whole family. Waakye stew, stir fry, everything goes in this one pan now.', 8, [stove, jollof]),
-    review('wok-11', 'Serwaa Antwi', 'Kumasi', '2026-09-22', 2, 'The wok itself is fine but mine arrived with a small scratch on the handle. Support offered a swap.', 6),
-    review('wok-12', 'Fiifi Mensah', 'Tema', '2026-09-14', 4, 'Solid build and easy to wash. I only wish it came with a lid.', 5),
-  ],
-}
+// review: { id, name, date ('2026-11-12'), at, rating, body, photos: [url], reply?, featured, pending }
+const toReview = (row) => ({
+  id: row.id,
+  name: row.author_name,
+  city: '',
+  date: row.created_at.slice(0, 10),
+  at: row.created_at,
+  rating: row.rating,
+  body: [row.title, row.body].filter(Boolean).join('. '),
+  photos: (row.photos ?? []).map(photoUrl),
+  reply: row.reply ?? undefined,
+  featured: row.is_featured,
+  pending: row.status !== 'approved',
+})
 
-const byProduct = { 'honeycomb-stainless-wok': wok }
+const columns = 'id, author_name, rating, title, body, photos, status, reply, is_featured, created_at'
 
-// Reviews shown for products that have none of their own yet.
-const genericReviews = [
-  review('generic-1', 'Ama Owusu', 'Accra', '2026-11-20', 5, 'Exactly as pictured and well packed. Delivery in Accra came the next day.', 14),
-  review('generic-2', 'Kofi Appiah', 'Kumasi', '2026-11-11', 5, 'Good quality for the price. Paid with MoMo and got updates all the way to my door.', 11),
-  review('generic-3', 'Akua Frimpong', 'Tema', '2026-11-02', 4, 'Does the job well and feels sturdy. The box was a little dented but the item was fine.', 7),
-  review('generic-4', 'Yaa Asantewaa', 'Takoradi', '2026-10-24', 5, 'I use it almost every day now. Would buy from HOME & CO. again.', 6),
-  review('generic-5', 'Kwesi Arthur', 'Cape Coast', '2026-10-13', 3, 'It is okay. Smaller than I imagined, so check the measurements before you order.', 4),
-  review('generic-6', 'Adjoa Nyarko', 'Accra', '2026-10-05', 4, 'Easy to clean and looks nice in my kitchen. Delivery took three days.', 2),
-]
-
-// Spreads a product's review count over the five star levels.
-const spreadCounts = (total) => {
-  const shares = { 4: 0.15, 3: 0.04, 2: 0.02, 1: 0.01 }
-  const counts = {}
-  let rest = total
-  for (const stars of [4, 3, 2, 1]) {
-    counts[stars] = Math.round(total * shares[stars])
-    rest -= counts[stars]
-  }
-  counts[5] = Math.max(rest, 0)
-  return counts
-}
-
-// Everything the reviews screens need for one product from data/products.js.
-export function getReviews(product) {
-  const own = byProduct[product.slug]
-  if (own) return own
-  const reviews = genericReviews.map((item) => ({ ...item, id: `${product.slug}-${item.id}` }))
-  return {
-    title: product.name,
-    crumb: product.shortName ?? product.name,
-    dialogName: product.name,
-    summary: { rating: product.rating, total: product.reviews, photos: 0, counts: spreadCounts(product.reviews) },
-    customerPhotos: [],
-    reviews,
-  }
-}
-
-// The order the review is written for (shown in the review form).
-export const reviewOrder = { delivered: '26 Nov', number: 'HC-10482' }
-
-// Reviews written in this session, newest first, kept in memory only.
-let submitted = {}
-const none = []
+// By product id: { status: 'loading' | 'ready', reviews }. Read once per visit, and again after the shopper writes one.
+let state = {}
 const listeners = new Set()
-
 const subscribe = (listener) => {
   listeners.add(listener)
   return () => listeners.delete(listener)
 }
-
-export function addReview(slug, { name, rating, body, photos }) {
-  const entry = {
-    id: `mine-${Date.now()}`,
-    name: name || 'HOME & CO. customer',
-    city: '',
-    date: new Date().toISOString().slice(0, 10),
-    rating,
-    body,
-    photos,
-    helpful: 0,
-    verified: false,
-    pending: true,
-  }
-  submitted = { ...submitted, [slug]: [entry, ...(submitted[slug] ?? none)] }
+const set = (productId, entry) => {
+  state = { ...state, [productId]: entry }
   listeners.forEach((listener) => listener())
 }
 
-export function useSubmittedReviews(slug) {
-  return useSyncExternalStore(subscribe, () => submitted[slug] ?? none)
+async function read(productId) {
+  // A rejected review is shown to nobody, its writer included.
+  const { data, error } = await supabase.from('reviews').select(columns).eq('product_id', productId).neq('status', 'rejected').order('created_at', { ascending: false }).limit(500)
+  set(productId, { status: 'ready', reviews: error ? [] : data.map(toReview) })
+}
+
+const loading = { status: 'loading', reviews: [] }
+
+// Everything the reviews screens need for one catalogue product:
+// { loading, title, crumb, dialogName, summary: { rating, total, photos, counts }, customerPhotos: [url], reviews }
+// The shopper's own review that is still being checked is listed first and left out of the figures.
+export function useReviews(product) {
+  const entry = useSyncExternalStore(subscribe, () => state[product.id] ?? loading)
+  useEffect(() => {
+    if (!state[product.id]) {
+      state = { ...state, [product.id]: loading }
+      read(product.id)
+    }
+  }, [product.id])
+
+  const live = entry.reviews.filter((review) => !review.pending)
+  const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }
+  live.forEach((review) => (counts[review.rating] += 1))
+  const rating = live.length ? Math.round((live.reduce((sum, review) => sum + review.rating, 0) / live.length) * 10) / 10 : 0
+  return {
+    loading: entry.status === 'loading',
+    title: product.name,
+    crumb: product.shortName ?? product.name,
+    dialogName: product.name,
+    summary: { rating, total: live.length, photos: live.filter((review) => review.photos.length > 0).length, counts },
+    customerPhotos: live.flatMap((review) => review.photos).slice(0, 6),
+    reviews: live,
+    mine: entry.reviews.filter((review) => review.pending),
+  }
+}
+
+// Sends a signed-in shopper's review for checking: { rating, body, name, files: [File] }.
+// Resolves to {} or { error: 'message for the shopper' }.
+export async function addReview(product, { name, rating, body, files = [] }) {
+  const { data: auth } = await supabase.auth.getUser()
+  const user = auth?.user
+  if (!user) return { error: 'Sign in to write a review.' }
+  const photos = []
+  for (const [index, file] of files.entries()) {
+    const extension = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')
+    const path = `${user.id}/${product.id}-${Date.now()}-${index}.${extension || 'jpg'}`
+    const { error } = await supabase.storage.from('review-photos').upload(path, file, { contentType: file.type })
+    if (error) return { error: 'A photo couldn’t be uploaded. Try a smaller picture, or send the review without it.' }
+    photos.push(path)
+  }
+  const { error } = await supabase.from('reviews').insert({ product_id: product.id, user_id: user.id, author_name: name || user.user_metadata?.full_name || 'HOME & CO. customer', rating, body, photos })
+  if (error) return { error: 'Your review couldn’t be sent. Check your connection and try again.' }
+  await read(product.id)
+  return {}
+}
+
+// The reviews staff chose to feature, newest first, for the homepage: [{ id, name, rating, body, product }].
+export async function loadFeaturedReviews(limit = 6) {
+  const { data, error } = await supabase.from('reviews').select(`${columns}, product:products(name)`).eq('status', 'approved').eq('is_featured', true).order('created_at', { ascending: false }).limit(limit)
+  return error ? [] : data.map((row) => ({ ...toReview(row), product: row.product?.name ?? '' }))
 }
