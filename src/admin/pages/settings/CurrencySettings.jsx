@@ -37,7 +37,7 @@ function CurrencySettings() {
 
   return (
     <SettingsPage title="Currency & tax" description="How prices are shown and what tax is added." onSave={save} saved={saved && 'Currency and tax settings saved.'}>
-      <SettingsCard title="Currency">
+      <SettingsCard title="Currency" description="The shop’s basket shows totals in GHS with an estimate in the currency you choose here.">
         <div className="flex flex-col gap-4 sm:flex-row">
           <SelectField label="Store currency" className="flex-1" value={form.store} onChange={choose('store')} options={currencyChoices.store} />
           <SelectField label="Show estimates in" className="flex-1" value={form.estimates} onChange={choose('estimates')} options={currencyChoices.estimates} />
@@ -69,7 +69,7 @@ function CurrencySettings() {
       <SettingsCard title="Tax" description="Ask your accountant which rates apply to your business.">
         <ToggleRow
           title="Prices include VAT"
-          description="Shown as “incl. VAT” at checkout"
+          description="Totals in the shop’s basket say “incl. VAT”"
           checked={vatIncluded}
           onChange={(on) => {
             setVatIncluded(on)
@@ -111,7 +111,7 @@ function CurrencySettings() {
             </table>
           </div>
         </div>
-        <p className="text-[12px] text-[#6b6b6b]">Total {totalTax}% added at checkout. Receipts show each tax line.</p>
+        <p className="text-[12px] text-[#6b6b6b]">These rates total {totalTax}% and are for reference. The shop charges the prices you set: no tax is added at checkout.</p>
       </SettingsCard>
     </SettingsPage>
   )

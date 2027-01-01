@@ -15,9 +15,8 @@ export const findRegion = (code) => regions.find((region) => region.code === cod
 export const regionLabel = (region) => `${region.name} · ${region.currency} ${region.symbol}`
 
 export const regionNote = {
-  desktop:
-    'You’re always charged in Ghana cedis. Other currencies are estimates at today’s rate (US$1 ≈ GHS 15.40). International delivery is coming soon.',
-  mobile: 'You’re always charged in GHS. Other currencies are estimates (US$1 ≈ GHS 15.40).',
+  desktop: 'You’re always charged in Ghana cedis. Prices in other currencies are estimates. International delivery is coming soon.',
+  mobile: 'You’re always charged in GHS. Other currencies are estimates.',
 }
 
 export const cookieCopy = {

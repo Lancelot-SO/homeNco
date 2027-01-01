@@ -60,8 +60,6 @@ export const paymentMethods = [
   { id: 'cod', name: 'Pay on delivery', detail: 'Accra only · rider collects cash or MoMo · orders under GHS 1,000', on: false },
 ]
 
-export const usdRate = '15.40'
-export const rateUpdates = ['Daily from Bank of Ghana rate', 'Weekly from Bank of Ghana rate', 'Manually']
 
 // Delivery defaults.
 export const deliveryChoices = {
@@ -139,13 +137,13 @@ export const chatOptions = [
 ]
 
 // Security. `confirmOff` is asked before a protection is switched off.
+// `later` marks a protection that is not built yet: it is listed, but cannot be switched on.
 export const signInOptions = [
-  { id: 'two-step', name: 'Two-step verification for everyone', detail: 'WhatsApp code or authenticator app', on: true, confirmOff: 'Anyone with a member of staff’s password could then sign in to the admin without a second check.' },
-  { id: 'timeout', name: 'Sign out after 12 hours of inactivity', on: true, confirmOff: 'Staff would stay signed in on every device until they sign out themselves.' },
-  { id: 'ghana-only', name: 'Only allow sign-in from Ghana', detail: 'Blocks admin access from other countries', on: false },
+  { id: 'timeout', name: 'Sign out after 12 hours of inactivity', detail: 'Applies to each browser a member of staff is signed in on', on: true, confirmOff: 'Staff would stay signed in on every device until they sign out themselves.' },
+  { id: 'two-step', name: 'Two-step verification for everyone', detail: 'Not available yet', later: true },
+  { id: 'ghana-only', name: 'Only allow sign-in from Ghana', detail: 'Not available yet', later: true },
 ]
 
 // Sign-ins and sensitive changes; nothing records them yet.
 export const recentActivity = []
 
-export const backupChoices = { every: ['daily', 'weekly'], keep: ['30 days', '90 days', '1 year'] }

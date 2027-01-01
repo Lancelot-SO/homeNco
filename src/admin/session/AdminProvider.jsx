@@ -3,6 +3,7 @@ import { supabase } from '../../shared/lib/supabase'
 import { initialsOf } from '../data/staff'
 import { defaultStoreId, storeById } from '../data/stores'
 import { AdminContext } from './admin'
+import { forgetActivity, useIdleSignOut } from './useIdleSignOut'
 
 // What stays in this browser: the store being looked at and which notifications were read.
 const storageKey = 'homenco.admin.v2'
@@ -102,6 +103,8 @@ function AdminProvider({ children }) {
   const user = useMemo(() => (authUser && staff ? toUser(authUser, staff) : null), [authUser, staff])
 
   const signIn = useCallback(async ({ email, password }) => {
+    // A new sign-in starts its own count towards the inactivity limit.
+    forgetActivity()
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     return error ? { error: authMessage(error) } : {}
   }, [])
@@ -120,6 +123,7 @@ function AdminProvider({ children }) {
 
   const signOut = useCallback(() => supabase.auth.signOut({ scope: 'local' }), [])
   const signOutEverywhere = useCallback(() => supabase.auth.signOut({ scope: 'global' }), [])
+  useIdleSignOut(status === 'staff', local.storeId, signOut)
 
   const sendPasswordReset = useCallback(async (email) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/account/new-password` })
