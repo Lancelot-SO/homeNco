@@ -1,5 +1,5 @@
 // Content for the Deals, New arrivals, Collection, Shop and category pages.
-// The products come from the database; which ones each page features, and in what order, is still set here.
+// The products come from the database, and so do the collections staff build in the admin (Products → Collections).
 import airFryer from '../assets/images/air-fryer.png'
 import bundleImage from '../assets/images/bundle.png'
 import heroCookware from '../assets/images/category-hero-cookware.png'
@@ -13,7 +13,7 @@ import dutchOven from '../assets/images/dutch-oven.png'
 import lifestyleCooking from '../assets/images/lifestyle-cooking.png'
 import heroBlender from '../assets/images/listing-hero-blender.png'
 import utensilSetDark from '../assets/images/utensil-set-collection.png'
-import { catalogueCategories, catalogueProducts } from './catalogue'
+import { catalogueCategories, catalogueCollections, catalogueProducts } from './catalogue'
 
 // The brand filter uses short ids; the catalogue stores the brand's name.
 const brandIds = { 'HOME & CO. Essentials': 'essentials', Tefal: 'tefal', Prestige: 'prestige' }
@@ -231,14 +231,15 @@ const categoryQuickFilters = [
 
 const newTag = { tag: 'New' }
 const ranked = (products) => products.filter(Boolean).map((item, rank) => ({ ...item, rank }))
+const storedCollection = (slug) => catalogueCollections().find((collection) => collection.slug === slug)
 
 export const newArrivalsListing = {
   title: 'Fresh Finds,',
   highlight: 'Just Landed.',
   mobileTitle: 'New arrivals',
   breadcrumbs: [{ label: 'Home', to: '/' }, { label: 'Shop', to: '/shop' }, { label: 'New arrivals' }],
-  subtitle: (count) => `${count} new products this month · updated every Friday`,
-  mobileSubtitle: (count) => `${count} new this month`,
+  subtitle: (count) => `${count} new products`,
+  mobileSubtitle: (count) => `${count} new`,
   image: heroBlender,
   quickFilters: [
     { id: 'all', label: 'All new', mobileLabel: 'All', thumb: thumbAll, match: () => true },
@@ -246,32 +247,13 @@ export const newArrivalsListing = {
     ...categoryQuickFilters,
   ],
   promo: bundlePromo,
-  products: ranked([
-    pick('vegetable-chopper', newTag),
-    pick('rotary-grater'),
-    pick('honeycomb-wok-set', newTag),
-    pick('slow-juicer'),
-    pick('glass-jug-blender'),
-    pick('sonifer-stainless-blender'),
-    pick('cast-iron-cookware-set'),
-    pick('kosdecor-mint-cookware-set'),
-    pick('portable-washing-machine'),
-    pick('stackable-stool'),
-    pick('12-piece-dinner-set', newTag),
-    pick('non-stick-frying-pan-24cm'),
-    pick('stainless-stockpot-28cm', newTag),
-    pick('ribbed-tumblers-set-of-4'),
-    pick('stainless-electric-kettle'),
-    pick('storage-jars-set-of-3'),
-    pick('electric-rice-cooker'),
-    pick('stainless-stockpot-20cm'),
-    pick('digital-air-fryer'),
-    pick('6-piece-knife-block'),
-    pick('silicone-utensil-set', { photo: { src: utensilSetDark, blend: true } }),
-    pick('stainless-stockpot-32cm'),
-    pick('honeycomb-stainless-wok-36cm'),
-    pick('non-stick-frying-pan-28cm'),
-  ]),
+  // The admin's "New arrivals" collection when it has products; otherwise whatever was added most recently.
+  products: ranked(
+    (storedCollection('new-arrivals')?.products.length
+      ? storedCollection('new-arrivals').products.map((slug) => pick(slug))
+      : [...listingCatalogue].sort((a, b) => a.addedDaysAgo - b.addedDaysAgo).slice(0, 24).map((item) => pick(item.slug))
+    ).map((item) => item && (item.addedDaysAgo <= 14 ? { ...item, ...newTag } : item)),
+  ),
 }
 
 const upgradeYourKitchen = {
@@ -311,8 +293,25 @@ const upgradeYourKitchen = {
   ]),
 }
 
-export const collections = { [upgradeYourKitchen.slug]: upgradeYourKitchen }
-export const defaultCollection = upgradeYourKitchen
+// A collection from the admin as a listing page.
+const collectionListing = (collection) => ({
+  slug: collection.slug,
+  title: collection.name,
+  mobileTitle: collection.name,
+  breadcrumbs: [{ label: 'Home', to: '/' }, { label: 'Collections' }, { label: collection.name }],
+  subtitle: (count) => `${collection.description && collection.description !== collection.name ? `${collection.description} · ` : ''}${count} products`,
+  mobileSubtitle: (count) => `${count} products`,
+  image: heroBlender,
+  quickFilters: [
+    { id: 'all', label: 'All', thumb: thumbAll, match: () => true },
+    { id: 'under-500', label: 'Under GHS 500', thumb: thumbCookware, match: (item) => item.price < 500 },
+    ...categoryQuickFilters,
+  ],
+  products: ranked(collection.products.map((slug) => pick(slug))),
+})
+
+// By slug. "Upgrade your kitchen" keeps its designed page unless staff make a collection with that slug.
+export const collections = { [upgradeYourKitchen.slug]: upgradeYourKitchen, ...Object.fromEntries(catalogueCollections().map((collection) => [collection.slug, collectionListing(collection)])) }
 
 /* ---------- 2.1 Category listings and Shop ---------- */
 

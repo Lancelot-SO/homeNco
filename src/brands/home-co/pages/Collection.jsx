@@ -1,11 +1,13 @@
 import { useParams } from 'react-router'
 import ProductListing from '../components/ProductListing'
-import { collections, defaultCollection } from '../data/listings'
+import { collections } from '../data/listings'
+import NotFound from './NotFound'
 
 function Collection() {
   const { slug } = useParams()
-  // Unknown collections fall back to the one mock collection until the backend exists.
-  const listing = collections[slug] ?? defaultCollection
+  const listing = collections[slug]
+  // A collection staff have hidden or deleted is a page that does not exist.
+  if (!listing) return <NotFound />
   // Keyed so filters and paging reset when moving between collections.
   return <ProductListing key={listing.slug} listing={listing} />
 }
