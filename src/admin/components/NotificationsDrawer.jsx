@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import unreadDot from '../assets/icons/dot-unread-8.svg'
 import settingsIcon from '../assets/icons/settings-16.svg'
-import { notificationFilters, notifications, notificationsSummary } from '../data/notifications'
-import { useAdmin } from '../session/admin'
+import { markNotificationsRead, notificationFilters } from '../data/notifications'
 import Button from './Button'
 import Chip from './Chip'
 import Drawer from './Drawer'
@@ -11,16 +10,16 @@ import { ModalActions } from './Modal'
 import { focusRing } from './styles'
 
 // Notifications, opened from the bell in the top bar.
-function NotificationsDrawer({ onClose }) {
-  const { readNotifications, markNotificationsRead } = useAdmin()
+function NotificationsDrawer({ notifications, onClose }) {
   const [filter, setFilter] = useState('all')
 
-  const isUnread = (item) => item.unread && !readNotifications.includes(item.id)
+  const isUnread = (item) => item.unread
+  const unreadCount = notifications.filter(isUnread).length
   const shown = notifications.filter((item) => filter === 'all' || item.kind === filter)
   const anyUnread = notifications.some(isUnread)
 
   return (
-    <Drawer title="Notifications" subtitle={anyUnread ? notificationsSummary : 'You’re all caught up'} onClose={onClose}>
+    <Drawer title="Notifications" subtitle={anyUnread ? `${unreadCount} unread` : 'You’re all caught up'} onClose={onClose}>
       <div role="group" aria-label="Filter notifications" className="flex flex-wrap gap-1.5">
         {notificationFilters.map((option) => (
           <Chip key={option.id} selected={option.id === filter} onClick={() => setFilter(option.id)}>
