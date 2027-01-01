@@ -6,7 +6,7 @@ import launcherCloseIcon from '../assets/icons/chat-launcher-close-white-19.svg'
 import backIcon from '../assets/icons/chat-m-arrow-left-white-19.svg'
 import launcherIcon from '../assets/icons/classic-chat-white-22.svg'
 import { firstName } from '../data/account'
-import { chatCopy, chatStorageKey, chatTime, chatWhatsAppLink, quickReplies, replyDelay, replyTo, seededConversation, seededProductSlug } from '../data/chat'
+import { chatCopy, chatStorageKey, chatTime, chatWhatsAppLink, greeting, quickReplies, replyDelay, replyTo } from '../data/chat'
 import { formatPrice } from '../data/home'
 import { getProduct } from '../data/products'
 import { useCart } from '../../../shared/context/cart'
@@ -33,13 +33,7 @@ const readStored = () => {
   }
 }
 
-const seedMessages = (name) =>
-  seededConversation[isDesktopNow() ? 'desktop' : 'mobile'].map((message, index) => ({
-    ...message,
-    id: `seed-${index}`,
-    seed: true,
-    text: message.text.replace('{name}', name || 'there'),
-  }))
+const seedMessages = (name) => [{ id: 'seed-0', seed: true, from: 'support', text: greeting.replace('{name}', name || 'there'), time: chatTime() }]
 
 function Bubble({ message, whatsAppLink, onNavigate }) {
   const mine = message.from === 'user'
@@ -104,9 +98,9 @@ function ChatWidget() {
   const timers = useRef([])
   const nextId = useRef(0)
 
-  // The product the visitor is looking at; the design's wok stands in for it in the seeded mobile chat.
+  // The product the visitor is looking at, when the chat is opened on a product page.
   const pageProduct = productMatch ? getProduct(productMatch.params.slug) : undefined
-  const product = pageProduct ?? (isDesktop ? undefined : getProduct(seededProductSlug))
+  const product = pageProduct
   const whatsAppLink = chatWhatsAppLink(pageProduct)
   const lastSeed = messages.findLastIndex((message) => message.seed)
 
