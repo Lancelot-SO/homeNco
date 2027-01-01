@@ -85,11 +85,14 @@ export async function loadCollections(storeId) {
       name: row.name,
       note: row.description,
       type: row.data?.type ?? (row.kind === 'bundle' ? 'Bundle' : 'Manual'),
-      rule: row.data?.rule ?? (row.kind === 'bundle' ? '' : 'Hand-picked'),
+      rule: row.kind === 'bundle' ? (row.data?.discount ? `${row.data.discount}% off as a set` : 'No saving set') : (row.data?.rule ?? 'Hand-picked'),
       // The products in it (their row ids), in the order the shop shows them.
       productIds: [...(row.collection_products ?? [])].sort((a, b) => a.position - b.position).map((entry) => entry.product_id),
       products: row.collection_products?.length ?? 0,
       status: row.data?.status ?? (row.is_visible ? 'live' : 'draft'),
+      // Bundles: the percentage off each item when the set is bought together, and the bundle's page on the shop.
+      discount: row.data?.discount ?? '',
+      slug: row.slug,
     })),
   }
 }
@@ -100,7 +103,7 @@ export async function saveCollection(storeId, current, values) {
     description: values.note ?? '',
     kind: values.type === 'Bundle' ? 'bundle' : 'collection',
     is_visible: values.status === 'live',
-    data: { type: values.type, rule: values.rule, status: values.status },
+    data: { type: values.type, rule: values.rule, status: values.status, ...(values.type === 'Bundle' ? { discount: Number(values.discount) } : {}) },
   }
   if (current) {
     const { error } = await supabase.from('collections').update(row).eq('id', current.id)

@@ -1,69 +1,51 @@
-// Mock bundles. Replace with Supabase queries in the backend phase.
-import blackDutchOven from '../assets/images/black-dutch-oven.png'
-import dutchOven from '../assets/images/dutch-oven.png'
-import { getProduct } from './products'
+// The bundles staff build in the admin (Products → Collections, type "Bundle"), made up of catalogue products.
+// A bundle takes a percentage off each of its items when the whole set is bought together; checkout works the
+// price out the same way (see supabase/migrations/0022_bundles.sql).
+import { catalogueBundles, catalogueProduct } from './catalogue'
 
-const cover = (src) => ({ src, cover: true })
+const bundleDelivery = 'Same-day in Accra if you order before 12pm · 7-day returns on each item'
 
-// Each item lists the variants the shopper can switch between; `selected` is the default one.
-// `mobileLabel` is the shorter variant line the mobile design uses.
-export const bundles = [
-  {
-    slug: 'kitchen-starter',
-    name: 'Full kitchen starter set',
-    breadcrumb: 'Full Kitchen Starter Set',
-    description: 'Everything to start cooking in a new home: a wok, a frying pan, a utensil set and a stockpot. Bought together for less.',
-    discount: 0.15,
-    delivery: 'Free delivery (over GHS 500) · Same-day in Accra if you order before 12pm · 7-day returns on each item',
-    items: [
-      {
-        slug: 'honeycomb-stainless-wok',
-        name: 'Honeycomb Stainless Wok',
-        photo: cover(dutchOven),
-        selected: '32cm',
-        options: [
-          { id: '28cm', label: '28cm', price: 590 },
-          { id: '32cm', label: '32cm', price: 680 },
-          { id: '36cm', label: '36cm', price: 890 },
-        ],
-      },
-      {
-        slug: 'non-stick-frying-pan-28cm',
-        name: 'Non-Stick Frying Pan',
-        photo: cover(getProduct('non-stick-frying-pan-28cm')?.photo.src),
-        selected: '28cm',
-        options: [
-          { id: '24cm', label: '24cm', price: 155 },
-          { id: '28cm', label: '28cm', price: 185 },
-        ],
-      },
-      {
-        slug: 'silicone-utensil-set',
-        name: 'Silicone Utensil Set',
-        photo: cover(getProduct('silicone-utensil-set')?.photo.src),
-        selected: 'black',
-        options: [
-          { id: 'black', label: 'Black · 6 pieces', mobileLabel: '6 pieces', price: 230 },
-          { id: 'grey', label: 'Grey · 6 pieces', price: 230 },
-          { id: 'black-10', label: 'Black · 10 pieces', price: 320 },
-        ],
-      },
-      {
-        slug: 'stainless-steel-stockpot',
-        name: 'Stainless Steel Stockpot',
-        photo: cover(blackDutchOven),
-        selected: '28cm',
-        options: [
-          { id: '20cm', label: '20cm', price: 340 },
-          { id: '28cm', label: '28cm', price: 420 },
-          { id: '32cm', label: '32cm', price: 520 },
-        ],
-      },
-    ],
-  },
-]
+// One item's price inside a bundle. Worked in pesewas so it rounds exactly as the database does.
+const discounted = (price, percent) => Math.round((Math.round(price * 100) * (100 - percent)) / 100) / 100
+const sum = (values) => Math.round(values.reduce((total, value) => total + value, 0) * 100) / 100
+
+// A product as a bundle item: its variants are the options the shopper can switch between.
+const toItem = (product) => {
+  const options = product.variants.map((variant) => ({ id: variant.id, label: variant.optionValues.join(' · ') || 'One size', price: variant.price, available: variant.available }))
+  return { slug: product.slug, name: product.shortName ?? product.name, photo: { ...product.photo, cover: true }, selected: (options.find((option) => option.available > 0) ?? options[0]).id, options }
+}
+
+// A bundle needs every one of its products to be on sale; one that does not is left off the shop.
+export const bundles = catalogueBundles().flatMap((row) => {
+  const products = row.products.map(catalogueProduct)
+  if (products.length < 2 || products.some((product) => !product?.variants.length)) return []
+  return [{ slug: row.slug, name: row.name, breadcrumb: row.name, description: row.description, percent: row.percent, delivery: bundleDelivery, items: products.map(toItem) }]
+})
 
 export const getBundle = (slug) => bundles.find((bundle) => bundle.slug === slug)
 
-// Bundle price: the items' total less the bundle discount, rounded to the nearest GHS 10.
-export const bundlePrice = (total, discount) => Math.round((total * (1 - discount)) / 10) * 10
+// What a bundle comes to with the options chosen, { [item slug]: option id } (the defaults when not given):
+//   { chosen: [{ item, option }], total: bought separately, price: as a bundle, inStock }
+export const bundleOffer = (bundle, selection = {}) => {
+  const chosen = bundle.items.map((item) => ({ item, option: item.options.find((option) => option.id === (selection[item.slug] ?? item.selected)) }))
+  return {
+    chosen,
+    total: sum(chosen.map(({ option }) => option.price)),
+    price: sum(chosen.map(({ option }) => discounted(option.price, bundle.percent))),
+    inStock: chosen.every(({ option }) => option.available > 0),
+  }
+}
+
+// The arguments for the basket's addItem: the bundle as one line that remembers which variants were chosen.
+export const bundleLine = (bundle, offer = bundleOffer(bundle)) => [
+  {
+    slug: `bundle-${bundle.slug}`,
+    name: bundle.name,
+    price: offer.price,
+    oldPrice: offer.total,
+    image: offer.chosen[0].item.photo.src,
+    to: `/bundles/${bundle.slug}`,
+    bundle: { slug: bundle.slug, parts: offer.chosen.map(({ option }) => option.id) },
+  },
+  { option: offer.chosen.map(({ item, option }) => (option.label === 'One size' ? item.name : `${item.name} ${option.label}`)).join(' · ') },
+]

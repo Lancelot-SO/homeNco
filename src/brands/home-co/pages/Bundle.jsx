@@ -4,7 +4,7 @@ import chatIcon from '../assets/icons/chat-white-18.svg'
 import heartIcon from '../assets/icons/heart-15.svg'
 import BundleItem from '../components/BundleItem'
 import MobilePageBar from '../components/MobilePageBar'
-import { bundlePrice, getBundle } from '../data/bundles'
+import { bundleLine, bundleOffer, getBundle } from '../data/bundles'
 import { formatPrice } from '../data/home'
 import { whatsappUrl } from '../data/homeClassic'
 import Icon from '../../../shared/components/Icon'
@@ -25,20 +25,16 @@ function BundleDetails({ bundle }) {
     return () => clearTimeout(timer)
   }, [added])
 
-  const chosen = bundle.items.map((item) => ({ item, option: item.options.find((option) => option.id === selection[item.slug]) }))
-  const total = chosen.reduce((sum, { option }) => sum + option.price, 0)
-  const price = bundlePrice(total, bundle.discount)
-  const percent = Math.round(bundle.discount * 100)
+  const offer = bundleOffer(bundle, selection)
+  const { chosen, total, price, inStock } = offer
+  const percent = bundle.percent
 
   const orderText = `Hello HOME & CO., I'd like to order the ${bundle.name} (${formatPrice(price)}): ${chosen
     .map(({ item, option }) => `${item.name}, ${option.label}`)
     .join('; ')}.`
 
   const addBundle = () => {
-    addItem(
-      { slug: `bundle-${bundle.slug}`, name: bundle.name, price, oldPrice: total, image: chosen[0].item.photo.src, to: `/bundles/${bundle.slug}` },
-      { option: chosen.map(({ option }) => option.label).join(' · ') },
-    )
+    addItem(...bundleLine(bundle, offer))
     setAdded(true)
   }
 
@@ -103,9 +99,10 @@ function BundleDetails({ bundle }) {
               <button
                 type="button"
                 onClick={addBundle}
-                className={`min-w-0 flex-1 rounded-[10px] bg-brand px-5 py-4 text-[15px] leading-[normal] font-semibold text-white transition-colors hover:bg-[#5a2410] lg:bg-[#111] lg:px-[22px] lg:py-[13px] lg:text-[14px] lg:leading-[1.5] lg:hover:bg-[#333] ${focusRing}`}
+                disabled={!inStock}
+                className={`disabled:cursor-not-allowed disabled:opacity-60 min-w-0 flex-1 rounded-[10px] bg-brand px-5 py-4 text-[15px] leading-[normal] font-semibold text-white transition-colors hover:bg-[#5a2410] lg:bg-[#111] lg:px-[22px] lg:py-[13px] lg:text-[14px] lg:leading-[1.5] lg:hover:bg-[#333] ${focusRing}`}
               >
-                {added ? 'Bundle added to basket' : 'Add bundle to basket'}
+                {!inStock ? 'An item is out of stock' : added ? 'Bundle added to basket' : 'Add bundle to basket'}
               </button>
               <button
                 type="button"
@@ -138,7 +135,7 @@ function BundleDetails({ bundle }) {
   )
 }
 
-// 2.9 Bundle. `/bundles/kitchen-starter` is the bundle the home page links to.
+// 2.9 Bundle: one of the bundles staff have made live in the admin.
 function Bundle() {
   const { slug } = useParams()
   const bundle = getBundle(slug)
@@ -148,8 +145,8 @@ function Bundle() {
       <section className="mx-auto flex max-w-[1728px] flex-col items-center gap-4 px-4 py-24 text-center">
         <h1 className="text-[28px] font-bold text-ink">We couldn’t find that bundle</h1>
         <p className="text-[15px] text-body">It may have sold out or been replaced.</p>
-        <Link to="/bundles/kitchen-starter" className="rounded-[10px] bg-brand px-6 py-3 text-[15px] font-semibold text-white hover:bg-[#5a2410]">
-          See the kitchen starter set
+        <Link to="/deals" className="rounded-[10px] bg-brand px-6 py-3 text-[15px] font-semibold text-white hover:bg-[#5a2410]">
+          See today’s deals
         </Link>
       </section>
     )

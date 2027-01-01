@@ -7,6 +7,7 @@ import storageJars from '../assets/images/storage-jars.png'
 import utensilSet from '../assets/images/utensil-set.png'
 import vegetableChopper from '../assets/images/vegetable-chopper.jpg'
 import wokSet from '../assets/images/wok-set.jpg'
+import { bundleOffer, bundles as shopBundles } from './bundles'
 import { catalogueProduct } from './catalogue'
 import { storeAddress, storeEmail, storeHours, whatsappDisplay } from './storeDetails'
 
@@ -73,7 +74,8 @@ export const newArrivals = fromCatalogue([
   ['stackable-stool'],
 ])
 
-export const bundle = { price: 1290, oldPrice: 1518 }
+// The bundle the home page's banner offers: the first one staff have made live, or none.
+export const bundle = shopBundles[0] && { ...shopBundles[0], ...bundleOffer(shopBundles[0]) }
 
 export const footerColumns = [
   {
@@ -112,4 +114,5 @@ export const footerColumns = [
 export const socials = ['Instagram', 'Facebook', 'TikTok', 'WhatsApp']
 export const paymentMethods = ['MoMo', 'Telecel', 'AT Money', 'Visa', 'Mastercard']
 
-export const formatPrice = (amount) => `GHS ${new Intl.NumberFormat('en-US').format(amount)}`
+// Whole cedis as "GHS 1,290"; an amount with pesewas keeps both digits, "GHS 795.80".
+export const formatPrice = (amount) => `GHS ${new Intl.NumberFormat('en-US', Number.isInteger(amount) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)}`

@@ -89,11 +89,12 @@ function BundleCard({ bundle }) {
         </p>
         <button
           type="button"
-          onClick={() => addItem({ slug: `bundle-${bundle.slug}`, name: bundle.name, price: bundle.price, oldPrice: bundle.oldPrice, image: bundle.image, to: `/bundles/${bundle.slug}` })}
+          onClick={() => addItem(...bundle.line)}
+          disabled={!bundle.inStock}
           aria-label={`Add ${bundle.name} bundle to basket`}
           className="hidden rounded-[10px] bg-brand px-6 py-[14px] text-[14px] font-semibold text-white transition-colors hover:bg-[#5a2410] lg:block"
         >
-          Add bundle
+          {bundle.inStock ? 'Add bundle' : 'Out of stock'}
         </button>
       </div>
     </article>
@@ -123,6 +124,7 @@ function Deals() {
             <p className="py-10 text-center text-[14px] text-muted">No deals in this group right now.</p>
           ))}
 
+        {bundles.length > 0 && (
         <section aria-labelledby="deals-bundles" className="flex flex-col gap-5 lg:pt-6">
           <h2 id="deals-bundles" className="sr-only text-[28px] leading-[1.1] font-semibold tracking-[-0.02em] text-[#111] lg:not-sr-only">
             Save more with bundles
@@ -133,6 +135,7 @@ function Deals() {
             ))}
           </div>
         </section>
+        )}
       </div>
     </>
   )

@@ -112,6 +112,7 @@ function Categories() {
 }
 
 function BundleBanner() {
+  if (!bundle) return null
   return (
     <section className={`${container} py-2 lg:py-6`}>
       <div className="flex flex-col-reverse overflow-hidden rounded-[18px] bg-[#f9f6f2] lg:h-[420px] lg:flex-row lg:items-center lg:rounded-3xl">
@@ -121,19 +122,16 @@ function BundleBanner() {
             <span className="text-brand">In One Go.</span>
           </h2>
           <p className="text-[14px] leading-[1.45] text-body lg:max-w-[460px] lg:text-[17px] lg:leading-[1.5]">
-            <span className="lg:hidden">Wok, frying pan, utensil set and stockpot. Save 15% on the set.</span>
-            <span className="hidden lg:inline">
-              Wok, frying pan, utensil set and stockpot in one bundle. Save 15% when you buy the set.
-            </span>
+            {bundle.description || bundle.name}. Save {bundle.percent}% when you buy the set.
           </p>
           <p className="flex items-center gap-2.5 leading-[normal] whitespace-nowrap">
             <span className="text-[22px] font-bold text-ink lg:text-[28px]">{formatPrice(bundle.price)}</span>
-            <s className="text-[11px] text-muted lg:text-[16px]">{formatPrice(bundle.oldPrice)}</s>
+            <s className="text-[11px] text-muted lg:text-[16px]">{formatPrice(bundle.total)}</s>
             <span className="hidden rounded-full bg-[#e5f5eb] px-2.5 py-1 text-[12px] font-semibold text-[#027a48] lg:block">
-              Save {formatPrice(bundle.oldPrice - bundle.price)}
+              Save {formatPrice(bundle.total - bundle.price)}
             </span>
           </p>
-          <ButtonLink to="/bundles/kitchen-starter" className="w-full py-[13px] text-[14px] leading-[normal] lg:w-auto lg:px-[26px] lg:py-[14px] lg:text-[15px]">
+          <ButtonLink to={`/bundles/${bundle.slug}`} className="w-full py-[13px] text-[14px] leading-[normal] lg:w-auto lg:px-[26px] lg:py-[14px] lg:text-[15px]">
             Shop the Bundle
             <Icon src={arrowWhite15} mobileSrc={arrowWhite14} />
           </ButtonLink>

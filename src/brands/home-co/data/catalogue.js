@@ -93,7 +93,7 @@ async function fetchCatalogue() {
       .order('rating_count', { ascending: false })
       .order('slug'),
     supabase.from('categories').select('id, parent_id, slug, name, short_name, image_path, position').eq('store_id', storeId).order('position'),
-    supabase.from('collections').select('slug, name, description, collection_products(position, product:products(slug))').eq('store_id', storeId).eq('kind', 'collection').eq('is_visible', true).order('position'),
+    supabase.from('collections').select('slug, name, kind, description, data, collection_products(position, product:products(slug))').eq('store_id', storeId).eq('is_visible', true).order('position').order('created_at'),
     supabase.from('stores').select('phone, support_email, address, opening_hours').eq('id', storeId).maybeSingle(),
   ])
   if (products.error) throw products.error
@@ -103,12 +103,18 @@ async function fetchCatalogue() {
   state.store = { phone: store.data?.phone, email: store.data?.support_email, address: store.data?.address, hours: store.data?.opening_hours }
   // Collections staff put together in the admin, each with its products' slugs in the order set there.
   // A shop without any still opens, so a failed read leaves them empty instead of stopping the load.
-  state.collections = (collections.data ?? []).map((row) => ({
+  // Bundles are kept with them: the same rows, with `percent`, the saving on each item bought as the set.
+  const grouped = (collections.data ?? []).map((row) => ({
+    kind: row.kind,
     slug: row.slug,
     name: row.name,
     description: row.description ?? '',
-    products: [...row.collection_products].sort(byPosition).flatMap((entry) => (entry.product ? [entry.product.slug] : [])),
+    percent: Math.min(90, Math.max(0, Number(row.data?.discount) || 0)),
+    // A product the shop no longer sells comes back empty; a bundle with one is incomplete (see data/bundles.js).
+    products: [...row.collection_products].sort(byPosition).map((entry) => entry.product?.slug),
   }))
+  state.collections = grouped.filter((row) => row.kind === 'collection').map((row) => ({ ...row, products: row.products.filter(Boolean) }))
+  state.bundles = grouped.filter((row) => row.kind === 'bundle')
   state.products = products.data.map(toProduct)
   state.bySlug = new Map(state.products.map((product) => [product.slug, product]))
   // Top-level categories, each with the names of its sub-categories.
@@ -138,6 +144,7 @@ export const catalogueProduct = (slug) => state.bySlug.get(slug)
 export const catalogueCategories = () => state.categories
 export const catalogueCollections = () => state.collections ?? []
 export const catalogueStore = () => state.store ?? {}
+export const catalogueBundles = () => state.bundles ?? []
 
 // The variant a basket line stands for, or undefined for things the catalogue does not hold (bundles).
 // A line's option lists the chosen values ("Stainless · 32cm", or just "32cm").

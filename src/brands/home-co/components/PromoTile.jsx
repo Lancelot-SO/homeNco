@@ -34,7 +34,8 @@ function PromoTile({ promo, className = '' }) {
           <p className="text-[16px] leading-none font-bold tracking-[-0.01em] text-ink lg:text-[22px]">{formatPrice(bundle.price)}</p>
           <button
             type="button"
-            onClick={() => addItem({ slug: `bundle-${bundle.slug}`, name: bundle.name, price: bundle.price, oldPrice: bundle.oldPrice, image, to })}
+            onClick={() => addItem(...bundle.line)}
+            disabled={!bundle.inStock}
             aria-label={`Add ${bundle.name} bundle to basket`}
             className="hidden rounded-[10px] bg-brand px-4 py-2 text-[14px] leading-[1.4] font-medium text-white transition-colors hover:bg-[#5a2410] lg:block"
           >

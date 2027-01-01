@@ -22,6 +22,8 @@ const toLine = (product, quantity, option) => ({
   to: product.to ?? `/products/${product.slug}`,
   option,
   quantity,
+  // Set on a bundle's line: { slug, parts: [variant ids] }, so checkout can order its items.
+  bundle: product.bundle,
 })
 
 // The basket, kept in this browser. For a signed-in shopper a brand's account code mirrors it to the database
