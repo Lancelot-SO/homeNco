@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import chatIcon from '../../assets/delivery/chat-16.svg'
 import phoneIcon from '../../assets/delivery/phone-16.svg'
-import { courierDesk, internationalPhone, isGpsAddress, rescheduleDays, rescheduleWindows } from '../../data/delivery'
+import { internationalPhone, isGpsAddress, rescheduleWindows } from '../../data/delivery'
+import { rescheduleDays } from '../../data/failedDeliveries'
 import Button from '../Button'
 import Field from '../Field'
 import Modal, { ModalActions, ModalRow } from '../Modal'
@@ -33,7 +34,8 @@ function Actions({ onClose, children }) {
 // The next step for one failed delivery, chosen by `delivery.fix`. `onDone(outcome)` gets the short
 // line the row shows afterwards.
 function FailedFixModal({ delivery, onDone, onClose }) {
-  const [day, setDay] = useState(rescheduleDays[0])
+  const [days] = useState(() => rescheduleDays())
+  const [day, setDay] = useState(days[0])
   const [slot, setSlot] = useState(rescheduleWindows[0])
   const [area, setArea] = useState(delivery.area)
   const [gps, setGps] = useState('')
@@ -41,14 +43,14 @@ function FailedFixModal({ delivery, onDone, onClose }) {
 
   if (delivery.fix === 'reschedule')
     return (
-      <Modal title={`Reschedule ${delivery.id}`} subtitle="The customer gets the new time on WhatsApp." onClose={onClose}>
+      <Modal title={`Reschedule ${delivery.id}`} subtitle="Tell the customer the new time; it is noted on the order." onClose={onClose}>
         <Summary delivery={delivery} />
         <div className="flex flex-col gap-4 sm:flex-row">
-          <SelectField label="Day" className="flex-1" value={day} onChange={setDay} options={rescheduleDays} />
+          <SelectField label="Day" className="flex-1" value={day} onChange={setDay} options={days} />
           <SelectField label="Time" className="flex-1" value={slot} onChange={setSlot} options={rescheduleWindows} />
         </div>
         <Actions onClose={onClose}>
-          <Button onClick={() => onDone(`Rescheduled · ${day}`)}>Reschedule</Button>
+          <Button onClick={() => onDone(`Rescheduled · ${day}, ${slot.split(',')[0].toLowerCase()}`)}>Reschedule</Button>
         </Actions>
       </Modal>
     )
@@ -58,7 +60,7 @@ function FailedFixModal({ delivery, onDone, onClose }) {
       event.preventDefault()
       const next = { area: area.trim() ? '' : 'Enter the area or landmark', gps: isGpsAddress(gps) ? '' : 'Enter a Ghana Post GPS address such as GA-492-7413' }
       setErrors(next)
-      if (!next.area && !next.gps) onDone(`Address updated · ${gps.trim().toUpperCase()}`)
+      if (!next.area && !next.gps) onDone(`Address updated · ${gps.trim().toUpperCase()}`, { area: area.trim(), gps: gps.trim().toUpperCase() })
     }
     return (
       <Modal title={`Update address · ${delivery.id}`} subtitle="The order goes back on the next run to this address." onClose={onClose}>
@@ -78,18 +80,20 @@ function FailedFixModal({ delivery, onDone, onClose }) {
 
   if (delivery.fix === 'courier')
     return (
-      <Modal title={`Contact ${delivery.rider}`} subtitle={`${delivery.id} · ${delivery.detail}`} onClose={onClose}>
+      <Modal title={`Contact ${delivery.rider}`} subtitle={[delivery.id, delivery.detail].filter(Boolean).join(' · ')} onClose={onClose}>
         <Summary delivery={delivery} />
         <div className="flex flex-wrap items-center gap-2">
-          <p className="min-w-0 flex-1 basis-[160px] text-[13px] text-[#4a4a4a]">
-            {courierDesk.name} · {courierDesk.phone}
-          </p>
-          <Button variant="secondary" icon={phoneIcon} href={`tel:+${internationalPhone(courierDesk.phone)}`}>
-            Call
-          </Button>
-          <Button variant="secondary" icon={chatIcon} href={`https://wa.me/${internationalPhone(courierDesk.phone)}`} target="_blank" rel="noreferrer">
-            WhatsApp
-          </Button>
+          <p className="min-w-0 flex-1 basis-[160px] text-[13px] text-[#4a4a4a]">{delivery.riderPhone ? `${delivery.rider} · ${delivery.riderPhone}` : `No phone number is saved for ${delivery.rider}. Add one under Delivery → Riders.`}</p>
+          {delivery.riderPhone && (
+            <>
+              <Button variant="secondary" icon={phoneIcon} href={`tel:+${internationalPhone(delivery.riderPhone)}`}>
+                Call
+              </Button>
+              <Button variant="secondary" icon={chatIcon} href={`https://wa.me/${internationalPhone(delivery.riderPhone)}`} target="_blank" rel="noreferrer">
+                WhatsApp
+              </Button>
+            </>
+          )}
         </div>
         <Actions onClose={onClose}>
           <Button onClick={() => onDone('Courier contacted · today')}>Mark as contacted</Button>
@@ -98,11 +102,11 @@ function FailedFixModal({ delivery, onDone, onClose }) {
     )
 
   return (
-    <Modal title={`Start a return for ${delivery.id}?`} subtitle={`${delivery.customer} refused the delivery. The rider brings the item back to the hub and the order moves to Returns.`} onClose={onClose}>
+    <Modal title={`Take ${delivery.id} back?`} subtitle={`${delivery.customer} refused the delivery. The rider brings it back to the hub; cancel or refund the order from its own page.`} onClose={onClose}>
       <Summary delivery={delivery} />
       <Actions onClose={onClose}>
-        <Button variant="danger" onClick={() => onDone('Return started')}>
-          Start return
+        <Button variant="danger" onClick={() => onDone('Coming back to the hub')}>
+          Take back
         </Button>
       </Actions>
     </Modal>

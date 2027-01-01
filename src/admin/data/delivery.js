@@ -1,7 +1,7 @@
 import { orderDelivery, orderStatuses } from './orders'
 
 // What the admin's Delivery screens share. Options, fees and riders are read from Supabase; what is on the road
-// is worked out from the orders. Live tracking and failed deliveries are still the designed samples.
+// is worked out from the orders. Failed deliveries are in data/failedDeliveries.js.
 
 // "12:00pm" → { hour: 12, minute: 0, period: 'pm' }, or null when it is not a time.
 export const parseTime = (text) => {
@@ -103,37 +103,11 @@ export const runLabel = (ids) => ids.map((id, index) => (index ? id.replace('HC-
 
 export const waybillRows = (rider) => [['Courier', 'Order', 'Destination', 'Arrival'], ...rider.orders.map((id) => [rider.name, id, rider.partner ?? rider.zone, rider.run[1] ?? ''])]
 
-// Live tracking. Pin and stop positions are in pixels on the 760 × 620 map of the design.
-export const mapSize = { width: 760, height: 620 }
-export const trackedRiders = [
-  { id: 'yaw-asante', name: 'Yaw Asante', initials: 'YA', phone: '024 412 7781', status: 'On route', tone: 'info', place: 'East Legon · Spintex', order: 'HC-10496', job: 'HC-10496 · Kofi Asante', eta: 'Arriving 2:10pm (8 min)', pin: { x: 197, y: 237 }, moving: true },
-  { id: 'ama-darko', name: 'Ama Darko', initials: 'AD', phone: '055 980 2214', status: 'Arriving', tone: 'info', place: 'Tema', order: 'HC-10490', job: 'HC-10490 · Ama Darko', eta: 'Arriving 1:45pm (2 min)', pin: { x: 447, y: 357 }, moving: true },
-  { id: 'kofi-ansah', name: 'Kofi Ansah', initials: 'KA', phone: '020 771 5530', status: 'At hub', tone: 'neutral', place: 'At Spintex hub', order: null, job: '4 orders packed', eta: 'Leaves 3:00pm', pin: { x: 577, y: 177 }, moving: false },
-]
-export const mapStops = [
-  { x: 266, y: 306 },
-  { x: 306, y: 186 },
-  { x: 526, y: 426 },
-  { x: 386, y: 256 },
-]
-
 // "024 412 7781" → "233244127781" for tel: and WhatsApp links.
 export const internationalPhone = (phone) => `233${phone.replaceAll(' ', '').replace(/^0/, '')}`
 
-// Failed deliveries. `fix` picks the dialog or link the row's button opens.
-export const seedFailedDeliveries = [
-  { id: 'HC-10481', date: '27 Nov', customer: 'Joyce Antwi', area: 'Madina', rider: 'Selorm', reason: 'Customer not answering', detail: 'Called 3 times · waited 15 min', attempts: 1, fix: 'reschedule', action: 'Reschedule' },
-  { id: 'HC-10476', date: '26 Nov', customer: 'Peter Addo', area: 'Kasoa', rider: 'Yaw', reason: 'Wrong address', detail: 'GPS pointed to old house', attempts: 1, fix: 'address', action: 'Update address' },
-  { id: 'HC-10468', date: '25 Nov', customer: 'Abigail Ofori', area: 'Takoradi', rider: 'VIP Courier', reason: 'Courier delay', detail: 'Package held at Takoradi depot', attempts: 2, fix: 'courier', action: 'Contact courier' },
-  { id: 'HC-10459', date: '24 Nov', customer: 'Ben Quartey', area: 'Osu', rider: 'Kofi', reason: 'Refused · item damaged', detail: 'Box crushed in transit', attempts: 1, fix: 'return', action: 'Start return' },
-]
-
-// The next delivery days after Saturday 28 Nov 2026 (no Sunday deliveries).
-export const rescheduleDays = ['Mon 30 Nov', 'Tue 1 Dec', 'Wed 2 Dec', 'Thu 3 Dec', 'Fri 4 Dec', 'Sat 5 Dec']
 export const rescheduleWindows = ['Morning, 9am–12pm', 'Afternoon, 12pm–4pm', 'Evening, 4pm–7pm']
 
 // Ghana Post GPS address such as GA-492-7413.
 export const isGpsAddress = (text) => /^[A-Z]{2}-\d{3,4}-\d{4}$/.test(text.trim().toUpperCase())
 
-// Who to chase when a partner courier is holding a parcel.
-export const courierDesk = { name: 'VIP Courier, Takoradi depot', phone: '031 202 4471' }
