@@ -1,6 +1,7 @@
 // Copy and ready answers for the help chat. It answers common questions by keyword, says so, and hands the
 // conversation to the team on WhatsApp; nothing typed here is sent to anyone.
 import { whatsappNumber } from './basket'
+import { storeHours } from './storeDetails'
 import { formatPrice } from './home'
 
 export const chatCopy = {
@@ -91,7 +92,7 @@ export const cannedReplies = [
 
 export const fallbackReply = {
   id: 'fallback',
-  text: 'I’m not sure about that one. One of our team can help you on WhatsApp, Mon–Fri 8am–6pm and Sat 9am–2pm.',
+  text: `I’m not sure about that one. One of our team can help you on WhatsApp, ${storeHours}.`,
   link: { label: 'Continue on WhatsApp', whatsapp: true },
 }
 

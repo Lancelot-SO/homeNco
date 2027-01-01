@@ -82,7 +82,7 @@ function toProduct(row) {
 }
 
 async function fetchCatalogue() {
-  const [products, categories, collections] = await Promise.all([
+  const [products, categories, collections, store] = await Promise.all([
     supabase
       .from('products')
       .select(
@@ -94,10 +94,13 @@ async function fetchCatalogue() {
       .order('slug'),
     supabase.from('categories').select('id, parent_id, slug, name, short_name, image_path, position').eq('store_id', storeId).order('position'),
     supabase.from('collections').select('slug, name, description, collection_products(position, product:products(slug))').eq('store_id', storeId).eq('kind', 'collection').eq('is_visible', true).order('position'),
+    supabase.from('stores').select('phone, support_email, address, opening_hours').eq('id', storeId).maybeSingle(),
   ])
   if (products.error) throw products.error
   if (categories.error) throw categories.error
 
+  // The shop's contact details; when they cannot be read the shop falls back to its built-in ones.
+  state.store = { phone: store.data?.phone, email: store.data?.support_email, address: store.data?.address, hours: store.data?.opening_hours }
   // Collections staff put together in the admin, each with its products' slugs in the order set there.
   // A shop without any still opens, so a failed read leaves them empty instead of stopping the load.
   state.collections = (collections.data ?? []).map((row) => ({
@@ -134,6 +137,7 @@ export const catalogueProducts = () => state.products
 export const catalogueProduct = (slug) => state.bySlug.get(slug)
 export const catalogueCategories = () => state.categories
 export const catalogueCollections = () => state.collections ?? []
+export const catalogueStore = () => state.store ?? {}
 
 // The variant a basket line stands for, or undefined for things the catalogue does not hold (bundles).
 // A line's option lists the chosen values ("Stainless · 32cm", or just "32cm").

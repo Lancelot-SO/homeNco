@@ -1,4 +1,5 @@
 // Mock content for the previous home layout (/home-classic). Replace with Supabase queries in the backend phase.
+import { whatsappNumber } from './storeDetails'
 import airFryer from '../assets/images/air-fryer.png'
 import bundle from '../assets/images/bundle.png'
 import catAppliances from '../assets/images/classic-cat-appliances.png'
@@ -133,4 +134,4 @@ export const instagram = {
   ],
 }
 
-export const whatsappUrl = 'https://wa.me/233207386135'
+export const whatsappUrl = `https://wa.me/${whatsappNumber}`

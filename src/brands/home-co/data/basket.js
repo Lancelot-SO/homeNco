@@ -24,11 +24,11 @@
 // recommendation lists (oftenBoughtTogether, popularNow, goesWellWith).
 import { deliverySettings } from './deliverySettings'
 import { getProduct } from './products'
+import { whatsappDisplay, whatsappNumber } from './storeDetails'
 
 const round = (amount) => Math.round(amount * 100) / 100
 
-export const whatsappNumber = '233207386135'
-export const whatsappDisplay = '+233 20 738 6135'
+export { whatsappDisplay, whatsappNumber }
 export const paymentMethods = ['MTN MoMo', 'Telecel Cash', 'AT Money', 'Visa', 'Mastercard', 'Bank transfer', 'Pay with USSD']
 
 // An applied code is stored in the basket as { code, label } with one of percent, amount (GHS) or freeDelivery.

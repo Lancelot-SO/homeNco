@@ -1,6 +1,6 @@
 // Copy and progress steps for /track-order. Everything about the order itself comes from the order.
 // The rider is the one staff gave the order to in the admin.
-import { formatMoney, whatsappNumber } from './basket'
+import { formatMoney, whatsappDisplay, whatsappNumber } from './basket'
 import { getPaymentOption } from './checkout'
 import { deliveryDate, isPaid, momoNetwork, orderTotals } from './orders'
 
@@ -23,8 +23,8 @@ export const notFoundCopy = {
 
 export const support = {
   title: 'Problem with this order?',
-  text: 'Our team is on WhatsApp Mon–Sat. We usually reply within 5 minutes.',
-  label: 'Chat +233 20 738 6135',
+  text: 'Our team is on WhatsApp. We usually reply within 5 minutes.',
+  label: `Chat ${whatsappDisplay}`,
 }
 
 // Opens a WhatsApp chat with the shop, mentioning the order when there is one.

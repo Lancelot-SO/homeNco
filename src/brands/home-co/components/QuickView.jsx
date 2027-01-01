@@ -3,11 +3,11 @@ import { Link } from 'react-router'
 import chatIcon from '../assets/icons/chat-white-18.svg'
 import closeIcon from '../assets/icons/close-21.svg'
 import { formatPrice } from '../data/home'
+import { whatsappNumber } from '../data/storeDetails'
 import { useCart } from '../../../shared/context/cart'
 import Icon from '../../../shared/components/Icon'
 import Dialog, { Grabber } from './Dialog'
 
-const whatsappNumber = '233207386135'
 const fallbackText = 'Made for everyday Ghanaian kitchens and homes. Easy to clean and built to last.'
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
 const stepButton = `flex-1 px-[14px] py-[13px] text-[16px] leading-[1.5] font-medium text-[#111] disabled:text-[#b3b3b3] ${focusRing}`
