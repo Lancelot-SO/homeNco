@@ -179,7 +179,7 @@ export function validateCheckout(details) {
   check('gps', filled(delivery.gps) && !isGpsAddress(delivery.gps) && 'Use the format GA-492-7413')
   check('address', String(delivery.address ?? '').trim().length < 5 && 'Enter your street, house number and a landmark')
 
-  const option = deliveryMethods.find((method) => method.id === delivery.method)
+  const option = getDeliveryOptions().find((method) => method.id === delivery.method)
   check('deliveryMethod', !option ? 'Choose a delivery method' : !deliversTo(option, delivery.region) && `${option.name} delivery isn’t available in ${delivery.region}`)
 
   if (!getPaymentOption(payment)) check('paymentMethod', 'Choose how you’d like to pay')

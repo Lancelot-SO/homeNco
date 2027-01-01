@@ -6,7 +6,7 @@ import EditBanner from '../pages/content/EditBanner'
 import Media from '../pages/content/Media'
 import Navigation from '../pages/content/Navigation'
 import Pages from '../pages/content/Pages'
-import PageText from '../pages/content/PageText'
+import PageTextLoader from '../pages/content/PageTextLoader'
 import Seo from '../pages/content/Seo'
 
 // Routes for the admin's Content screens, relative to /admin. Rendered inside the admin layout, behind the sign-in gate.
@@ -17,7 +17,7 @@ export const contentRoutes = (
     <Route path="content/banners/:id" element={<EditBanner />} />
     <Route path="content/navigation" element={<Navigation />} />
     <Route path="content/pages" element={<Pages />} />
-    <Route path="content/pages/:id/text" element={<PageText />} />
+    <Route path="content/pages/:id/text" element={<PageTextLoader />} />
     <Route element={<CatalogueGate />}>
       <Route path="content/media" element={<Media />} />
     </Route>
