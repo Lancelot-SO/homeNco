@@ -33,13 +33,20 @@ export const paymentMethods = ['MTN MoMo', 'Telecel Cash', 'AT Money', 'Visa', '
 
 // An applied code is stored in the basket as { code, label } with one of percent, amount (GHS) or freeDelivery.
 // Codes are checked by the database: see checkDiscount in orders/orderApi.js.
+
+// What a code's discount is worked out on: the whole basket, or only the lines from the code's category.
+export const promoBase = (items, promo) =>
+  round(items.filter((item) => !promo?.category || getProduct(item.slug)?.categorySlug === promo.category).reduce((sum, item) => sum + item.price * item.quantity, 0))
+
 export const basketTotals = ({ items = [], promo = null, deliveryFee } = {}) => {
   const { freeFrom: freeDeliveryThreshold, standardFee: standardDeliveryFee } = deliverySettings()
   const count = items.reduce((sum, item) => sum + item.quantity, 0)
   const subtotal = round(items.reduce((sum, item) => sum + item.price * item.quantity, 0))
-  const discount = promo?.percent ? round((subtotal * promo.percent) / 100) : promo?.amount ? Math.min(promo.amount, subtotal) : 0
+  const base = promoBase(items, promo)
+  const discount = promo?.percent ? round((base * promo.percent) / 100) : promo?.amount ? Math.min(promo.amount, base) : 0
   const freeDelivery = subtotal >= freeDeliveryThreshold
-  const delivery = count === 0 || promo?.freeDelivery ? 0 : (deliveryFee ?? (freeDelivery ? 0 : standardDeliveryFee))
+  // Free delivery for one category needs something from that category in the basket.
+  const delivery = count === 0 || (promo?.freeDelivery && base > 0) ? 0 : (deliveryFee ?? (freeDelivery ? 0 : standardDeliveryFee))
   const lineSavings = items.reduce((sum, item) => sum + (item.oldPrice > item.price ? (item.oldPrice - item.price) * item.quantity : 0), 0)
 
   return {

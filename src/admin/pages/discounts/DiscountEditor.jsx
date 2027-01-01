@@ -111,7 +111,7 @@ function EditorForm({ existing, taken, onSave }) {
             </div>
             <div className="flex flex-col gap-4 sm:flex-row">
               <AffixField label="Minimum order" className="flex-1" name="minimum-order" inputMode="decimal" placeholder="300.00" prefix="GHS" value={form.minOrder} onChange={typed('minOrder')} error={errors.minOrder} />
-              <SelectField label="Applies to" className="flex-1" value={form.category} onChange={(next) => change('category', next)} options={discountCategories} />
+              <SelectField label="Applies to" className="flex-1" value={form.category} onChange={(next) => change('category', next)} options={discountCategories(form.stores.length === 1 ? form.stores[0] : storeId, form.category)} />
             </div>
             <div className="flex flex-col gap-1.5">
               <div role="group" aria-label="Stores" className="flex flex-wrap items-center gap-1.5">

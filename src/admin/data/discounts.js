@@ -13,16 +13,20 @@ export const discountTypes = [
   { id: 'delivery', label: 'Free delivery', hint: 'Any delivery method' },
 ]
 
-export const discountCategories = [
-  { value: 'all', label: 'All products' },
-  { value: 'cookware', label: 'Cookware' },
-  { value: 'appliances', label: 'Kitchen Appliances' },
-  { value: 'cookware-appliances', label: 'Cookware and appliances' },
-  { value: 'storage', label: 'Storage and laundry' },
-  { value: 'tableware', label: 'Tableware' },
-]
+// The stores' top-level categories, [{ storeId, slug, name }]. DiscountsProvider sets them before any screen shows.
+// A discount for one category keeps that category's slug; checkout takes the discount off its products only.
+let categories = []
+export const setDiscountCategories = (rows) => {
+  categories = rows
+}
 
-const categoryLabel = (value) => discountCategories.find((category) => category.value === value)?.label ?? 'All products'
+// The "Applies to" choices for a store. `current` is kept as a choice when its category has since been removed.
+export const discountCategories = (storeId, current = 'all') => {
+  const options = [{ value: 'all', label: 'All products' }, ...categories.filter((category) => category.storeId === storeId).map((category) => ({ value: category.slug, label: category.name }))]
+  return options.some((option) => option.value === current) ? options : [...options, { value: current, label: `${current} (no longer a category)` }]
+}
+
+const categoryLabel = (value) => categories.find((category) => category.slug === value)?.name ?? value
 
 // A discount: { uuid, code, type, value, summary, category, minOrder, firstOrder, combine, perCustomer, limit, start, end, used, on, stores }.
 // They are read from and saved to Supabase (see components/discounts/DiscountsProvider.jsx).
