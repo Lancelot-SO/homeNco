@@ -1,9 +1,5 @@
 // Copy and progress steps for /track-order. Everything about the order itself comes from the order.
-// The rider card and map are still placeholders until riders are assigned from the admin.
-import mapMobile from '../assets/images/track-m-map.webp'
-import mapDesktop from '../assets/images/track-map.webp'
-import riderPhotoMobile from '../assets/images/track-m-rider.webp'
-import riderPhoto from '../assets/images/track-rider-52.png'
+// The rider is the one staff gave the order to in the admin.
 import { formatMoney, whatsappNumber } from './basket'
 import { getPaymentOption } from './checkout'
 import { deliveryDate, isPaid, momoNetwork, orderTotals } from './orders'
@@ -34,21 +30,6 @@ export const support = {
 // Opens a WhatsApp chat with the shop, mentioning the order when there is one.
 export const supportLink = (orderId) =>
   `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(orderId ? `Hello HOME & CO., I need help with order ${orderId}.` : 'Hello HOME & CO., I need help finding my order.')}`
-
-// The rider's numbers are placeholders.
-export const rider = {
-  name: 'Yaw Asante',
-  firstName: 'Yaw',
-  vehicle: 'Motorbike GR 2241-24',
-  rating: '4.9',
-  eta: '12 min',
-  phone: '+233245550142',
-  whatsapp: '233245550142',
-  photo: riderPhoto,
-  photoMobile: riderPhotoMobile,
-}
-
-export const liveMap = { desktop: mapDesktop, mobile: mapMobile }
 
 // Used when the order doesn't carry its own delivery window.
 const defaultWindow = '1:30 – 2:30pm'

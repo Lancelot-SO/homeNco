@@ -42,7 +42,7 @@ function ReturnDetail({ entry }) {
   const reject = () => {
     updateReturn(entry.id, { status: 'rejected', rejectReason: reason, timeline: [...entry.timeline, { date: today, text: `Return rejected · ${reason}` }] })
     setDialog(null)
-    setNotice(`${entry.id} rejected. ${entry.customer.name} was told on WhatsApp.`)
+    setNotice(`${entry.id} rejected. Let ${entry.customer.name} know why.`)
   }
   const finish = () => {
     // Money is involved, so only say it is done once it has been saved.
@@ -151,7 +151,7 @@ function ReturnDetail({ entry }) {
         </div>
       </div>
       {dialog === 'reject' && (
-        <Modal title={`Reject return ${entry.id}?`} subtitle={`${entry.customer.name} will be told on WhatsApp. Nothing is refunded.`} onClose={() => setDialog(null)}>
+        <Modal title={`Reject return ${entry.id}?`} subtitle={`Nothing is refunded. ${entry.customer.name} sees the reason on their return page.`} onClose={() => setDialog(null)}>
           <SelectField label="Reason" value={reason} onChange={setReason} options={rejectReasons} />
           <ModalActions>
             <Button variant="secondary" onClick={() => setDialog(null)}>
@@ -176,7 +176,7 @@ function ReturnDetail({ entry }) {
             )}
             {resolution.id === 'exchange' && <ModalRow label="Replacement">A new {entry.replacement}, delivered free</ModalRow>}
             {resolution.id === 'credit' && <ModalRow label="Store credit">{formatGhs(entry.amount + storeCreditBonus)}</ModalRow>}
-            <ModalRow label="Customer">Told on WhatsApp and email</ModalRow>
+            <ModalRow label="Customer">Sees the update on their return page</ModalRow>
           </div>
           <ModalActions>
             <Button variant="secondary" onClick={() => setDialog(null)}>

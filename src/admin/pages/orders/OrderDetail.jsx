@@ -190,7 +190,7 @@ function DesktopOrderDetail({ order }) {
                 <KeyValue label="Method">
                   {delivery.label} · {formatGhs(delivery.fee)}
                 </KeyValue>
-                <KeyValue label="Expected">{order.status === 'cancelled' ? '—' : order.status === 'delivered' || order.status === 'return-requested' ? 'Delivered' : delivery.expected}</KeyValue>
+                <KeyValue label="Expected">{order.status === 'cancelled' ? '—' : order.status === 'delivered' || order.status === 'return-requested' ? 'Delivered' : (delivery.expected ?? 'Not set')}</KeyValue>
               </dl>
             )}
             <button

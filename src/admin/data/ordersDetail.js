@@ -1,4 +1,4 @@
-import { formatGhsExact, orderDelivery, orderSummary } from './orders'
+import { formatGhsExact, orderDelivery } from './orders'
 
 // The label staff actions stamp on an order (the mock has no clock: "today" is 28 Nov 2026).
 export const nowLabel = 'Today, just now'
@@ -51,22 +51,9 @@ export const progressSteps = (order) => {
   })
 }
 
-const firstName = (order) => order.customer.name.split(' ')[0]
 
-// WhatsApp messages the store has sent about the order: one per step it has passed, then any sent by hand.
-export const orderMessages = (order) => {
-  const total = formatGhsExact(orderSummary(order).paid)
-  const steps = progressSteps(order)
-  const sent = [
-    { text: `Hi ${firstName(order)}, thanks for your order ${order.id} from HOME & CO. We’ll message you as it moves.` },
-    { text: `We’ve received your payment of ${total}. Your order is being prepared.` },
-    { text: `Good news: ${order.id} is packed and waiting for its rider.` },
-    { text: `${order.id} is on its way${order.rider ? ` with ${order.rider.name}` : ''}. Please keep your phone close.` },
-    { text: `${order.id} has been delivered. Enjoy, and thank you for shopping with HOME & CO.` },
-  ]
-  const automatic = steps.flatMap((step, index) => (step.state === 'done' ? [{ ...sent[index], at: step.note === 'Done' ? order.placed : step.note }] : []))
-  return [...automatic, ...(order.messages ?? [])]
-}
+// The WhatsApp messages staff opened for the customer from this order.
+export const orderMessages = (order) => order.messages ?? []
 
 // Everything that has happened to the order, oldest first, for the Timeline tab.
 export const orderTimeline = (order) => {

@@ -19,6 +19,7 @@ import { downloadCsv } from '../../data/csv'
 import { customerSorts, customerStats, customerTabs, customersCsvRows, formatSpent, hasWhatsApp, tagPill } from '../../data/customers'
 import { useCustomers } from '../../data/customersStore'
 import { stores } from '../../data/stores'
+import { copyMessage } from '../../data/whatsapp'
 
 const pageSize = 8
 const storeFilters = [{ value: 'all', label: 'All' }, ...stores.map((store) => ({ value: store.id, label: store.name }))]
@@ -81,6 +82,9 @@ function Customers() {
             </Button>
             <Button variant="secondary" to="/admin/customers/segments">
               Segments
+            </Button>
+            <Button variant="secondary" to="/admin/customers/messages">
+              Messages
             </Button>
             <Button variant="outline" icon={downloadIcon} onClick={() => downloadCsv('customers.csv', customersCsvRows(shown))}>
               Export
@@ -200,10 +204,11 @@ function Customers() {
         <MessageModal
           to={`To ${reachable.length} customer${reachable.length === 1 ? '' : 's'} with WhatsApp updates on`}
           firstName="there"
+          bulk
           onClose={() => setOverlay(null)}
-          onSend={() => {
+          onSend={async ({ text }) => {
             setOverlay(null)
-            setNotice(`Message sent to ${reachable.length} customer${reachable.length === 1 ? '' : 's'} on WhatsApp.`)
+            setNotice((await copyMessage(text)) ? `Message copied. Paste it into WhatsApp for the ${reachable.length} customer${reachable.length === 1 ? '' : 's'} listed.` : 'The message couldn’t be copied. Select it and copy it by hand.')
           }}
         />
       )}

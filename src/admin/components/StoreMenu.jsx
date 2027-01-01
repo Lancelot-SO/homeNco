@@ -40,7 +40,7 @@ function StoreMenu({ anchor, onClose }) {
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-[14px] font-semibold text-[#111]">{store.name}</span>
                 <span className="truncate text-[12px] text-[#6b6b6b]">
-                  {store.category} · {store.products} products
+                  {store.category}
                 </span>
               </span>
               {current && <img src={checkIcon} alt="" className="shrink-0" />}

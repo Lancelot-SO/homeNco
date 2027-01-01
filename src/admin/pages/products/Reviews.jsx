@@ -148,7 +148,6 @@ function Reviews() {
                   {review.name}
                   {review.area && ` · ${review.area}`}
                 </p>
-                <span className="rounded-[10px] bg-[#edf7f0] px-2.5 py-1 text-[12px] font-semibold text-[#218c54]">Verified purchase</span>
                 {review.featured && <span className="rounded-[10px] bg-[#fff9e6] px-2.5 py-1 text-[12px] font-semibold text-[#1f1d1a]">Featured</span>}
               </div>
               <p className="text-[13px] font-medium text-[#6b6b6b]">

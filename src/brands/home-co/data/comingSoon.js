@@ -4,7 +4,6 @@ import dinnerware from '../assets/images/dinnerware.png'
 import dutchOven from '../assets/images/dutch-oven.png'
 import electricKettle from '../assets/images/electric-kettle.png'
 
-export const waitlistCount = 1240
 
 // Store descriptions as worded on this page (the store bar uses its own taglines).
 export const storeNotes = {

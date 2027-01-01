@@ -1,15 +1,7 @@
 // Product lookups and detail-page content. The products come from the database (see catalogue.js);
-// the example reviews and the delivery notes below are still placeholders.
-import reviewCooking from '../assets/images/classic-insta-cook.png'
-import wokJollof from '../assets/images/classic-insta-jollof.png'
-import reviewStove from '../assets/images/classic-insta-stove.png'
-import wokSide from '../assets/images/cream-dutch-oven.png'
-import reviewTable from '../assets/images/product-review-table.png'
-import avatarAkosua from '../assets/images/product-reviewer-akosua.png'
-import avatarEfua from '../assets/images/product-reviewer-efua.png'
-import avatarKwame from '../assets/images/product-reviewer-kwame.png'
-import wokOpen from '../assets/images/product-wok-open.png'
+// the delivery notes come from the admin's delivery settings (deliveryNotes.js). Reviews are in reviews.js.
 import { catalogueProduct, catalogueProducts } from './catalogue'
+import { deliveryNotes } from './deliveryNotes'
 
 // Every product has at least: slug, name, category, rating, reviews, price, photo, inStock.
 // The optional fields are listed in catalogue.js.
@@ -17,43 +9,9 @@ export const products = catalogueProducts()
 
 export const getProduct = (slug) => catalogueProduct(slug)
 
-const defaultReviews = [
-  {
-    name: 'Akosua Mensah',
-    date: '12/11/2026',
-    rating: 5,
-    quote: '“My fried rice has never been this good. Nothing sticks to the bottom anymore. Delivery to Tema was quick.”',
-    shortQuote: '“My fried rice has never been this good. Nothing sticks to the bottom anymore.”',
-    avatar: avatarAkosua,
-    photos: [{ src: wokJollof }, { src: wokOpen, blend: true }, { src: reviewCooking, mobileSrc: reviewStove }],
-  },
-  {
-    name: 'Kwame Owusu',
-    date: '03/11/2026',
-    rating: 5,
-    quote: '“Heavy, solid, worth every cedi. Paid with MoMo, super smooth.”',
-    avatar: avatarKwame,
-    photos: [{ src: reviewStove }, { src: wokSide, blend: true }],
-  },
-  {
-    name: 'Efua Boateng',
-    date: '28/10/2026',
-    rating: 5,
-    quote: '“Solid and easy to clean. Buying the stockpot next.”',
-    avatar: avatarEfua,
-    photos: [{ src: reviewTable }],
-  },
-]
-
-const defaultShipping = [
-  { icon: 'card', label: 'Discount', value: 'HOMECO10 · 10% off' },
-  { icon: 'package', label: 'Package', value: 'Gift-ready box' },
-  { icon: 'clock', label: 'Delivery time', value: 'Same-day in Accra' },
-  { icon: 'truck', label: 'Estimated arrival', value: 'Today by 7pm' },
-]
-
-const standardDelivery = { icon: 'truck', title: 'Standard delivery', text: 'Free · arrives Thu 26 Nov' }
-const defaultDelivery = [{ icon: 'clock', title: 'Same-day in Accra', text: 'Order within 2h 14m · GHS 25' }, standardDelivery]
+// The delivery options as facts ("Standard delivery: Free · Arrives Thu 26 Nov") and as the buy box's notes.
+const shippingFacts = (notes) => notes.map((note) => ({ icon: note.icon, label: note.title, value: note.text }))
+const deliveryLines = (notes) => notes.map((note) => ({ icon: note.icon, title: note.title, text: note.text }))
 
 const defaultRelatedSlugs = ['non-stick-frying-pan-28cm', 'laundry-basket', '12-piece-dinner-set', 'stainless-electric-kettle', 'stainless-steel-stockpot']
 
@@ -77,8 +35,11 @@ const toCard = ({ slug, ...overrides }) => {
 
 // Everything the detail page renders, with generic fallbacks for products that have no detail data.
 export const getProductDetail = (product) => {
-  const restockDate = product.restockDate ?? '4 Dec'
+  // Only when staff have set a restock date on the product.
+  const restockDate = product.restockDate
+  const expected = restockDate ? ` · restock expected ${restockDate}` : ''
   const outOfStock = !product.inStock
+  const notes = deliveryNotes(product.price)
   const related = product.related ?? defaultRelatedSlugs.filter((slug) => slug !== product.slug).slice(0, 4).map((slug) => ({ slug }))
 
   return {
@@ -98,28 +59,12 @@ export const getProductDetail = (product) => {
     description:
       product.description ??
       `${product.name} from our ${product.category.toLowerCase()} range. Chosen for everyday use in a busy home, checked by our team before it ships and covered by our 7-day return policy.`,
-    shipping:
-      product.shipping ??
-      (outOfStock
-        ? [
-            ...defaultShipping.slice(0, 2),
-            { icon: 'clock', label: 'Delivery time', value: `Back around ${restockDate}` },
-            { icon: 'truck', label: 'Estimated arrival', value: 'We’ll message you first' },
-          ]
-        : defaultShipping),
-    delivery:
-      product.delivery ??
-      (outOfStock
-        ? [{ icon: 'clock', title: 'We’ll message you on WhatsApp', text: 'The moment it’s back in stock' }, standardDelivery]
-        : defaultDelivery),
-    reviewList: product.reviewList ?? defaultReviews,
+    shipping: product.shipping ?? (outOfStock ? [{ icon: 'clock', label: 'Back in stock', value: restockDate ? `Around ${restockDate}` : 'Date to be confirmed' }] : shippingFacts(notes)),
+    delivery: product.delivery ?? (outOfStock ? [{ icon: 'clock', title: 'Out of stock', text: 'Leave your number or email and we’ll tell you when it’s back' }] : deliveryLines(notes)),
     related: related.map(toCard).filter(Boolean),
     stockNote:
-      product.stockNote ??
-      (product.waiting
-        ? `Out of stock · ${product.waiting} people are waiting · restock expected ${restockDate}`
-        : `Out of stock · restock expected ${restockDate}`),
-    stockNoteShort: product.stockNoteShort ?? `Out of stock · back around ${restockDate}`,
+      product.stockNote ?? `Out of stock${expected}`,
+    stockNoteShort: product.stockNoteShort ?? (restockDate ? `Out of stock · back around ${restockDate}` : 'Out of stock'),
   }
 }
 

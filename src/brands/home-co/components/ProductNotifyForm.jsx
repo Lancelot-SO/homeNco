@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { subscribe } from '../data/signups'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -11,11 +12,12 @@ const validate = (value) => {
   return /^\d{9,15}$/.test(digits) ? '' : 'Enter a valid WhatsApp number, e.g. 020 738 6135.'
 }
 
-// Back-in-stock request. Mock only: nothing is sent until the backend exists.
+// Back-in-stock request: the contact joins the shop's list for this product, which staff see in the admin.
 function ProductNotifyForm({ product, restockDate }) {
   const [contact, setContact] = useState('')
   const [error, setError] = useState('')
   const [sentTo, setSentTo] = useState(null)
+  const [sending, setSending] = useState(false)
   const inputRef = useRef(null)
 
   // The form is mounted when the shopper asks for it, so bring it into view (the mobile button is far from it).
@@ -24,15 +26,20 @@ function ProductNotifyForm({ product, restockDate }) {
     inputRef.current?.focus({ preventScroll: true })
   }, [])
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
+    if (sending) return
     const message = validate(contact)
     setError(message)
     if (message) {
       inputRef.current?.focus()
       return
     }
-    setSentTo(contact.trim())
+    setSending(true)
+    const failed = await subscribe(contact, 'stock', product.name)
+    setSending(false)
+    if (failed) setError(failed)
+    else setSentTo(contact.trim())
   }
 
   return (

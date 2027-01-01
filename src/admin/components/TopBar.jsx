@@ -4,7 +4,7 @@ import calendarIcon from '../assets/icons/calendar-16.svg'
 import bellIcon from '../assets/icons/notifications-40.svg'
 import searchIcon from '../assets/icons/search-16.svg'
 import { today } from '../data/dashboard'
-import { notifications } from '../data/notifications'
+import { useNotifications } from '../data/notifications'
 import { useAdmin } from '../session/admin'
 import MobileTopBar from './MobileTopBar'
 import NotificationsDrawer from './NotificationsDrawer'
@@ -13,10 +13,11 @@ import { buttonVariants, focusRing } from './styles'
 
 // Search, the date, a link to the storefront and notifications. Phones get MobileTopBar instead.
 function TopBar() {
-  const { store, readNotifications } = useAdmin()
+  const { store, user } = useAdmin()
+  const notifications = useNotifications(store.id, user?.id)
   const [open, setOpen] = useState(null)
   const close = () => setOpen(null)
-  const unread = notifications.filter((item) => item.unread && !readNotifications.includes(item.id)).length
+  const unread = notifications.filter((item) => item.unread).length
 
   return (
     <>
@@ -54,7 +55,7 @@ function TopBar() {
         </button>
       </header>
       {open === 'search' && <SearchPanel onClose={close} />}
-      {open === 'notifications' && <NotificationsDrawer onClose={close} />}
+      {open === 'notifications' && <NotificationsDrawer notifications={notifications} onClose={close} />}
     </>
   )
 }

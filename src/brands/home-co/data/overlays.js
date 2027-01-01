@@ -42,14 +42,15 @@ export const cookieCategories = [
 export const welcomeOffer = {
   eyebrow: 'Welcome to HOME & CO.',
   title: 'GHS 50 off your first order',
-  body: 'Join with your email or WhatsApp number and we’ll send you a code for orders over GHS 300.',
-  mobileBody: 'Join with your email or WhatsApp and we’ll send a code for orders over GHS 300.',
+  code: 'WELCOME50',
+  body: 'Join with your email or WhatsApp number and get a code for your first order over GHS 300.',
+  mobileBody: 'Join with your email or WhatsApp and get a code for your first order over GHS 300.',
   fieldLabel: 'Email or WhatsApp',
   placeholder: 'ama@example.com',
   submitLabel: 'Get my GHS 50 code',
   dismissLabel: 'No thanks',
-  terms: 'One code per customer. Ends 31 Dec 2026.',
-  successTitle: 'Your code is on its way',
+  terms: 'One code per customer, on a first order.',
+  successTitle: 'Here’s your code',
 }
 
 // Accepts an email address or a phone number (local or international format).

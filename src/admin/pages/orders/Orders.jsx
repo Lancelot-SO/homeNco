@@ -26,6 +26,7 @@ import { nowLabel } from '../../data/ordersDetail'
 import { useAdmin } from '../../session/admin'
 import { useOrders } from '../../session/orders'
 import MobileOrders from './MobileOrders'
+import { openWhatsApp } from '../../data/whatsapp'
 
 const pageSize = 8
 
@@ -103,8 +104,12 @@ function DesktopOrders() {
   }
   const printPicked = () => navigate(`/admin/orders/${picked[0].id}/packing-slip${picked.length > 1 ? `?with=${picked.slice(1).map((order) => order.id).join(',')}` : ''}`)
   const messagePicked = () => {
-    setNotice(`WhatsApp update sent to ${picked.length} customer${picked.length === 1 ? '' : 's'}.`)
-    setSelected([])
+    // WhatsApp opens one chat at a time, so an update to several customers is sent from each order's page.
+    if (picked.length > 1) return setNotice('WhatsApp opens one chat at a time. Open each order and use “Send update” there.')
+    const [order] = picked
+    const text = `Hi ${order.customer.name.split(' ')[0]}, your order ${order.id} is ${orderStatuses[order.status].label.toLowerCase()}. We’ll message you again when that changes.`
+    setNotice(openWhatsApp(order.customer.phone, text) ? `WhatsApp opened with an update for ${order.customer.name}. Press send there.` : `${order.customer.name} has no phone number to message.`)
+    return setSelected([])
   }
   const assigningOrders = assigning ? orders.filter((order) => assigning.includes(order.id)) : []
   const moreCount = moreFilterCount(more)

@@ -22,13 +22,11 @@ const printRules = `
 
 const storeLine = 'Spintex Road, Accra · +233 20 738 6135'
 const slipHead = 'py-3 text-left text-[11px] font-semibold whitespace-nowrap text-[#6b6b6b]'
-const number = (order) => Number(order.id.replace(/\D/g, ''))
 
 // Who carries it, as the slip's second delivery line.
 const carrier = (order) => {
   const delivery = orderDelivery(order)
   if (delivery.key === 'pickup') return 'Customer collects at the Spintex store'
-  if (delivery.courier) return `${delivery.courier} · waybill VIP-${number(order) + 45326}`
   return order.rider ? `Rider: ${order.rider.name}` : 'Store rider · not assigned yet'
 }
 
@@ -67,8 +65,12 @@ function Slip({ order }) {
             {delivery.label}
             <br />
             {carrier(order)}
-            <br />
-            Expected {delivery.slipExpected}
+            {delivery.slipExpected && (
+              <>
+                <br />
+                Expected {delivery.slipExpected}
+              </>
+            )}
           </p>
         </div>
       </div>

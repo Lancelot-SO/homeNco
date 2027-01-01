@@ -9,6 +9,7 @@ import TextAreaField from '../../components/TextAreaField'
 import { cityOf, firstNameOf, formatSpent, hasWhatsApp } from '../../data/customers'
 import { useCustomers } from '../../data/customersStore'
 import { formatMoney } from '../../data/payments'
+import { openWhatsApp } from '../../data/whatsapp'
 
 // This screen's cards are a little tighter than the list pages' (14px corners).
 const panel = 'rounded-[14px] border border-line bg-white'
@@ -16,7 +17,8 @@ const panel = 'rounded-[14px] border border-line bg-white'
 function CustomerDetail() {
   const { customerId } = useParams()
   const { customers, addNote } = useCustomers()
-  const customer = customers.find((entry) => entry.id === customerId)
+  // Most links use the name slug; the search links by the database id.
+  const customer = customers.find((entry) => entry.id === customerId || entry.uuid === customerId)
   const [messaging, setMessaging] = useState(false)
   const [note, setNote] = useState(null)
   const [noteError, setNoteError] = useState('')
@@ -166,9 +168,9 @@ function CustomerDetail() {
           firstName={firstNameOf(customer)}
           city={cityOf(customer)}
           onClose={() => setMessaging(false)}
-          onSend={() => {
+          onSend={({ text }) => {
             setMessaging(false)
-            setNotice(`Message sent to ${customer.name} on WhatsApp.`)
+            setNotice(openWhatsApp(customer.phone, text) ? `WhatsApp opened with your message for ${customer.name}. Press send there.` : `${customer.name} has no phone number to message.`)
           }}
         />
       )}

@@ -8,6 +8,7 @@ import ProductGallery from '../components/ProductGallery'
 import ProductInfo from '../components/ProductInfo'
 import ProductNotifyForm from '../components/ProductNotifyForm'
 import ProductRecommendations from '../components/ProductRecommendations'
+import { useReviews } from '../data/reviews'
 import ProductReviewsSummary from '../components/ProductReviewsSummary'
 import WriteReviewDialog from '../components/WriteReviewDialog'
 import { variantFor } from '../data/catalogue'
@@ -33,6 +34,7 @@ function ProductNotFound() {
 function ProductDetail({ product }) {
   const { addItem } = useCart()
   const detail = getProductDetail(product)
+  const reviews = useReviews(product)
 
   const wishlist = useWishlist()
   const wished = wishlist.has(product.slug)
@@ -116,7 +118,7 @@ function ProductDetail({ product }) {
               onNotify={() => (notifyOpen ? setNotifyOpen(false) : openNotify())}
             />
             {!chosen.inStock && notifyOpen && <ProductNotifyForm key={notifyKey} product={chosen} restockDate={product.restockDate} />}
-            <ProductReviewsSummary product={product} reviews={detail.reviewList} onWriteReview={() => setReviewOpen(true)} />
+            <ProductReviewsSummary product={product} reviews={[...reviews.mine, ...reviews.reviews].slice(0, 3)} total={reviews.summary.total} loading={reviews.loading} onWriteReview={() => setReviewOpen(true)} />
           </div>
         </div>
 

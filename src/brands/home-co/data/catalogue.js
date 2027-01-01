@@ -83,7 +83,7 @@ function toProduct(row) {
 }
 
 async function fetchCatalogue() {
-  const [products, categories] = await Promise.all([
+  const [products, categories, collections] = await Promise.all([
     supabase
       .from('products')
       .select(
@@ -94,10 +94,19 @@ async function fetchCatalogue() {
       .order('rating_count', { ascending: false })
       .order('slug'),
     supabase.from('categories').select('id, parent_id, slug, name, short_name, image_path, position').eq('store_id', storeId).order('position'),
+    supabase.from('collections').select('slug, name, description, collection_products(position, product:products(slug))').eq('store_id', storeId).eq('kind', 'collection').eq('is_visible', true).order('position'),
   ])
   if (products.error) throw products.error
   if (categories.error) throw categories.error
 
+  // Collections staff put together in the admin, each with its products' slugs in the order set there.
+  // A shop without any still opens, so a failed read leaves them empty instead of stopping the load.
+  state.collections = (collections.data ?? []).map((row) => ({
+    slug: row.slug,
+    name: row.name,
+    description: row.description ?? '',
+    products: [...row.collection_products].sort(byPosition).flatMap((entry) => (entry.product ? [entry.product.slug] : [])),
+  }))
   state.products = products.data.map(toProduct)
   state.bySlug = new Map(state.products.map((product) => [product.slug, product]))
   // Top-level categories, each with the names of its sub-categories.
@@ -125,6 +134,7 @@ export function loadCatalogue() {
 export const catalogueProducts = () => state.products
 export const catalogueProduct = (slug) => state.bySlug.get(slug)
 export const catalogueCategories = () => state.categories
+export const catalogueCollections = () => state.collections ?? []
 
 // The variant a basket line stands for, or undefined for things the catalogue does not hold (bundles).
 // A line's option lists the chosen values ("Stainless · 32cm", or just "32cm").

@@ -77,7 +77,7 @@ export async function reorderCategories(ids) {
 
 // A store's collections and bundles, newest first: [{ id, name, note, type, rule, products, status }].
 export async function loadCollections(storeId) {
-  const { data, error } = await supabase.from('collections').select('*, collection_products(count)').eq('store_id', storeId).order('created_at', { ascending: false })
+  const { data, error } = await supabase.from('collections').select('*, collection_products(product_id, position)').eq('store_id', storeId).order('created_at', { ascending: false })
   if (error) return { error }
   return {
     collections: data.map((row) => ({
@@ -86,8 +86,9 @@ export async function loadCollections(storeId) {
       note: row.description,
       type: row.data?.type ?? (row.kind === 'bundle' ? 'Bundle' : 'Manual'),
       rule: row.data?.rule ?? (row.kind === 'bundle' ? '' : 'Hand-picked'),
-      // The products linked to it, or the number staff typed when none are linked.
-      products: row.collection_products?.[0]?.count || (row.data?.products ?? 0),
+      // The products in it (their row ids), in the order the shop shows them.
+      productIds: [...(row.collection_products ?? [])].sort((a, b) => a.position - b.position).map((entry) => entry.product_id),
+      products: row.collection_products?.length ?? 0,
       status: row.data?.status ?? (row.is_visible ? 'live' : 'draft'),
     })),
   }
@@ -99,15 +100,31 @@ export async function saveCollection(storeId, current, values) {
     description: values.note ?? '',
     kind: values.type === 'Bundle' ? 'bundle' : 'collection',
     is_visible: values.status === 'live',
-    data: { type: values.type, rule: values.rule, products: Number(values.products) || 0, status: values.status },
+    data: { type: values.type, rule: values.rule, status: values.status },
   }
-  if (current) return { error: (await supabase.from('collections').update(row).eq('id', current.id)).error }
+  if (current) {
+    const { error } = await supabase.from('collections').update(row).eq('id', current.id)
+    return { error: error ?? (await saveCollectionProducts(current.id, current.productIds ?? [], values.productIds ?? [])) }
+  }
   const { data } = await supabase.from('collections').select('slug').eq('store_id', storeId)
   const taken = new Set((data ?? []).map((entry) => entry.slug))
   const wanted = slugify(values.name) || 'collection'
   let slug = wanted
   for (let count = 2; taken.has(slug); count += 1) slug = `${wanted}-${count}`
-  return { error: (await supabase.from('collections').insert({ ...row, store_id: storeId, slug })).error }
+  const created = await supabase.from('collections').insert({ ...row, store_id: storeId, slug }).select('id').single()
+  return { error: created.error ?? (await saveCollectionProducts(created.data.id, [], values.productIds ?? [])) }
+}
+
+// Makes a collection hold exactly `wanted` (product row ids), in that order. Returns the error, if any.
+async function saveCollectionProducts(collectionId, before, wanted) {
+  const removed = before.filter((id) => !wanted.includes(id))
+  if (removed.length) {
+    const { error } = await supabase.from('collection_products').delete().eq('collection_id', collectionId).in('product_id', removed)
+    if (error) return error
+  }
+  if (!wanted.length) return null
+  const rows = wanted.map((id, position) => ({ collection_id: collectionId, product_id: id, position }))
+  return (await supabase.from('collection_products').upsert(rows)).error
 }
 
 export const deleteCollection = async (id) => ({ error: (await supabase.from('collections').delete().eq('id', id)).error })

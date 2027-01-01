@@ -10,6 +10,7 @@ import SelectField from '../../components/SelectField'
 import { card } from '../../components/styles'
 import { customerId, segmentRules } from '../../data/customers'
 import { useCustomers } from '../../data/customersStore'
+import { copyMessage } from '../../data/whatsapp'
 
 const people = (count) => `${count.toLocaleString('en-GB')} customer${count === 1 ? '' : 's'}`
 
@@ -113,9 +114,10 @@ function Segments() {
         <MessageModal
           to={`To ${people(messaging.count)} in ${messaging.name}`}
           firstName="there"
+          bulk
           onClose={() => setMessaging(null)}
-          onSend={() => {
-            setNotice(`Message sent to ${people(messaging.count)} in ${messaging.name} on WhatsApp.`)
+          onSend={async ({ text }) => {
+            setNotice((await copyMessage(text)) ? `Message copied. Paste it into WhatsApp for the ${people(messaging.count)} in ${messaging.name}.` : 'The message couldn’t be copied. Select it and copy it by hand.')
             setMessaging(null)
           }}
         />

@@ -3,7 +3,8 @@ import { Link } from 'react-router'
 import { brands } from '../../brands'
 import MobilePageBar from '../components/MobilePageBar'
 import StoreProductCard from '../components/StoreProductCard'
-import { storeNotes, waitlistCount, whileYouWait } from '../data/comingSoon'
+import { storeNotes, whileYouWait } from '../data/comingSoon'
+import { subscribe } from '../data/signups'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // A phone number: optional +, then 9 to 15 digits (spaces and dashes allowed).
@@ -14,16 +15,16 @@ function WaitlistForm() {
   const [error, setError] = useState('')
   const [joined, setJoined] = useState(false)
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
     const value = contact.trim()
     if (!value) return setError('Enter your email or WhatsApp number.')
     if (!emailPattern.test(value) && !isPhone(value)) return setError('Enter a valid email or WhatsApp number.')
     setError('')
-    setJoined(true)
+    const failed = await subscribe(value, 'coming-soon')
+    if (failed) return setError(failed)
+    return setJoined(true)
   }
-
-  const count = (waitlistCount + (joined ? 1 : 0)).toLocaleString('en-US')
 
   return (
     <>
@@ -63,8 +64,7 @@ function WaitlistForm() {
         </form>
       )}
       <p className="text-[12px] leading-[1.5] font-medium text-[#b3b3b3] lg:text-[13px]">
-        <span className="lg:hidden">{count} people waiting</span>
-        <span className="hidden lg:inline">{count} people are waiting · No spam, one message when we launch.</span>
+        No spam, one message when we launch.
       </p>
     </>
   )

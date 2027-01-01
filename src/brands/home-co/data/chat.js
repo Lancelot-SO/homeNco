@@ -1,5 +1,5 @@
-// Copy and scripted answers for the support chat. It is a local mock: nothing is sent anywhere,
-// replies are picked by keyword, and the real conversation continues on WhatsApp.
+// Copy and ready answers for the help chat. It answers common questions by keyword, says so, and hands the
+// conversation to the team on WhatsApp; nothing typed here is sent to anyone.
 import { whatsappNumber } from './basket'
 import { formatPrice } from './home'
 
@@ -8,43 +8,28 @@ export const chatCopy = {
   launcherClose: 'Close chat',
   title: 'HOME & CO. support',
   avatar: 'H&C',
-  status: 'Online · replies in about 5 minutes',
-  statusShort: 'Online',
+  status: 'Quick answers · our team is on WhatsApp',
+  statusShort: 'Quick answers',
   close: 'Close chat',
   placeholder: 'Type a message',
   placeholderShort: 'Message',
   inputLabel: 'Message',
   send: 'Send',
-  typing: 'Support is typing…',
+  typing: 'Finding an answer…',
   quickRepliesLabel: 'Quick replies',
   continueOnWhatsApp: 'Continue on WhatsApp',
   whatsAppNote: 'opens on your phone',
   viewProduct: 'View on HOME & CO.',
 }
 
-export const chatStorageKey = 'homeco.chat.v1'
+export const chatStorageKey = 'homeco.chat.v2'
 export const replyDelay = 1100
 
 export const quickReplies = ['Pay with MoMo', 'Pay on delivery?', 'Track my order']
 
-// The conversations drawn in the design, used as the history a visitor first sees.
-// `{name}` becomes the shopper's first name. The desktop panel and the mobile screen draw different ones.
-export const seededConversation = {
-  desktop: [
-    { from: 'support', text: 'Hi {name} 👋 Thanks for choosing HOME & CO. How can we help?', time: '10:41' },
-    { from: 'user', text: 'Hi, I’d like to order the Honeycomb Stainless Wok, 32cm (GHS 680). Delivery to Tema, please.', time: '10:42' },
-    { from: 'support', text: 'Great choice! That’s GHS 680 + GHS 25 delivery = GHS 705. We’ll send a MoMo payment request to this number now, and your wok arrives tomorrow.', time: '10:41' },
-  ],
-  mobile: [
-    { from: 'user', text: 'Hi! Is the 32cm wok still in stock for same-day to East Legon?', time: '10:40' },
-    { from: 'support', text: 'Hi {name}, yes. Order before 12pm and it arrives today for GHS 25.', time: '10:41' },
-    { from: 'support', text: 'Here’s the link: homeandco.com.gh/wok-32', time: '10:41' },
-    { from: 'user', text: 'Thank you!', time: '10:42' },
-  ],
-}
-
-// Product the mobile frame attaches to its conversation; on a product page the page's own product is shown instead.
-export const seededProductSlug = 'honeycomb-stainless-wok'
+// What a visitor first sees. `{name}` becomes the shopper's first name.
+// The key bumped to v2 so nobody keeps the sample conversation the chat used to open with.
+export const greeting = 'Hi {name} 👋 Ask about stock, delivery, payment, returns or an order and I’ll answer straight away. For anything else, our team is on WhatsApp.'
 
 export const chatWhatsAppLink = (product) =>
   `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(product ? `Hello HOME & CO., I have a question about the ${product.name} (${formatPrice(product.price)}).` : 'Hello HOME & CO., I have a question.')}`

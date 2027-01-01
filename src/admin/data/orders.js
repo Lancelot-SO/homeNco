@@ -1,3 +1,4 @@
+import { supabase } from '../../shared/lib/supabase'
 import airFryer from '../assets/images/products/air-fryer.png'
 import kettle from '../assets/images/products/kettle.png'
 import knifeBlock from '../assets/images/products/knife-block.png'
@@ -150,7 +151,7 @@ export const orderAction = (order) => {
     case 'packed':
       return { label: 'Assign rider', kind: 'assign' }
     case 'on-hold':
-      return { label: 'Send reminder', kind: 'notice', notice: `Payment reminder sent to ${order.customer.name} on WhatsApp.` }
+      return { label: 'View order', kind: 'link', to: `/admin/orders/${order.id}` }
     case 'out-for-delivery':
       return { label: 'Track', kind: 'link', to: '/admin/delivery/tracking' }
     case 'return-requested':
@@ -178,12 +179,23 @@ export const formatGhsExact = (amount) => `GHS ${amount.toLocaleString('en-GB', 
 export const itemCount = ({ items }) => items.reduce((sum, item) => sum + item.qty, 0)
 export const itemsLabel = (order) => `${itemCount(order)} item${itemCount(order) === 1 ? '' : 's'}`
 
-// How an order travels. `short` is the filter chip; `expected` is what the order page shows until it arrives.
+// How an order travels, by its code. `short` is the filter chip. What an order was charged and promised is on the
+// order itself (`deliveryInfo`); the fees staff pick from for a new order come from the delivery settings.
 export const deliveryMethods = {
-  'same-day': { short: 'Same-day', label: 'Same-day', fee: 25, expected: 'Today, by 7pm', slipExpected: 'Sat 28 Nov' },
-  standard: { short: 'Standard', label: 'Standard', fee: 30, expected: 'Mon 30 Nov – Thu 3 Dec', slipExpected: 'Mon 30 Nov' },
-  express: { short: 'Express', label: 'Nationwide express', fee: 45, expected: 'Tue 1 Dec – Wed 2 Dec', slipExpected: 'Tue 1 Dec', courier: 'VIP Courier' },
-  pickup: { short: 'Pickup', label: 'Pickup', fee: 0, expected: 'Ready at the Spintex store', slipExpected: 'Sat 28 Nov' },
+  'same-day': { short: 'Same-day', label: 'Same-day' },
+  standard: { short: 'Standard', label: 'Standard' },
+  express: { short: 'Express', label: 'Nationwide express' },
+  pickup: { short: 'Pickup', label: 'Pickup' },
+}
+
+// The delivery options a store offers, for an order staff enter by hand: [{ value, label, fee }] where `fee`
+// is for a basket of `subtotal`. Read from the same settings the shop's checkout uses.
+export async function loadDeliveryChoices(storeId) {
+  const { data, error } = await supabase.rpc('delivery_settings', { p_store: storeId })
+  if (error || !data) return []
+  return (data.options ?? [])
+    .filter((option) => option.is_active)
+    .map((option) => ({ value: option.code, label: option.name, fee: (subtotal) => (option.fee === null ? (subtotal >= Number(data.free_from) ? 0 : Number(data.standard_fee)) : Number(option.fee)) }))
 }
 
 // An order names its method in `delivery`; otherwise it follows where the customer lives.

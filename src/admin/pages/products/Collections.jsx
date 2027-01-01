@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import plusIcon from '../../assets/icons/plus-white-16.svg'
 import Button from '../../components/Button'
+import Checkbox from '../../components/Checkbox'
 import Field from '../../components/Field'
 import Modal, { ModalActions } from '../../components/Modal'
 import PageHeader from '../../components/PageHeader'
@@ -12,14 +13,19 @@ import { card } from '../../components/styles'
 import { table } from '../../components/table'
 import { deleteCollection, loadCollections, saveCollection } from '../../data/merchandising'
 import { collectionStatuses, collectionTypes } from '../../data/productsMerchandising'
+import { useCatalogue } from '../../data/productsStore'
 import { useAdmin } from '../../session/admin'
 
 const statusOptions = Object.entries(collectionStatuses).map(([value, status]) => ({ value, label: status.label }))
-const blank = { name: '', note: '', type: 'Automatic', rule: '', products: '', status: 'draft' }
+const blank = { name: '', note: '', type: 'Manual', rule: '', productIds: [], status: 'draft' }
 
 // Add or edit one collection or bundle. Deleting asks first, inside the same dialog.
-function CollectionModal({ collection, onSave, onDelete, onClose }) {
-  const [values, setValues] = useState(collection ? { ...collection, products: String(collection.products) } : blank)
+function CollectionModal({ collection, products, onSave, onDelete, onClose }) {
+  const [values, setValues] = useState(collection ? { ...collection } : blank)
+  const [search, setSearch] = useState('')
+  const chosen = values.productIds
+  const toggle = (id) => setValues({ ...values, productIds: chosen.includes(id) ? chosen.filter((entry) => entry !== id) : [...chosen, id] })
+  const listed = products.filter((product) => product.name.toLowerCase().includes(search.trim().toLowerCase()))
   const [errors, setErrors] = useState({})
   const [confirming, setConfirming] = useState(false)
   const set = (key) => (event) => setValues({ ...values, [key]: event.target ? event.target.value : event })
@@ -28,11 +34,9 @@ function CollectionModal({ collection, onSave, onDelete, onClose }) {
     event.preventDefault()
     const found = {}
     if (!values.name.trim()) found.name = 'Enter a name.'
-    if (!values.rule.trim()) found.rule = values.type === 'Bundle' ? 'Say which products are in the bundle.' : 'Say which products belong here.'
-    if (values.products.trim() && !/^\d+$/.test(values.products.trim())) found.products = 'Enter a whole number.'
     setErrors(found)
     if (Object.keys(found).length) return
-    onSave({ ...values, name: values.name.trim(), note: values.note.trim(), rule: values.rule.trim(), products: Number(values.products) || 0 })
+    onSave({ ...values, name: values.name.trim(), note: values.note.trim(), rule: values.rule.trim() || 'Hand-picked' })
   }
 
   if (confirming)
@@ -51,7 +55,7 @@ function CollectionModal({ collection, onSave, onDelete, onClose }) {
     )
 
   return (
-    <Modal title={collection ? `Edit ${collection.name}` : 'New collection'} subtitle="Groups used on the homepage banners and bundle deals." onClose={onClose} width="max-w-[520px]">
+    <Modal title={collection ? `Edit ${collection.name}` : 'New collection'} subtitle="Live collections have their own page on the shop." onClose={onClose} width="max-w-[520px]">
       <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
         <Field label="Name" value={values.name} onChange={set('name')} error={errors.name} placeholder="Upgrade your kitchen" autoComplete="off" />
         <Field label="Where it shows, or the bundle deal" value={values.note} onChange={set('note')} placeholder="Homepage banner" autoComplete="off" />
@@ -59,8 +63,24 @@ function CollectionModal({ collection, onSave, onDelete, onClose }) {
           <SelectField label="Type" value={values.type} onChange={set('type')} options={collectionTypes} />
           <SelectField label="Status" value={values.status} onChange={set('status')} options={statusOptions} />
         </div>
-        <Field label={values.type === 'Bundle' ? 'Products in the bundle' : 'Rule'} value={values.rule} onChange={set('rule')} error={errors.rule} placeholder={values.type === 'Bundle' ? 'Wok, pan, utensils, stockpot' : 'Added in the last 30 days'} autoComplete="off" />
-        <Field label="Number of products" inputMode="numeric" value={values.products} onChange={set('products')} error={errors.products} placeholder="0" />
+        <fieldset className="flex flex-col gap-2">
+          <legend className="flex w-full items-center justify-between text-[13px] font-semibold text-[#111]">
+            Products
+            <span className="font-normal text-[#6b6b6b]">{chosen.length} chosen</span>
+          </legend>
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search products" placeholder="Search products" className="rounded-[10px] border border-line bg-white px-3 py-2 text-[13px] text-[#111] outline-none placeholder:text-[#6b6b6b] focus:border-brand" />
+          <ul className="flex max-h-[220px] flex-col overflow-y-auto rounded-[12px] border border-line">
+            {listed.map((product) => (
+              <li key={product.uuid} className="border-b border-line px-3 py-2 last:border-b-0">
+                <Checkbox size="sm" checked={chosen.includes(product.uuid)} onChange={() => toggle(product.uuid)}>
+                  {product.name}
+                </Checkbox>
+              </li>
+            ))}
+            {listed.length === 0 && <li className="px-3 py-3 text-[13px] text-[#6b6b6b]">No products match.</li>}
+          </ul>
+          <p className="text-[12px] text-[#6b6b6b]">The shop shows them in the order you tick them.</p>
+        </fieldset>
         <ModalActions>
           {collection ? (
             <Button variant="secondary" className="text-[#b42318]" onClick={() => setConfirming(true)}>
@@ -80,6 +100,8 @@ function CollectionModal({ collection, onSave, onDelete, onClose }) {
 
 function Collections() {
   const { storeId } = useAdmin()
+  const catalogue = useCatalogue()
+  const products = catalogue.products.filter((product) => product.storeId === storeId && product.uuid)
   // null until read.
   const [loaded, setRows] = useState(null)
   const [failed, setFailed] = useState('')
@@ -199,6 +221,7 @@ function Collections() {
       </div>
       {editing && (editing === 'new' || current) && (
         <CollectionModal
+          products={products}
           key={editing}
           collection={current}
           onClose={() => setEditing(null)}

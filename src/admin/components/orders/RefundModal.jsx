@@ -79,7 +79,7 @@ function RefundModal({ order, onClose, onRefunded }) {
       </div>
       <div className="flex flex-col gap-1 rounded-[12px] bg-[#f5f5f5] p-[14px]">
         <p className="text-[13px] font-semibold text-[#111]">Refund to {method} via Paystack</p>
-        <p className="text-[12px] text-[#4a4a4a]">Card refunds take 5–10 working days. MoMo refunds arrive within 24 hours. The customer gets a WhatsApp and email.</p>
+        <p className="text-[12px] text-[#4a4a4a]">Card refunds take 5–10 working days. MoMo refunds arrive within 24 hours.</p>
       </div>
       <Checkbox size="sm" checked={restock} onChange={setRestock} className="self-start">
         Put the {things} back in stock after inspection

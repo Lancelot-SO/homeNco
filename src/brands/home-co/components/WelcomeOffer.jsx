@@ -2,6 +2,7 @@ import { useState } from 'react'
 import closeIcon from '../assets/icons/close-17.svg'
 import casserole from '../assets/images/welcome-offer-casserole.png'
 import { parseContact, welcomeOffer } from '../data/overlays'
+import { subscribe } from '../data/signups'
 import Icon from '../../../shared/components/Icon'
 import Dialog from './Dialog'
 import { primaryButton, textButton } from './overlayStyles'
@@ -11,8 +12,8 @@ function WelcomeOffer({ onClose, onClaim }) {
   const [error, setError] = useState('')
   const [claimed, setClaimed] = useState(null)
 
-  // Mock submit: nothing is sent until the offer is wired to the backend.
-  const onSubmit = (event) => {
+  // The contact joins the list and the code is shown straight away, since no message is sent.
+  const onSubmit = async (event) => {
     event.preventDefault()
     const parsed = parseContact(contact)
     if (!parsed) {
@@ -20,6 +21,11 @@ function WelcomeOffer({ onClose, onClaim }) {
       return
     }
     setError('')
+    const failed = await subscribe(parsed.value, 'welcome')
+    if (failed) {
+      setError(failed)
+      return
+    }
     setClaimed(parsed)
     onClaim()
   }
@@ -49,8 +55,7 @@ function WelcomeOffer({ onClose, onClaim }) {
               {welcomeOffer.successTitle}
             </h2>
             <p role="status" className="text-[14px] leading-[1.5] break-words text-[#4a4a4a] lg:text-[15px]">
-              We’ll send your GHS 50 code to {claimed.value}
-              {claimed.type === 'whatsapp' ? ' on WhatsApp' : ''}. Use it at checkout on orders over GHS 300.
+              Enter <strong className="font-semibold text-[#111]">{welcomeOffer.code}</strong> at checkout for GHS 50 off your first order over GHS 300.
             </p>
             <button type="button" onClick={onClose} className={`w-full ${primaryButton}`}>
               Continue shopping
