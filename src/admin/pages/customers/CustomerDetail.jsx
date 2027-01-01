@@ -9,6 +9,7 @@ import TextAreaField from '../../components/TextAreaField'
 import { cityOf, firstNameOf, formatSpent, hasWhatsApp } from '../../data/customers'
 import { useCustomers } from '../../data/customersStore'
 import { formatMoney } from '../../data/payments'
+import { openWhatsApp } from '../../data/whatsapp'
 
 // This screen's cards are a little tighter than the list pages' (14px corners).
 const panel = 'rounded-[14px] border border-line bg-white'
@@ -167,9 +168,9 @@ function CustomerDetail() {
           firstName={firstNameOf(customer)}
           city={cityOf(customer)}
           onClose={() => setMessaging(false)}
-          onSend={() => {
+          onSend={({ text }) => {
             setMessaging(false)
-            setNotice(`Message sent to ${customer.name} on WhatsApp.`)
+            setNotice(openWhatsApp(customer.phone, text) ? `WhatsApp opened with your message for ${customer.name}. Press send there.` : `${customer.name} has no phone number to message.`)
           }}
         />
       )}

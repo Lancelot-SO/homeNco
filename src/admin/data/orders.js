@@ -150,7 +150,7 @@ export const orderAction = (order) => {
     case 'packed':
       return { label: 'Assign rider', kind: 'assign' }
     case 'on-hold':
-      return { label: 'Send reminder', kind: 'notice', notice: `Payment reminder sent to ${order.customer.name} on WhatsApp.` }
+      return { label: 'View order', kind: 'link', to: `/admin/orders/${order.id}` }
     case 'out-for-delivery':
       return { label: 'Track', kind: 'link', to: '/admin/delivery/tracking' }
     case 'return-requested':

@@ -7,6 +7,7 @@ import { formatGhsExact, itemCount, itemsLabel, orderSummary, paymentMethodLabel
 import { cancelReasons, nowLabel } from '../../data/ordersDetail'
 import { useAdmin } from '../../session/admin'
 import { useOrders } from '../../session/orders'
+import { openWhatsApp } from '../../data/whatsapp'
 
 // Asks before cancelling an order. A paid order is refunded in full; Paystack keeps its fee.
 // `onCancelled()` runs after the order is updated.
@@ -25,13 +26,13 @@ function CancelOrderModal({ order, onClose, onCancelled }) {
       cancelledAt: nowLabel,
       payment: paid ? { ...order.payment, status: 'refunded', refundedAmount: orderSummary(order).paid, refundedAt: nowLabel } : order.payment,
       activity: [...(order.activity ?? []), { by: user.name, text: `Cancelled the order · ${reason}`, at: nowLabel }],
-      messages: notify ? [...(order.messages ?? []), { text: `Your order ${order.id} has been cancelled.${paid ? ` ${formatGhsExact(refund)} is on its way back to you.` : ''}`, at: nowLabel }] : order.messages,
     })
+    if (notify) openWhatsApp(order.customer.phone, `Hi ${order.customer.name.split(' ')[0]}, your order ${order.id} has been cancelled.${paid ? ` ${formatGhsExact(refund)} will be refunded to you.` : ''}`)
     onCancelled()
   }
 
   return (
-    <Modal title={`Cancel ${order.id}?`} subtitle={paid ? 'The customer will be refunded and told on WhatsApp.' : 'Nothing has been paid, so there is nothing to refund.'} onClose={onClose}>
+    <Modal title={`Cancel ${order.id}?`} subtitle={paid ? 'The refund is recorded here; send the money back from your payment account.' : 'Nothing has been paid, so there is nothing to refund.'} onClose={onClose}>
       <SelectField label="Reason" value={reason} onChange={setReason} options={cancelReasons} />
       <div className="flex flex-col gap-5">
         {paid && (
@@ -49,7 +50,7 @@ function CancelOrderModal({ order, onClose, onCancelled }) {
         </ModalRow>
       </div>
       <Checkbox size="sm" checked={notify} onChange={setNotify} className="self-start">
-        Send the customer a WhatsApp message
+        Open WhatsApp to tell the customer
       </Checkbox>
       <ModalActions>
         <Button variant="secondary" onClick={onClose}>

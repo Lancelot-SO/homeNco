@@ -8,7 +8,6 @@ import Checkbox from '../../components/Checkbox'
 import Field from '../../components/Field'
 import PageHeader from '../../components/PageHeader'
 import SelectField from '../../components/SelectField'
-import Toggle from '../../components/Toggle'
 import AffixField from '../../components/discounts/AffixField'
 import { useDiscounts } from '../../components/discounts/discounts'
 import { card, focusRing } from '../../components/styles'
@@ -19,7 +18,6 @@ import { useAdmin } from '../../session/admin'
 import DiscountMissing from './DiscountMissing'
 
 const heading = 'text-[16px] font-semibold text-[#111]'
-const subscribers = '2,148'
 
 // Create a discount (/discounts/new) or edit one (/discounts/:code/edit): the same form either way.
 function DiscountEditor() {
@@ -35,7 +33,6 @@ function EditorForm({ existing, taken, onSave }) {
   const navigate = useNavigate()
   const { storeId } = useAdmin()
   const [form, setForm] = useState(existing ? formFromDiscount(existing) : { ...emptyDiscountForm, stores: [storeId] })
-  const [announce, setAnnounce] = useState(!existing)
   const [errors, setErrors] = useState({})
   const back = existing ? `/admin/discounts/${existing.code}` : '/admin/discounts'
 
@@ -165,16 +162,6 @@ function EditorForm({ existing, taken, onSave }) {
                 </li>
               ))}
             </ul>
-          </section>
-          <section aria-labelledby="admin-discount-share" className={`${card} flex flex-col gap-4 p-6`}>
-            <h2 id="admin-discount-share" className={heading}>
-              Share
-            </h2>
-            <p className="text-[13px] text-[#4a4a4a]">Send to {subscribers} WhatsApp subscribers when it starts</p>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[13px] font-semibold text-[#111]">Announce on WhatsApp</span>
-              <Toggle checked={announce} onChange={setAnnounce} aria-label="Announce on WhatsApp" />
-            </div>
           </section>
         </div>
       </div>

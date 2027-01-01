@@ -13,6 +13,7 @@ import { useRiders } from '../../data/ridersStore'
 import { useAdmin } from '../../session/admin'
 import { useOrders } from '../../session/orders'
 import BottomSheet from '../BottomSheet'
+import { openWhatsApp } from '../../data/whatsapp'
 
 // Hands one order, or several from the list's bulk bar, to a rider and moves them to "Out for delivery".
 // `onAssigned(rider)` runs after the orders are updated. On phones it is a bottom sheet with the suggested rider first;
@@ -36,9 +37,10 @@ function AssignForm({ riders, orders, onClose, onAssigned }) {
         rider: { name: rider.name, initials: rider.initials, note: note.trim() },
         dispatchedAt: nowLabel,
         activity: [...(order.activity ?? []), { by: user.name, text: `Assigned ${rider.name}`, at: nowLabel }],
-        messages: notify ? [...(order.messages ?? []), { text: `Your rider is ${rider.name}. They will call you before they arrive.`, at: nowLabel }] : order.messages,
       }),
     )
+    // One order: WhatsApp opens with the rider's details for its customer. Several are told one by one from each order.
+    if (notify && orders.length === 1) openWhatsApp(orders[0].customer.phone, `Hi ${orders[0].customer.name.split(' ')[0]}, your order ${orders[0].id} is on its way with ${rider.name}. They will call you before they arrive.`)
     onAssigned(rider)
   }
 
@@ -95,9 +97,11 @@ function AssignForm({ riders, orders, onClose, onAssigned }) {
         })}
       </div>
       <Field label="Note for rider" value={note} onChange={(event) => setNote(event.target.value)} inputClassName="rounded-[12px]" />
-      <Checkbox size="sm" checked={notify} onChange={setNotify} className="self-start">
-        Send the customer a WhatsApp with rider details
-      </Checkbox>
+      {orders.length === 1 && (
+        <Checkbox size="sm" checked={notify} onChange={setNotify} className="self-start">
+          Open WhatsApp to send the customer the rider’s details
+        </Checkbox>
+      )}
       <ModalActions>
         <Button variant="secondary" onClick={onClose}>
           Cancel

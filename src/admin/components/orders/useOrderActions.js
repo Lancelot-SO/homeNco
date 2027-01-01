@@ -4,13 +4,14 @@ import { orderStatuses, orderSummary } from '../../data/orders'
 import { nowLabel } from '../../data/ordersDetail'
 import { useAdmin } from '../../session/admin'
 import { useOrders } from '../../session/orders'
+import { openWhatsApp } from '../../data/whatsapp'
 
 // What staff can do to one order, shared by the desktop and phone order pages.
 //   notice, setNotice    the confirmation line
 //   dialog, setDialog    'assign', 'refund', 'cancel' or null (see OrderDialogs)
 //   next                 { label, icon?, run } for the one thing to do next, or undefined
 //   returned             the return to review, when the customer asked for one
-//   sendUpdate()         sends the customer a WhatsApp update
+//   sendUpdate()         opens WhatsApp with an update for the customer, ready to send
 //   log(text)            the order's activity with one more entry by the signed-in member of staff
 //   closed, refundable, canAssign
 export function useOrderActions(order, initialNotice = '') {
@@ -30,8 +31,9 @@ export function useOrderActions(order, initialNotice = '') {
   }
   const sendUpdate = () => {
     const text = `Hi ${order.customer.name.split(' ')[0]}, your order ${order.id} is ${orderStatuses[order.status].label.toLowerCase()}. We’ll message you again when that changes.`
-    updateOrder(order.id, { messages: [...(order.messages ?? []), { text, at: nowLabel }], activity: log('Sent a WhatsApp update') })
-    setNotice(`WhatsApp update sent to ${order.customer.name}.`)
+    if (!openWhatsApp(order.customer.phone, text)) return setNotice(`${order.customer.name} has no phone number to message.`)
+    updateOrder(order.id, { messages: [...(order.messages ?? []), { text, at: nowLabel }], activity: log('Opened WhatsApp with an update') })
+    return setNotice(`WhatsApp opened with an update for ${order.customer.name}. Press send there.`)
   }
 
   // The one thing to do next, which depends on how far the order has got.
@@ -39,7 +41,11 @@ export function useOrderActions(order, initialNotice = '') {
     new: { label: 'Accept order', run: () => move({ status: 'paid' }, 'Accepted the order', `${order.id} accepted. It is ready to pack.`) },
     paid: { label: 'Mark packed', run: () => move({ status: 'packed', packedAt: nowLabel }, 'Marked the order as packed', `${order.id} marked as packed.`) },
     packed: { label: 'Assign rider', icon: truckWhite, run: () => setDialog('assign') },
-    'on-hold': { label: 'Send payment reminder', run: () => move({}, 'Sent a payment reminder', `Payment reminder sent to ${order.customer.name} on WhatsApp.`) },
+    'on-hold': { label: 'Send payment reminder', run: () =>
+        openWhatsApp(order.customer.phone, `Hi ${order.customer.name.split(' ')[0]}, your order ${order.id} is waiting for payment. Reply here if you need help finishing it.`)
+          ? move({}, 'Opened WhatsApp with a payment reminder', `WhatsApp opened with a payment reminder for ${order.customer.name}. Press send there.`)
+          : setNotice(`${order.customer.name} has no phone number to message.`),
+    },
     'out-for-delivery': { label: 'Mark delivered', run: () => move({ status: 'delivered', deliveredAt: nowLabel }, 'Marked the order as delivered', `${order.id} marked as delivered.`) },
   }[order.status]
   const returned = order.status === 'return-requested' ? getReturn(order.id) : undefined

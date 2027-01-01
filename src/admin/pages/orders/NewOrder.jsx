@@ -98,7 +98,7 @@ function NewOrder() {
       setNotice(order.error)
       return
     }
-    navigate(`/admin/orders/${order.id}`, { state: { notice: draft.payment === 'link' ? `Order created. Payment link sent to ${draft.name.trim()} on WhatsApp.` : `Order created. ${draft.name.trim()} was told on WhatsApp.` } })
+    navigate(`/admin/orders/${order.id}`, { state: { notice: `Order created. Use “Send update” to tell ${draft.name.trim()} on WhatsApp.` } })
   }
 
   return (
@@ -116,7 +116,7 @@ function NewOrder() {
           </>
         }
       >
-        Enter an order a customer placed by chat. They’ll get a payment link by WhatsApp.
+        Enter an order a customer placed by chat.
       </PageHeader>
       <p role="status" className={notice ? '-my-2 text-[13px] font-medium text-[#027a48]' : 'sr-only'}>
         {notice}
@@ -287,7 +287,7 @@ function NewOrder() {
             {draft.payment === 'paid' && <Field label="Transfer reference" autoComplete="off" value={draft.reference} onChange={(event) => set({ reference: event.target.value })} error={shown('reference')} placeholder="From the customer’s MoMo or bank message" />}
           </section>
           <section className={`${card} flex flex-col gap-4 p-6`}>
-            <h2 className="text-[16px] font-semibold text-[#111]">WhatsApp preview</h2>
+            <h2 className="text-[16px] font-semibold text-[#111]">Message to send on WhatsApp</h2>
             <p className="rounded-[14px] bg-[#dbf7e0] p-[14px] text-[13px] break-words text-[#111]">{message}</p>
           </section>
         </div>
