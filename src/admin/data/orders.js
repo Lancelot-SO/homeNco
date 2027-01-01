@@ -24,7 +24,8 @@ const line = (product, qty = 1, price) => ({ ...orderProducts[product], qty, ...
 // Order status, in the order an order moves through them. `tone` is a StatusPill tone.
 export const orderStatuses = {
   new: { label: 'New', tone: 'highlight' },
-  paid: { label: 'Paid', tone: 'success' },
+  // The key is 'paid' from the designs; the order has been accepted, whether or not it is paid (see paymentPill).
+  paid: { label: 'Accepted', tone: 'success' },
   packed: { label: 'Packed', tone: 'neutral' },
   'on-hold': { label: 'On hold', tone: 'neutral' },
   'out-for-delivery': { label: 'Out for delivery', tone: 'info' },
@@ -110,7 +111,7 @@ export const seedOrders = [...designed, ...older]
 export const orderTabs = [
   { id: 'all', label: 'All', matches: () => true },
   { id: 'new', label: 'New', matches: (order) => order.status === 'new' },
-  { id: 'paid', label: 'Paid', matches: (order) => order.status === 'paid' },
+  { id: 'paid', label: 'Accepted', matches: (order) => order.status === 'paid' },
   { id: 'packed', label: 'Packed', matches: (order) => order.status === 'packed' },
   { id: 'out-for-delivery', label: 'Out for delivery', matches: (order) => order.status === 'out-for-delivery' },
   { id: 'delivered', label: 'Delivered', matches: (order) => order.status === 'delivered' },

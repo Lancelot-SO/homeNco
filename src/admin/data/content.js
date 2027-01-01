@@ -142,3 +142,7 @@ export const seoServices = [
 
 // "about-us" from "About Us": ids for things staff add.
 export const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+// The HOME & CO. pages whose wording can be edited (Content → Pages → Edit text). Kept here, not read from the
+// shop's files (brands/home-co/data/pageText.js), because the admin must not load those: see pages/content/PageTextLoader.jsx.
+export const editablePageIds = ['about', 'help', 'delivery', 'returns', 'privacy', 'terms', 'contact']
