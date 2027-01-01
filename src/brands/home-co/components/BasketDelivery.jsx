@@ -1,12 +1,13 @@
 import truckMobileIcon from '../assets/icons/basket-m-truck-green-15.svg'
 import truckIcon from '../assets/icons/basket-truck-16.svg'
-import { deliveryArea, deliveryEstimate, formatMoney } from '../data/basket'
+import { formatMoney } from '../data/basket'
+import { basketDeliveryEstimate } from '../data/deliveryNotes'
 import Icon from '../../../shared/components/Icon'
 
 // Progress towards free delivery, shown above the basket lines.
 function BasketDelivery({ totals }) {
   const { freeDelivery, toFreeDelivery, deliveryProgress } = totals
-  const more = `Add ${formatMoney(toFreeDelivery)} more for free delivery to ${deliveryArea}`
+  const more = `Add ${formatMoney(toFreeDelivery)} more for free delivery`
 
   return (
     <div className="flex flex-col gap-2 rounded-[10px] border border-line bg-white px-[14px] py-3 lg:gap-2.5 lg:rounded-[12px] lg:px-6 lg:py-5">
@@ -14,8 +15,8 @@ function BasketDelivery({ totals }) {
         <Icon src={truckIcon} mobileSrc={truckMobileIcon} />
         {freeDelivery ? (
           <>
-            <span className="lg:hidden">Free delivery to {deliveryArea} unlocked</span>
-            <span className="hidden lg:inline">You’ve unlocked free delivery to {deliveryArea}</span>
+            <span className="lg:hidden">Free delivery unlocked</span>
+            <span className="hidden lg:inline">You’ve unlocked free delivery</span>
           </>
         ) : (
           more
@@ -31,7 +32,7 @@ function BasketDelivery({ totals }) {
       >
         <div className="h-full rounded-[4px] bg-[#039855] transition-[width] duration-300" style={{ width: `${deliveryProgress * 100}%` }} />
       </div>
-      <p className="hidden text-[12px] leading-[1.4] text-[#5b5853] lg:block">{deliveryEstimate}</p>
+      <p className="hidden text-[12px] leading-[1.4] text-[#5b5853] lg:block">{basketDeliveryEstimate(totals.subtotal)}</p>
     </div>
   )
 }

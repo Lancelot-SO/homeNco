@@ -27,8 +27,6 @@ import { getProduct } from './products'
 
 const round = (amount) => Math.round(amount * 100) / 100
 
-export const deliveryArea = 'East Legon'
-export const deliveryEstimate = 'Arrives Thu 26 Nov · or today with same-day (GHS 25)'
 export const whatsappNumber = '233207386135'
 export const whatsappDisplay = '+233 20 738 6135'
 export const paymentMethods = ['MTN MoMo', 'Telecel Cash', 'AT Money', 'Visa', 'Mastercard', 'Bank transfer', 'Pay with USSD']
