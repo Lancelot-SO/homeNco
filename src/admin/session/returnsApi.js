@@ -46,7 +46,8 @@ const toReturn = (row) => {
     delivered: order.delivered_at ? day(order.delivered_at) : '—',
     daysSinceDelivery: order.delivered_at ? daysAgoOf(new Date(order.delivered_at), requested) : 0,
     quote: row.details ?? '',
-    photos: (row.photos ?? []).length,
+    // The customer's photos of the items, as web addresses.
+    photos: (row.photos ?? []).map((path) => supabase.storage.from('review-photos').getPublicUrl(path).data.publicUrl),
     pickup: {
       address: [address.address_line, address.city].filter(Boolean).join(', ') || '—',
       partner: row.method === 'drop_off' ? 'Customer brings it to the store' : 'To be arranged',

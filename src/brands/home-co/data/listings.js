@@ -184,45 +184,30 @@ const bundlePromo = bundles[0] ? { bundle: bundles[0], image: lifestyleCooking }
 
 /* ---------- 1.4 Deals ---------- */
 
-// The sale ends at midnight on the coming Sunday.
-export const dealsEndTime = (now = new Date()) => {
-  const end = new Date(now)
-  end.setHours(24, 0, 0, 0)
-  while (end.getDay() !== 1) end.setDate(end.getDate() + 1)
-  return end
-}
+// Every product with a price cut, the biggest saving first.
+const savingOf = (item) => 1 - item.price / item.oldPrice
+export const deals = listingCatalogue
+  .filter((item) => item.oldPrice > item.price)
+  .map((item) => pick(item.slug, { tag: 'Deal' }))
+  .sort((a, b) => savingOf(b) - savingOf(a))
 
+// The Deals page's banner, worded from what is on sale. A sale staff have scheduled (a banner linking to
+// /deals with an end date, see data/siteContent.js) replaces the wording and adds its countdown.
+const biggestSaving = deals.length ? Math.round(savingOf(deals[0]) * 100) : 0
 export const dealsHero = {
-  tag: 'Kitchen Appliance Week',
+  tag: 'On sale now',
   title: 'Big Kitchen Savings,',
-  highlight: 'Up to 30% Off.',
-  text: 'Air fryers, blenders, kettles and rice cookers. Ends Sunday at midnight.',
+  highlight: biggestSaving ? `Up to ${biggestSaving}% Off.` : 'Every Week.',
+  text: deals.length ? `${deals.length} product${deals.length === 1 ? '' : 's'} marked down across the shop, while stock lasts.` : 'New offers are added often. Check back soon.',
   image: airFryer,
 }
-
-// Every discounted product: the featured ones first, then the rest.
-const featuredDeals = [
-  pick('digital-air-fryer', { tag: 'Deal' }),
-  pick('stainless-electric-kettle', { tag: 'Deal' }),
-  pick('electric-rice-cooker', { tag: 'Ending soon', endingSoon: true }),
-  pick('non-stick-frying-pan-28cm'),
-  pick('6-piece-knife-block'),
-  pick('ribbed-tumblers-set-of-4'),
-  pick('silicone-utensil-set'),
-].filter(Boolean)
-
-export const deals = [
-  ...featuredDeals,
-  ...Object.keys(catalogue).filter((slug) => !featuredDeals.some((item) => item.slug === slug)).map((slug) => pick(slug)),
-].filter((item) => item.oldPrice)
 
 export const dealTabs = [
   { id: 'all', label: 'All deals', mobileLabel: 'All', match: () => true },
   { id: 'appliances', label: 'Appliances', match: (item) => item.category === 'Appliances' },
   { id: 'cookware', label: 'Cookware', match: (item) => item.category === 'Cookware' },
-  { id: 'bundles', label: 'Bundles', bundlesOnly: true },
+  ...(bundles.length ? [{ id: 'bundles', label: 'Bundles', bundlesOnly: true }] : []),
   { id: 'under-300', label: 'Under GHS 300', match: (item) => item.price < 300 },
-  { id: 'ending-soon', label: 'Ending soon', match: (item) => Boolean(item.endingSoon) },
 ]
 
 /* ---------- 1.11 New arrivals and 1.13 Collection ---------- */

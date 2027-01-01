@@ -38,7 +38,6 @@ import ComingSoon from './pages/ComingSoon'
 import Compare from './pages/Compare'
 import Deals from './pages/Deals'
 import Home from './pages/Home'
-import HomePrevious from './pages/HomePrevious'
 import NewArrivals from './pages/NewArrivals'
 import OrderConfirmation from './pages/OrderConfirmation'
 import OrderDetail from './pages/OrderDetail'
@@ -63,7 +62,8 @@ export const homeCoRoutes = (
     </Route>
     <Route element={<Layout />}>
     <Route index element={<Home />} />
-    <Route path="home-classic" element={<HomePrevious />} />
+    {/* The earlier homepage design (pages/HomePrevious.jsx) showed sample prices; its address now opens the homepage. */}
+    <Route path="home-classic" element={<Navigate to="/" replace />} />
     <Route path="search" element={<Search />} />
     <Route path="deals" element={<Deals />} />
     <Route path="new-arrivals" element={<NewArrivals />} />

@@ -8,7 +8,7 @@ import utensilSet from '../assets/images/utensil-set.png'
 import vegetableChopper from '../assets/images/vegetable-chopper.jpg'
 import wokSet from '../assets/images/wok-set.jpg'
 import { bundleOffer, bundles as shopBundles } from './bundles'
-import { catalogueProduct } from './catalogue'
+import { catalogueCollections, catalogueProduct, catalogueProducts } from './catalogue'
 import { storeAddress, storeEmail, storeHours, whatsappDisplay } from './storeDetails'
 
 // `blend` multiplies a white-background photo into the grey tile.
@@ -56,23 +56,18 @@ const fromCatalogue = (entries) =>
 
 const desktopOnly = { desktopOnly: true }
 
-export const featuredProducts = fromCatalogue([
-  ['stainless-steel-stockpot'],
-  ['non-stick-frying-pan-28cm'],
-  ['6-piece-knife-block'],
-  ['glass-jug-blender'],
-  ['storage-jars-set-of-3', desktopOnly],
-  ['silicone-utensil-set', desktopOnly],
-])
+// The homepage's two product rows are the first six of the collections staff keep in the admin
+// (Products → Collections); phones show four. `fallback` fills a row whose collection is missing or empty.
+const homeRow = (collection, fallback) => {
+  const chosen = catalogueCollections().find((entry) => entry.slug === collection)?.products ?? []
+  const slugs = (chosen.length ? chosen : fallback()).filter(catalogueProduct).slice(0, 6)
+  return fromCatalogue(slugs.map((slug, index) => (index < 4 ? [slug] : [slug, desktopOnly])))
+}
 
-export const newArrivals = fromCatalogue([
-  ['vegetable-chopper'],
-  ['rotary-grater', desktopOnly],
-  ['honeycomb-wok-set', desktopOnly],
-  ['slow-juicer'],
-  ['portable-washing-machine'],
-  ['stackable-stool'],
-])
+export const featuredProducts = homeRow('best-sellers', () => ['stainless-steel-stockpot', 'non-stick-frying-pan-28cm', '6-piece-knife-block', 'glass-jug-blender', 'storage-jars-set-of-3', 'silicone-utensil-set'])
+
+// Without a "New arrivals" collection, whatever was added to the catalogue most recently.
+export const newArrivals = homeRow('new-arrivals', () => [...catalogueProducts()].sort((a, b) => (a.addedDaysAgo ?? 0) - (b.addedDaysAgo ?? 0)).map((product) => product.slug))
 
 // The bundle the home page's banner offers: the first one staff have made live, or none.
 export const bundle = shopBundles[0] && { ...shopBundles[0], ...bundleOffer(shopBundles[0]) }

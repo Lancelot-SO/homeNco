@@ -128,7 +128,11 @@ function ReturnRequestForm({ order }) {
 
   const addPhotos = (files) => {
     const room = returnPolicy.maxPhotos - photos.length
-    const added = files.slice(0, room).map((file) => ({ id: `${file.name}-${file.lastModified}-${Math.random()}`, name: file.name, url: URL.createObjectURL(file) }))
+    // Photos over 8 MB are left out: they are slow to send on a phone connection.
+    const added = files
+      .filter((file) => file.size <= 8 * 1024 * 1024)
+      .slice(0, room)
+      .map((file) => ({ id: `${file.name}-${file.lastModified}-${Math.random()}`, name: file.name, url: URL.createObjectURL(file), file }))
     setPhotos((current) => [...current, ...added])
   }
   const removePhoto = (id) => {
@@ -171,7 +175,7 @@ function ReturnRequestForm({ order }) {
     setBusy(true)
     let created
     try {
-      created = await createReturn({ orderId: order.id, items: selection, reason, note: '', method })
+      created = await createReturn({ orderId: order.id, items: selection, reason, note: '', method, photos: attached })
     } catch (failure) {
       setBusy(false)
       setStep(steps.length - 1)

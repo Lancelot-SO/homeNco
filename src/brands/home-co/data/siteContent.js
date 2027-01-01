@@ -33,6 +33,8 @@ export const defaultContent = {
   // Offer banners; none means the designed bundle banner shows instead.
   offers: [],
   seo: { title: 'HOME & CO. — Everything your home needs', description: '' },
+  // The sale the Deals page counts down to: { title, text, endsAt }, or none.
+  sale: null,
 }
 // The shorter line phones show while the hero still carries the designed wording.
 export const defaultHeroMobileText = 'Quality cookware, appliances and dining essentials, delivered across Ghana.'
@@ -61,7 +63,7 @@ async function refresh() {
   asked = true
   const [banners, menu, seo, sections, messages] = await Promise.all([
     // Only banners that are live right now, and only sections and messages that are switched on, are readable.
-    supabase.from('banners').select('placement, title, subtitle, cta_label, link, image_path, data').eq('store_id', 'home-co').order('position'),
+    supabase.from('banners').select('placement, title, subtitle, cta_label, link, image_path, ends_at, data').eq('store_id', 'home-co').order('position'),
     supabase.from('nav_links').select('label, link').eq('store_id', 'home-co').eq('menu', 'main').eq('is_visible', true).order('position'),
     supabase.from('seo_settings').select('title, description').eq('store_id', 'home-co').maybeSingle(),
     supabase.from('content_sections').select('key, data').eq('store_id', 'home-co').order('position'),
@@ -71,6 +73,8 @@ async function refresh() {
   const banner = banners.data.find((row) => row.placement === 'hero')
   const imageOf = (row) => (row.image_path ? fileUrl(row.image_path) : (offerImages[row.data?.asset] ?? null))
   const shown = sections.data.filter((row) => row.key !== 'announcement')
+  // A live banner that sends shoppers to the deals and has an end date is the sale the Deals page counts down to.
+  const sale = banners.data.find((row) => row.ends_at && (row.link ?? '').startsWith('/deals'))
   const next = {
     hero: banner?.title
       ? { title: banner.title, text: banner.subtitle || '', button: banner.cta_label || defaultContent.hero.button, link: banner.link || '/shop', image: banner.image_path ? fileUrl(banner.image_path) : null }
@@ -84,6 +88,7 @@ async function refresh() {
       .filter((row) => row.placement !== 'hero' && row.title)
       .map((row) => ({ title: row.title, text: row.subtitle || '', button: row.cta_label || 'Shop now', link: row.link || '/shop', image: imageOf(row), large: Boolean(row.data?.large) })),
     seo: { title: seo.data?.title || defaultContent.seo.title, description: seo.data?.description || '' },
+    sale: sale ? { title: sale.title, text: sale.subtitle || '', endsAt: sale.ends_at } : null,
   }
   if (JSON.stringify(next) === JSON.stringify(content)) return
   content = next
