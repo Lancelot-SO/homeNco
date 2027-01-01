@@ -8,6 +8,7 @@ import utensilSet from '../assets/images/utensil-set.png'
 import vegetableChopper from '../assets/images/vegetable-chopper.jpg'
 import wokSet from '../assets/images/wok-set.jpg'
 import { catalogueProduct } from './catalogue'
+import { storeAddress, storeEmail, storeHours, whatsappDisplay } from './storeDetails'
 
 // `blend` multiplies a white-background photo into the grey tile.
 // `cover` photos fill the tile; `crop` zooms in further (sizes are relative to the tile height).
@@ -104,7 +105,7 @@ export const footerColumns = [
   },
   {
     title: 'Contact',
-    lines: ['hello@homeandco.com.gh', '+233 20 738 6135', 'Accra, Ghana', 'Mon–Fri 8am–6pm · Sat 9am–2pm'],
+    lines: [storeEmail, whatsappDisplay, storeAddress, storeHours],
   },
 ]
 

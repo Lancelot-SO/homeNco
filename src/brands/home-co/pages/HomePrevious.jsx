@@ -17,13 +17,14 @@ import ClassicReviews from '../components/ClassicReviews'
 import Icon from '../../../shared/components/Icon'
 import { useCart } from '../../../shared/context/cart'
 import { formatPrice } from '../data/home'
+import { whatsappDisplay } from '../data/storeDetails'
 import { bestSellers, classicCategories, deal, instagram, offerBanner, offers, starterSet } from '../data/homeClassic'
 
 const services = [
   { title: 'Same-day delivery in Accra', text: 'Order before 12pm, Mon–Sat', icon: truckIcon },
   { title: 'Pay your way', text: 'MoMo, Telecel Cash, AT Money or card', icon: phoneIcon },
   { title: '7-day returns', text: 'Unused items, easy pickup', icon: returnsIcon },
-  { title: 'Help on WhatsApp', text: '+233 20 738 6135 · Mon–Sat', icon: chatIcon },
+  { title: 'Help on WhatsApp', text: whatsappDisplay, icon: chatIcon },
 ]
 
 const container = 'mx-auto max-w-[1728px] px-4 lg:px-10 2xl:px-14'

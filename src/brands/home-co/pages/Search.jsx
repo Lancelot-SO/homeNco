@@ -9,6 +9,7 @@ import Icon from '../../../shared/components/Icon'
 import MobilePageBar from '../components/MobilePageBar'
 import StoreProductCard from '../components/StoreProductCard'
 import { formatPrice } from '../data/home'
+import { whatsappNumber } from '../data/storeDetails'
 import { correctSpelling, popularCategories, recentSearches, searchProducts, splitMatch, suggestPhrases, youMightLike } from '../data/search'
 
 const searchUrl = (term) => `/search?q=${encodeURIComponent(term)}`
@@ -241,7 +242,7 @@ function NoResults({ query }) {
         <TermChips terms={desktopChips} label="Popular categories" className="hidden lg:flex" />
         <p className="hidden items-center gap-2.5 text-[14px] leading-[1.5] lg:flex">
           <span className="text-[#4a4a4a]">Looking for something we don’t stock?</span>
-          <a href="https://wa.me/233207386135" target="_blank" rel="noreferrer" className="font-semibold text-[#111] hover:text-brand">
+          <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noreferrer" className="font-semibold text-[#111] hover:text-brand">
             Ask us on WhatsApp
           </a>
         </p>

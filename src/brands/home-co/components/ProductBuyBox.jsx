@@ -7,6 +7,7 @@ import minusIcon from '../assets/icons/product-minus-14.svg'
 import plusIcon from '../assets/icons/product-plus-14.svg'
 import { formatPrice } from '../data/home'
 import { savingPercent } from '../data/products'
+import { whatsappNumber } from '../data/storeDetails'
 import Icon from '../../../shared/components/Icon'
 
 const maxQuantity = 10
@@ -14,7 +15,7 @@ const stepButton = 'rounded-md p-1 transition-colors hover:bg-[#f5f5f5] disabled
 const wideButton =
   'flex w-full items-center justify-between rounded-[10px] bg-[#1f1d1a] px-6 py-[14px] text-left whitespace-nowrap text-white transition-colors hover:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
 
-const whatsAppLink = (product) => `https://wa.me/233207386135?text=${encodeURIComponent(`Hello HOME & CO., I'd like to order the ${product.name}.`)}`
+const whatsAppLink = (product) => `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hello HOME & CO., I'd like to order the ${product.name}.`)}`
 
 // Desktop price bar with quantity, "Buy now", "Add to basket" and "Order on WhatsApp".
 // Out-of-stock products get a single "Notify me" button instead.

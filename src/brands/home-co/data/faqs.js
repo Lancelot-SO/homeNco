@@ -1,5 +1,6 @@
 // Mock content for the "Help & FAQs" page. Replace with Supabase queries in the backend phase.
 import { whatsappDisplay, whatsappNumber } from './basket'
+import { storeHours } from './storeDetails'
 
 export const faqCopy = {
   pageTitle: 'Help & FAQs',
@@ -12,8 +13,8 @@ export const faqCopy = {
   popularLabel: 'Popular searches',
   help: {
     title: 'Still need help?',
-    text: 'Our team is on WhatsApp Mon–Fri 8am–6pm and Sat 9am–2pm. We usually reply within 5 minutes.',
-    shortText: 'WhatsApp us Mon–Fri 8am–6pm, Sat 9am–2pm. We reply in about 5 minutes.',
+    text: `Our team is on WhatsApp ${storeHours}. We usually reply within 5 minutes.`,
+    shortText: `WhatsApp us ${storeHours}. We reply in about 5 minutes.`,
     action: 'Chat on WhatsApp',
   },
 }
@@ -37,7 +38,7 @@ export const defaultCategory = 'delivery'
 // An answer is a list of plain strings and links: { text, to } (a page) or { text, href } (WhatsApp).
 // The design only writes out the first delivery answer; every other question in the frames carries
 // this placeholder, which is kept where the shop's real answer isn't known yet.
-const askUs = ['Ask us on WhatsApp for the latest answer: ', { text: whatsappDisplay, href: faqWhatsAppLink }, ', Mon–Sat.']
+const askUs = ['Ask us on WhatsApp for the latest answer: ', { text: whatsappDisplay, href: faqWhatsAppLink }, '.']
 
 export const faqs = [
   {

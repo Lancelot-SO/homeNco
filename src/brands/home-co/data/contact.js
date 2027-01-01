@@ -5,6 +5,7 @@ import chatIcon from '../assets/icons/contact-chat-white-16.svg'
 import infoIcon from '../assets/icons/contact-info-white-16.svg'
 import phoneIcon from '../assets/icons/contact-phone-white-16.svg'
 import { whatsappDisplay, whatsappNumber } from './basket'
+import { storeHoursRows } from './storeDetails'
 import { isEmail } from './checkout'
 import { footerColumns } from './home'
 
@@ -82,11 +83,7 @@ export const sentCopy = {
 
 export const contactHours = {
   title: 'Customer service hours',
-  rows: [
-    { days: 'Monday – Friday', hours: '8am – 6pm', open: true },
-    { days: 'Saturday', hours: '9am – 2pm', open: true },
-    { days: 'Sunday & holidays', hours: 'Closed', open: false },
-  ],
+  rows: storeHoursRows,
 }
 
 export const contactLocation = {
