@@ -17,7 +17,7 @@ import { useCatalogue } from '../../data/productsStore'
 import { useAdmin } from '../../session/admin'
 
 const statusOptions = Object.entries(collectionStatuses).map(([value, status]) => ({ value, label: status.label }))
-const blank = { name: '', note: '', type: 'Manual', rule: '', productIds: [], status: 'draft' }
+const blank = { name: '', note: '', type: 'Manual', rule: '', productIds: [], status: 'draft', discount: '' }
 
 // Add or edit one collection or bundle. Deleting asks first, inside the same dialog.
 function CollectionModal({ collection, products, onSave, onDelete, onClose }) {
@@ -28,12 +28,18 @@ function CollectionModal({ collection, products, onSave, onDelete, onClose }) {
   const listed = products.filter((product) => product.name.toLowerCase().includes(search.trim().toLowerCase()))
   const [errors, setErrors] = useState({})
   const [confirming, setConfirming] = useState(false)
+  const bundle = values.type === 'Bundle'
   const set = (key) => (event) => setValues({ ...values, [key]: event.target ? event.target.value : event })
 
   const submit = (event) => {
     event.preventDefault()
     const found = {}
     if (!values.name.trim()) found.name = 'Enter a name.'
+    if (bundle) {
+      const percent = Number(values.discount)
+      if (!Number.isInteger(percent) || percent < 1 || percent > 90) found.discount = 'Enter a whole number from 1 to 90.'
+      if (chosen.length < 2) found.products = 'A bundle needs at least two products.'
+    }
     setErrors(found)
     if (Object.keys(found).length) return
     onSave({ ...values, name: values.name.trim(), note: values.note.trim(), rule: values.rule.trim() || 'Hand-picked' })
@@ -55,14 +61,20 @@ function CollectionModal({ collection, products, onSave, onDelete, onClose }) {
     )
 
   return (
-    <Modal title={collection ? `Edit ${collection.name}` : 'New collection'} subtitle="Live collections have their own page on the shop." onClose={onClose} width="max-w-[520px]">
+    <Modal title={collection ? `Edit ${collection.name}` : 'New collection'} subtitle="Live collections and bundles have their own page on the shop." onClose={onClose} width="max-w-[520px]">
       <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
         <Field label="Name" value={values.name} onChange={set('name')} error={errors.name} placeholder="Upgrade your kitchen" autoComplete="off" />
-        <Field label="Where it shows, or the bundle deal" value={values.note} onChange={set('note')} placeholder="Homepage banner" autoComplete="off" />
+        <Field label={bundle ? 'What’s in it, as shoppers read it' : 'Where it shows'} value={values.note} onChange={set('note')} placeholder={bundle ? 'Wok, frying pan, utensil set and stockpot' : 'Homepage banner'} autoComplete="off" />
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField label="Type" value={values.type} onChange={set('type')} options={collectionTypes} />
           <SelectField label="Status" value={values.status} onChange={set('status')} options={statusOptions} />
         </div>
+        {bundle && (
+          <div className="flex flex-col gap-1.5">
+            <Field label="Saving when bought as a set (%)" value={values.discount} onChange={set('discount')} error={errors.discount} inputMode="numeric" placeholder="15" autoComplete="off" />
+            <p className="text-[12px] text-[#6b6b6b]">Taken off each item. Shoppers choose the size or colour of each item on the bundle’s page.</p>
+          </div>
+        )}
         <fieldset className="flex flex-col gap-2">
           <legend className="flex w-full items-center justify-between text-[13px] font-semibold text-[#111]">
             Products
@@ -79,6 +91,7 @@ function CollectionModal({ collection, products, onSave, onDelete, onClose }) {
             ))}
             {listed.length === 0 && <li className="px-3 py-3 text-[13px] text-[#6b6b6b]">No products match.</li>}
           </ul>
+          {errors.products && <p className="text-[12px] font-medium text-[#b42318]">{errors.products}</p>}
           <p className="text-[12px] text-[#6b6b6b]">The shop shows them in the order you tick them.</p>
         </fieldset>
         <ModalActions>

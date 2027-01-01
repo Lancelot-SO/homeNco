@@ -97,7 +97,9 @@ const call = async (name, args) => {
 // Sends the basket and checkout details. The database prices the order; `total` is what the shopper was shown,
 // so an order is refused rather than charged differently when prices have moved.
 export const placeOrder = async ({ items, promo, details, total }) => {
-  const lines = items.map((line) => {
+  const lines = items.flatMap((line) => {
+    // A bundle is ordered as its items, each tagged with the bundle so checkout gives the bundle's price.
+    if (line.bundle) return line.bundle.parts.map((variantId) => ({ variant_id: variantId, quantity: line.quantity, bundle: line.bundle.slug }))
     const variant = variantFor(line)
     if (!variant) throw new Error(`${line.name} can’t be ordered online yet. Remove it from your basket to continue.`)
     return { variant_id: variant.id, quantity: line.quantity }

@@ -1,7 +1,6 @@
 // Content for the Deals, New arrivals, Collection, Shop and category pages.
 // The products come from the database, and so do the collections staff build in the admin (Products → Collections).
 import airFryer from '../assets/images/air-fryer.png'
-import bundleImage from '../assets/images/bundle.png'
 import heroCookware from '../assets/images/category-hero-cookware.png'
 import thumbAll from '../assets/images/chip-thumb-all.png'
 import thumbAppliances from '../assets/images/chip-thumb-appliances.png'
@@ -13,6 +12,7 @@ import dutchOven from '../assets/images/dutch-oven.png'
 import lifestyleCooking from '../assets/images/lifestyle-cooking.png'
 import heroBlender from '../assets/images/listing-hero-blender.png'
 import utensilSetDark from '../assets/images/utensil-set-collection.png'
+import { bundleLine, bundleOffer, bundles as shopBundles } from './bundles'
 import { catalogueCategories, catalogueCollections, catalogueProducts } from './catalogue'
 
 // The brand filter uses short ids; the catalogue stores the brand's name. A product without a brand is the shop's own.
@@ -173,28 +173,14 @@ export const sortOptions = [
 
 /* ---------- Bundles ---------- */
 
-export const bundles = [
-  {
-    slug: 'wok-frying-pan',
-    name: 'Wok + Frying Pan',
-    text: 'Everything for stir-fries and fried eggs.',
-    price: 799,
-    oldPrice: 865,
-    saving: 'GHS 66',
-    image: imageOf('non-stick-frying-pan-28cm'),
-  },
-  {
-    slug: 'kitchen-starter',
-    name: 'Full kitchen starter set',
-    text: 'Wok, frying pan, utensil set and stockpot.',
-    price: 1290,
-    oldPrice: 1515,
-    saving: '15%',
-    image: bundleImage,
-  },
-]
+// The bundles as cards, priced with each item's default option. `line` is what "Add bundle" puts in the basket.
+export const bundles = shopBundles.map((bundle) => {
+  const offer = bundleOffer(bundle)
+  return { slug: bundle.slug, name: bundle.name, text: bundle.description, price: offer.price, oldPrice: offer.total, saving: `${bundle.percent}%`, image: bundle.items[0].photo.src, inStock: offer.inStock, line: bundleLine(bundle, offer) }
+})
 
-const bundlePromo = { bundle: bundles[0], image: lifestyleCooking }
+// The bundle tile placed among a listing's products; none when the shop has no bundle.
+const bundlePromo = bundles[0] ? { bundle: bundles[0], image: lifestyleCooking } : null
 
 /* ---------- 1.4 Deals ---------- */
 
