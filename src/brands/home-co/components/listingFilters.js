@@ -18,7 +18,6 @@ export const emptyFilters = {
   inStock: false,
   sameDay: false,
   onSale: false,
-  payOnDelivery: false,
 }
 
 export const isAnyPrice = (price) => price[0] === anyPrice[0] && price[1] === anyPrice[1]
@@ -29,7 +28,6 @@ const toggleMatches = {
   inStock: (item) => item.inStock,
   sameDay: (item) => item.sameDay,
   onSale: (item) => Boolean(item.oldPrice),
-  payOnDelivery: (item) => item.payOnDelivery,
 }
 
 // Options within a group widen the results; groups narrow each other.

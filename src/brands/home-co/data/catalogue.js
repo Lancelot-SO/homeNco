@@ -25,7 +25,7 @@ const toPhoto = (image) => ({ src: imageUrl(image.path), ...image.display })
 //   Always: id, slug, name, category, categorySlug, rating, reviews, price, inStock, photo, variants
 //   When set: shortName, oldPrice, tag, isNew, gallery, description, label, ratingNote, sold, waiting,
 //             restockDate, colours, sizes, related, brand, type, hob, features, colour, size, sameDay,
-//             payOnDelivery, summary, keywords, addedDaysAgo
+//             summary, keywords, addedDaysAgo
 function toProduct(row) {
   const images = [...row.product_images].sort(byPosition)
   const variants = [...row.product_variants].sort(byPosition).map((variant) => ({
@@ -74,7 +74,6 @@ function toProduct(row) {
     colour: details.colour,
     size: details.size,
     sameDay: details.sameDay ?? false,
-    payOnDelivery: details.payOnDelivery ?? true,
     summary: details.summary,
     keywords: details.keywords ?? '',
     addedDaysAgo: daysSince(row.created_at),

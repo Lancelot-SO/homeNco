@@ -272,7 +272,7 @@ const barButtons = [
   { id: 'rating', label: 'Customer rating', count: (f) => (f.rating === null ? 0 : 1) },
   { id: 'colour', label: 'Colour', count: (f) => f.colour.length },
   { id: 'size', label: 'Size', count: (f) => f.size.length },
-  { id: 'availability', label: 'Availability', count: (f) => [f.inStock, f.sameDay, f.payOnDelivery].filter(Boolean).length },
+  { id: 'availability', label: 'Availability', count: (f) => [f.inStock, f.sameDay].filter(Boolean).length },
   { id: 'discount', label: 'Discount', count: (f) => (f.onSale ? 1 : 0) },
 ]
 

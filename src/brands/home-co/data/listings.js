@@ -15,8 +15,11 @@ import heroBlender from '../assets/images/listing-hero-blender.png'
 import utensilSetDark from '../assets/images/utensil-set-collection.png'
 import { catalogueCategories, catalogueCollections, catalogueProducts } from './catalogue'
 
-// The brand filter uses short ids; the catalogue stores the brand's name.
-const brandIds = { 'HOME & CO. Essentials': 'essentials', Tefal: 'tefal', Prestige: 'prestige' }
+// The brand filter uses short ids; the catalogue stores the brand's name. A product without a brand is the shop's own.
+const ownBrand = 'HOME & CO. Essentials'
+const brandIds = { [ownBrand]: 'essentials' }
+const slugOf = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const brandIdOf = (name) => brandIds[name] ?? slugOf(name)
 // Filter group for a product that has none set yet.
 const typeOfCategory = { Cookware: 'pots-woks', Appliances: 'appliances', Utensils: 'utensils', Dining: 'dining', Storage: 'storage-home', Home: 'storage-home' }
 
@@ -27,20 +30,19 @@ const toListing = (product) => ({
   name: product.name,
   category: product.category,
   categorySlug: product.categorySlug,
-  type: product.type ?? typeOfCategory[product.category],
+  type: product.type ?? typeOfCategory[product.category] ?? product.categorySlug,
   price: product.price,
   oldPrice: product.oldPrice,
   rating: product.rating,
   reviews: product.reviews,
   photo: product.photo,
-  brand: brandIds[product.brand] ?? 'essentials',
+  brand: brandIdOf(product.brand ?? ownBrand),
   hob: product.hob,
   features: product.features,
   colour: product.colour,
   size: product.size,
   inStock: product.inStock,
   sameDay: product.sameDay,
-  payOnDelivery: product.payOnDelivery,
   addedDaysAgo: product.addedDaysAgo,
   tag: product.isNew ? 'New' : undefined,
   text: product.summary,
@@ -65,24 +67,49 @@ const pick = (slug, overrides = {}) => {
 
 /* ---------- Filter panel options ---------- */
 
-export const priceBounds = { min: 0, max: 1500, step: 50 }
+// The slider reaches the dearest product, so "any price" never hides one.
+const dearest = Math.max(0, ...listingCatalogue.map((item) => item.price))
+export const priceBounds = { min: 0, max: Math.max(1500, Math.ceil(dearest / 50) * 50), step: 50 }
+
+// The filter panel only offers what the catalogue holds: a value no product has is left out, and a value
+// without a label here (a category or brand added in the admin) still appears, named after itself.
+const valuesOf = (field) => [...new Set(listingCatalogue.flatMap((item) => [].concat(item[field] ?? [])))]
+const titleOf = (id) => {
+  const words = String(id).replace(/-/g, ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+const offered = (field, known, labelOf = titleOf) => {
+  const present = valuesOf(field)
+  return [...known.filter((option) => present.includes(option.id)), ...present.filter((id) => !known.some((option) => option.id === id)).sort().map((id) => ({ id, label: labelOf(id) }))]
+}
+
+const categoryNames = Object.fromEntries(catalogueProducts().map((product) => [product.categorySlug, product.category]))
+const brandNames = Object.fromEntries(catalogueProducts().map((product) => [brandIdOf(product.brand ?? ownBrand), product.brand ?? ownBrand]))
+const hobOptions = offered('hob', [
+  { id: 'gas', label: 'Gas' },
+  { id: 'electric', label: 'Electric' },
+  { id: 'induction', label: 'Induction' },
+  { id: 'ceramic', label: 'Ceramic' },
+  { id: 'oven-safe', label: 'Oven safe' },
+])
+const sizeOptions = offered('size', []).sort((a, b) => parseFloat(a.id) - parseFloat(b.id) || a.id.localeCompare(b.id))
 
 export const filterOptions = {
-  category: [
-    { id: 'pots-woks', label: 'Pots & woks' },
-    { id: 'appliances', label: 'Appliances' },
-    { id: 'saucepans', label: 'Saucepans' },
-    { id: 'pressure-cookers', label: 'Pressure cookers' },
-    { id: 'bakeware', label: 'Bakeware' },
-    { id: 'utensils', label: 'Utensils & tools' },
-    { id: 'dining', label: 'Dining' },
-    { id: 'storage-home', label: 'Storage & home' },
-  ],
-  brand: [
-    { id: 'essentials', label: 'HOME & CO. Essentials' },
-    { id: 'tefal', label: 'Tefal' },
-    { id: 'prestige', label: 'Prestige' },
-  ],
+  category: offered(
+    'type',
+    [
+      { id: 'pots-woks', label: 'Pots & woks' },
+      { id: 'appliances', label: 'Appliances' },
+      { id: 'saucepans', label: 'Saucepans' },
+      { id: 'pressure-cookers', label: 'Pressure cookers' },
+      { id: 'bakeware', label: 'Bakeware' },
+      { id: 'utensils', label: 'Utensils & tools' },
+      { id: 'dining', label: 'Dining' },
+      { id: 'storage-home', label: 'Storage & home' },
+    ],
+    (id) => categoryNames[id] ?? titleOf(id),
+  ),
+  brand: offered('brand', [{ id: 'essentials', label: ownBrand }], (id) => brandNames[id] ?? titleOf(id)),
   pricePresets: [
     { id: 'any', label: 'Any price', range: [priceBounds.min, priceBounds.max] },
     { id: 'under-200', label: 'Under GHS 200', range: [priceBounds.min, 200] },
@@ -94,26 +121,21 @@ export const filterOptions = {
     { id: 5, label: '★★★★★  only', chip: '5★ only', min: 4.8 },
     { id: 4, label: '★★★★☆  & up', chip: '4★ & up', min: 4 },
   ],
-  hob: [
-    { id: 'gas', label: 'Gas' },
-    { id: 'electric', label: 'Electric' },
-    { id: 'induction', label: 'Induction' },
-    { id: 'ceramic', label: 'Ceramic' },
-    { id: 'oven-safe', label: 'Oven safe' },
-  ],
-  features: [
+  hob: hobOptions,
+  features: offered('features', [
     { id: 'non-stick', label: 'Non-stick' },
     { id: 'dishwasher-safe', label: 'Dishwasher safe' },
     { id: 'lid-included', label: 'Lid included' },
-  ],
-  colour: [
+  ]),
+  // A colour without a swatch here shows as a neutral dot, still named on hover.
+  colour: offered('colour', [
     { id: 'white', label: 'White', hex: '#f5f5f5' },
     { id: 'black', label: 'Black', hex: '#111111' },
-    { id: 'charcoal', label: 'Charcoal', hex: '#111111' },
+    { id: 'charcoal', label: 'Charcoal', hex: '#36383b' },
     { id: 'red', label: 'Red', hex: '#b42318' },
     { id: 'silver', label: 'Silver', hex: '#b3b3b3' },
-  ],
-  size: ['20cm', '24cm', '26cm', '28cm', '30cm+'].map((size) => ({ id: size, label: size })),
+  ]).map((colour) => ({ hex: '#d9d6d0', ...colour })),
+  size: sizeOptions.map((size) => ({ ...size, label: size.id })),
   // Choices in the mobile "Filter & sort" sheet. sort/price/size/hob follow the design; moreGroups reuse the desktop options.
   sheet: {
     sort: ['best-selling', 'price-asc', 'price-desc', 'newest', 'top-rated'],
@@ -123,21 +145,20 @@ export const filterOptions = {
       { id: '500-1000', label: '500 – 1,000', range: [500, 1000] },
       { id: '1000-plus', label: '1,000+', range: [1000, priceBounds.max] },
     ],
-    size: ['20cm', '24cm', '28cm', '32cm', '36cm'],
-    hob: ['gas', 'electric', 'induction'],
+    size: sizeOptions.map((size) => size.id),
+    hob: hobOptions.map((option) => option.id),
     moreGroups: [
       { id: 'category', label: 'Category' },
       { id: 'brand', label: 'Brand' },
       { id: 'features', label: 'Features' },
       { id: 'colour', label: 'Colour' },
     ],
-    toggles: ['inStock', 'sameDay', 'onSale', 'payOnDelivery'],
+    toggles: ['inStock', 'sameDay', 'onSale'],
   },
   toggles: [
     { id: 'inStock', label: 'In stock only', chip: 'In stock' },
     { id: 'sameDay', label: 'Same-day delivery (Accra)', chip: 'Same-day delivery' },
     { id: 'onSale', label: 'On sale', chip: 'On sale' },
-    { id: 'payOnDelivery', label: 'Pay on delivery', chip: 'Pay on delivery' },
   ],
 }
 
