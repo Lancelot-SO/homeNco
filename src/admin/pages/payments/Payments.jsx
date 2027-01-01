@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import downloadIcon from '../../assets/icons/download-16.svg'
 import arrowRightIcon from '../../assets/payments/arrow-right-14.svg'
@@ -17,59 +17,44 @@ import { table } from '../../components/table'
 import { useIsDesktop } from '../../components/useIsDesktop'
 import { downloadCsv } from '../../data/csv'
 import { formatGhs } from '../../data/orders'
-import {
-  formatMoney,
-  highFailureRate,
-  methodFilters,
-  methodsSummary,
-  paymentMethods,
-  paymentStats,
-  payoutsSummary,
-  seedTransactions,
-  statusFilters,
-  statusLabel,
-  transactionDate,
-  transactionStatuses,
-  transactionsCsvRows,
-} from '../../data/payments'
+import { formatMoney, highFailureRate, methodFilters, paymentsOf, paymentsOverview, statusFilters, statusLabel, transactionStatuses, transactionsCsvRows } from '../../data/payments'
 import { stores } from '../../data/stores'
+import { useOrders } from '../../session/orders'
 import MobilePayments from './MobilePayments'
 
 const pageSize = 8
 const storeFilters = [{ value: 'all', label: 'All' }, ...stores.map((store) => ({ value: store.id, label: store.name }))]
+const initialsOf = (name) => name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()
 const methodCell = 'py-2 text-[11px] font-semibold whitespace-nowrap text-[#6b6b6b]'
 
 function DesktopPayments() {
-  const [transactions, setTransactions] = useState(seedTransactions)
+  const { orders } = useOrders()
+  const transactions = useMemo(() => paymentsOf(orders), [orders])
+  const { stats, methods, summary } = useMemo(() => paymentsOverview(transactions), [transactions])
   const [query, setQuery] = useState('')
   const [store, setStore] = useState('all')
   const [method, setMethod] = useState('all')
   const [status, setStatus] = useState('all')
   const [page, setPage] = useState(1)
-  const [openRef, setOpenRef] = useState(null)
-  const [notice, setNotice] = useState('')
+  const [openOrder, setOpenOrder] = useState(null)
 
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const shown = transactions.filter(
     (transaction) =>
-      (store === 'all' || transaction.store === store) &&
-      (method === 'all' || transaction.method === method) &&
+      (store === 'all' || transaction.storeId === store) &&
+      (method === 'all' || transaction.channel === method) &&
       (status === 'all' || transaction.status === status) &&
-      words.every((word) => `${transaction.ref} ${transaction.order} ${transaction.customer.name} ${transaction.customer.phone}`.toLowerCase().replaceAll(' ', '').includes(word.replaceAll(' ', ''))),
+      words.every((word) => `${transaction.reference} ${transaction.order} ${transaction.customer} ${transaction.phone}`.toLowerCase().replaceAll(' ', '').includes(word.replaceAll(' ', ''))),
   )
   const pageCount = Math.max(1, Math.ceil(shown.length / pageSize))
   const currentPage = Math.min(page, pageCount)
   const rows = shown.slice((currentPage - 1) * pageSize, currentPage * pageSize)
-  const open = transactions.find((transaction) => transaction.ref === openRef)
+  const open = transactions.find((transaction) => transaction.order === openOrder)
 
   // Changing what is listed goes back to the first page.
   const refine = (setValue) => (value) => {
     setValue(value)
     setPage(1)
-  }
-  const refund = (refunded) => {
-    setTransactions((current) => current.map((transaction) => (transaction.ref === refunded.ref ? { ...transaction, status: 'refunded', refunded: 'Today' } : transaction)))
-    setNotice(`${formatMoney(refunded.amount)} refunded to ${refunded.customer.name} for order ${refunded.order}.`)
   }
 
   return (
@@ -90,10 +75,10 @@ function DesktopPayments() {
           </>
         }
       >
-        Every payment from MoMo, Telecel Cash, AT Money and cards, processed by Paystack.
+        What each order came to and where its payment stands.
       </PageHeader>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {paymentStats.map((stat) => (
+        {stats.map((stat) => (
           <StatCard key={stat.label} stat={stat} />
         ))}
       </div>
@@ -101,10 +86,10 @@ function DesktopPayments() {
         <section className={`${card} flex min-w-0 flex-1 flex-col gap-4 p-6`}>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <h2 className="text-[16px] font-semibold text-[#111]">Payment methods</h2>
-            <p className="text-[13px] text-[#6b6b6b]">{methodsSummary}</p>
+            <p className="text-[13px] text-[#6b6b6b]">{summary}</p>
           </div>
           <div aria-hidden="true" className="flex gap-0.5 overflow-hidden rounded-[6px]">
-            {paymentMethods.map((entry) => (
+            {methods.map((entry) => (
               <span key={entry.id} style={{ flexGrow: entry.share }} className={`h-2.5 basis-0 ${entry.swatch}`} />
             ))}
           </div>
@@ -127,7 +112,7 @@ function DesktopPayments() {
                 </tr>
               </thead>
               <tbody>
-                {paymentMethods.map((entry) => (
+                {methods.map((entry) => (
                   <tr key={entry.id} className="relative border-t border-line text-right text-[14px] text-[#111] transition-colors hover:bg-[#fbfaf9]">
                     <td className="py-[11px] text-left">
                       <div className="flex items-center gap-2.5">
@@ -157,28 +142,9 @@ function DesktopPayments() {
                 Payouts
               </Link>
             </h2>
-            <p className="text-[12px] text-[#6b6b6b]">{payoutsSummary.schedule}</p>
+            <p className="text-[12px] text-[#6b6b6b]">Paystack</p>
           </div>
-          <div className="flex flex-col gap-1">
-            <p className="text-[13px] text-[#4a4a4a]">{payoutsSummary.next.when}</p>
-            <p className="text-[26px] font-semibold text-[#111]">{formatMoney(payoutsSummary.next.amount)}</p>
-            <p className="text-[12px] text-[#6b6b6b]">{payoutsSummary.next.detail}</p>
-          </div>
-          <ul className="flex flex-col gap-[14px] border-t border-line pt-[14px]">
-            {payoutsSummary.recent.map((payout) => (
-              <li key={payout.date} className="flex items-center justify-between gap-3">
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-[13px] font-semibold text-[#111]">{formatMoney(payout.amount)}</span>
-                  <span className="text-[12px] text-[#6b6b6b]">{payout.date}</span>
-                </div>
-                <span className="text-[12px] font-medium text-[#027a48]">{payout.status}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="flex items-center justify-between gap-3 text-[13px]">
-            <span className="text-[#4a4a4a]">Fees this month</span>
-            <span className="font-medium text-[#111]">{formatMoney(payoutsSummary.fees)}</span>
-          </div>
+          <p className="text-[13px] text-[#4a4a4a]">Payouts start once Paystack is connected. Each working day’s payments, less Paystack’s fees, will be sent to your bank and listed here.</p>
           <Button variant="secondary" to="/admin/payments/payouts" className="w-full">
             View payouts
             <img src={arrowRightIcon} alt="" className="shrink-0" />
@@ -193,9 +159,6 @@ function DesktopPayments() {
         <FilterSelect label="Method" value={method} options={methodFilters} onChange={refine(setMethod)} />
         <FilterSelect label="Status" value={status} options={statusFilters} onChange={refine(setStatus)} />
       </div>
-      <p role="status" className={notice ? '-my-2 text-[13px] font-medium text-[#027a48]' : 'sr-only'}>
-        {notice}
-      </p>
       <div className={`${card} overflow-hidden`}>
         <div className="relative overflow-x-auto">
           <table className={`${table.table} min-w-[1040px]`}>
@@ -205,8 +168,8 @@ function DesktopPayments() {
               <col />
               <col className="w-[164px]" />
               <col className="w-[118px]" />
-              <col className="w-[126px]" />
-              <col className="w-[180px]" />
+              <col className="w-[176px]" />
+              <col className="w-[150px]" />
             </colgroup>
             <thead>
               <tr className={table.headRow}>
@@ -221,25 +184,25 @@ function DesktopPayments() {
             </thead>
             <tbody>
               {rows.map((transaction) => (
-                <tr key={transaction.ref} className={table.row}>
+                <tr key={transaction.order} className={table.row}>
                   <td className={`${table.cell} pr-[14px] pl-5`}>
-                    <button type="button" onClick={() => setOpenRef(transaction.ref)} aria-label={`Open payment ${transaction.ref}`} className={`rounded-[4px] whitespace-nowrap after:absolute after:inset-0 ${focusRing}`}>
-                      {transaction.ref}
+                    <button type="button" onClick={() => setOpenOrder(transaction.order)} aria-label={`Open payment for order ${transaction.order}`} className={`rounded-[4px] whitespace-nowrap after:absolute after:inset-0 ${focusRing}`}>
+                      {transaction.reference}
                     </button>
                   </td>
                   <td className={`${table.cell} pr-[14px] whitespace-nowrap`}>{transaction.order}</td>
                   <td className="py-[14px] pr-[14px]">
                     <div className="flex items-center gap-2.5">
-                      <Avatar initials={transaction.customer.initials} />
+                      <Avatar initials={initialsOf(transaction.customer)} />
                       <div className="flex min-w-0 flex-col gap-0.5">
-                        <span className={table.title}>{transaction.customer.name}</span>
-                        <span className={table.sub}>{transaction.customer.phone}</span>
+                        <span className={table.title}>{transaction.customer}</span>
+                        <span className={table.sub}>{transaction.phone}</span>
                       </div>
                     </div>
                   </td>
-                  <td className={`${table.cell} truncate pr-[14px]`}>{transaction.label}</td>
+                  <td className={`${table.cell} truncate pr-[14px]`}>{transaction.method}</td>
                   <td className={`${table.cell} pr-[14px] text-right whitespace-nowrap`}>{formatMoney(transaction.amount)}</td>
-                  <td className={`${table.cell} pr-[14px] whitespace-nowrap`}>{transactionDate(transaction)}</td>
+                  <td className={`${table.cell} pr-[14px] whitespace-nowrap`}>{transaction.when}</td>
                   <td className="py-[14px] pr-5">
                     <StatusPill tone={transactionStatuses[transaction.status].tone}>{statusLabel(transaction)}</StatusPill>
                   </td>
@@ -259,7 +222,7 @@ function DesktopPayments() {
           {shown.length ? `Showing ${(currentPage - 1) * pageSize + 1}–${(currentPage - 1) * pageSize + rows.length} of ${shown.length} transactions` : 'No transactions to show'}
         </Pagination>
       </div>
-      {open && <PaymentDrawer key={open.ref} transaction={open} onClose={() => setOpenRef(null)} onRefund={refund} />}
+      {open && <PaymentDrawer key={open.order} transaction={open} onClose={() => setOpenOrder(null)} />}
     </>
   )
 }
