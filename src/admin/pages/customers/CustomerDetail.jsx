@@ -16,7 +16,8 @@ const panel = 'rounded-[14px] border border-line bg-white'
 function CustomerDetail() {
   const { customerId } = useParams()
   const { customers, addNote } = useCustomers()
-  const customer = customers.find((entry) => entry.id === customerId)
+  // Most links use the name slug; the search links by the database id.
+  const customer = customers.find((entry) => entry.id === customerId || entry.uuid === customerId)
   const [messaging, setMessaging] = useState(false)
   const [note, setNote] = useState(null)
   const [noteError, setNoteError] = useState('')

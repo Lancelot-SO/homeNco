@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import searchIcon from '../assets/icons/search-ink-16.svg'
 import { searchAdmin } from '../data/search'
+import { useAdmin } from '../session/admin'
 import Overlay from './Overlay'
 import StatusPill from './StatusPill'
 import { focusRing } from './styles'
@@ -11,8 +12,21 @@ import { useDismiss } from './useDismiss'
 function SearchPanel({ onClose }) {
   const [query, setQuery] = useState('')
   useDismiss(onClose, { lockScroll: true })
-  const groups = searchAdmin(query)
-  const searched = query.trim() !== ''
+  const { storeId } = useAdmin()
+  // What was found for which query: results that arrive late for an older query are not shown.
+  const [found, setFound] = useState({ query: '', groups: [] })
+  const wanted = query.trim()
+  useEffect(() => {
+    if (wanted.length < 2) return undefined
+    let current = true
+    const timer = window.setTimeout(() => searchAdmin(wanted, storeId).then((groups) => current && setFound({ query: wanted, groups })), 250)
+    return () => {
+      current = false
+      window.clearTimeout(timer)
+    }
+  }, [wanted, storeId])
+  const searched = wanted.length >= 2 && found.query === wanted
+  const groups = searched ? found.groups : []
 
   return (
     <Overlay onClose={onClose}>
@@ -35,7 +49,7 @@ function SearchPanel({ onClose }) {
           </button>
         </label>
         <div aria-live="polite" className="flex flex-col gap-1">
-          {!searched && <p className="p-2.5 text-[13px] text-[#6b6b6b]">Type a name, order number or product.</p>}
+          {!searched && <p className="p-2.5 text-[13px] text-[#6b6b6b]">{wanted.length >= 2 ? 'Searching…' : 'Type a name, phone number, order number or product.'}</p>}
           {searched && groups.length === 0 && <p className="p-2.5 text-[13px] text-[#6b6b6b]">Nothing matches “{query.trim()}”.</p>}
           {groups.map((group) => (
             <section key={group.label} className="flex flex-col gap-1">
