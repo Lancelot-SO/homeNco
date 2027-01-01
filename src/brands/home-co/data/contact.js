@@ -67,18 +67,13 @@ export function validateMessage(values) {
   return errors
 }
 
-export const sendDelay = 900
-
-// Support references look like HC-SUP-2291.
-export const newReference = () => `HC-SUP-${Math.floor(1000 + Math.random() * 9000)}`
-
 // What `?sent=1` shows: the state as drawn in 6.3.
 export const sentPreview = { name: 'Ama Mensah', email: 'ama@example.com', order: 'HC-10482', reference: 'HC-SUP-2291' }
 
 export const sentCopy = {
   title: (name) => `Message sent. Thank you${name ? `, ${name.trim().split(/\s+/)[0]}` : ''}!`,
-  text: ({ order, email: to }) => `We’ve received your message${order ? ` about order ${order}` : ''} and sent a copy to ${to}. We reply within one working day, usually much sooner.`,
-  mobileText: 'We reply within one working day, usually much sooner. A copy is in your inbox.',
+  text: ({ order, email: to }) => `We’ve received your message${order ? ` about order ${order}` : ''}. We’ll reply to ${to} within one working day, usually much sooner.`,
+  mobileText: 'We reply within one working day, usually much sooner.',
   referenceLabel: 'Reference',
   back: { label: 'Back to shopping', to: '/shop' },
   whatsapp: 'Chat on WhatsApp now',

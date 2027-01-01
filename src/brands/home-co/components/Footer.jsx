@@ -6,6 +6,7 @@ import mobileLogoFooter from '../assets/icons/m-logo-footer.svg'
 import { footerColumns, paymentMethods, socials } from '../data/home'
 import { defaultRegion, regionLabel } from '../data/overlays'
 import Icon from '../../../shared/components/Icon'
+import { subscribe } from '../data/signups'
 
 function ColumnItems({ column }) {
   return (
@@ -24,13 +25,20 @@ function ColumnItems({ column }) {
   )
 }
 
+// Read once when the shop loads.
+const year = new Date().getFullYear()
+
 function Footer({ region = defaultRegion, onOpenRegion }) {
   const [email, setEmail] = useState('')
   const [subscribed, setSubscribed] = useState(false)
 
-  // Mock submit until the newsletter is wired to the backend.
-  const onSubscribe = (event) => {
+  const [failed, setFailed] = useState('')
+
+  const onSubscribe = async (event) => {
     event.preventDefault()
+    const problem = await subscribe(email, 'newsletter')
+    setFailed(problem)
+    if (problem) return
     setSubscribed(true)
     setEmail('')
   }
@@ -83,7 +91,7 @@ function Footer({ region = defaultRegion, onOpenRegion }) {
               Newsletter
             </label>
             <p className="text-[13px] leading-[1.45] whitespace-nowrap text-[#6b6b6b]" aria-live="polite">
-              {subscribed ? 'Thanks, you’re on the list.' : 'New arrivals, restocks and offers. No spam.'}
+              {failed || (subscribed ? 'Thanks, you’re on the list.' : 'New arrivals, restocks and offers. No spam.')}
             </p>
             <div className="flex w-[380px] items-center justify-between gap-2 rounded-[10px] border border-[#d9d9d9] bg-white py-1 pr-1 pl-[14px] focus-within:border-brand">
               <input
@@ -120,7 +128,7 @@ function Footer({ region = defaultRegion, onOpenRegion }) {
               </span>
             ))}
           </div>
-          <p>© 2026 HOME &amp; CO. All rights reserved.</p>
+          <p>© {year} HOME &amp; CO. All rights reserved.</p>
           <button type="button" onClick={onOpenRegion} aria-haspopup="dialog" aria-label={`Region and currency: ${regionLabel(region)}`} className="rounded-[4px] hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
             {regionLabel(region)} ▾
           </button>

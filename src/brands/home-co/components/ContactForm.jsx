@@ -1,20 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import arrowRight from '../assets/icons/arrow-right-white-13.svg'
 import ContactField from './ContactField'
 import { useAccount } from '../account/account'
-import { contactCopy, contactFields, contactTopics, emptyMessage, messageLimit, newReference, normaliseOrder, sendDelay, validateMessage } from '../data/contact'
+import { contactCopy, contactFields, contactTopics, emptyMessage, messageLimit, normaliseOrder, validateMessage } from '../data/contact'
+import { sendContactMessage } from '../data/signups'
 import Icon from '../../../shared/components/Icon'
 
-// The message form. Nothing is sent: after a short pause `onSent` gets what the "Message sent" state shows.
+// The message form. The message is saved for staff, then `onSent` gets what the "Message sent" state shows.
 function ContactForm({ onSent }) {
   const { user } = useAccount()
   const [values, setValues] = useState(() => emptyMessage(user))
   const [errors, setErrors] = useState({})
   const [sending, setSending] = useState(false)
   const formRef = useRef(null)
-  const timer = useRef(null)
-
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const [failed, setFailed] = useState('')
 
   const set = (name, value) => {
     setValues((current) => ({ ...current, [name]: value }))
@@ -37,7 +36,7 @@ function ContactForm({ onSent }) {
     onBlur: () => check(name),
   })
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
     if (sending) return
     const found = validateMessage(values)
@@ -49,10 +48,15 @@ function ContactForm({ onSent }) {
       return
     }
     setSending(true)
-    timer.current = window.setTimeout(
-      () => onSent({ name: values.name, email: values.email.trim(), order: normaliseOrder(values.order), reference: newReference() }),
-      sendDelay,
-    )
+    setFailed('')
+    const order = values.order.trim() ? normaliseOrder(values.order) : ''
+    const result = await sendContactMessage({ ...values, order })
+    if (result.error) {
+      setSending(false)
+      setFailed(result.error)
+      return
+    }
+    onSent({ name: values.name, email: values.email.trim(), order, reference: result.reference })
   }
 
   return (
@@ -83,6 +87,11 @@ function ContactForm({ onSent }) {
 
       <ContactField {...field('message')} multiline maxLength={messageLimit} className="lg:flex-1" />
 
+      {failed && (
+        <p role="alert" className="text-[13px] leading-[1.5] font-medium text-[#b42318]">
+          {failed}
+        </p>
+      )}
       <div className="flex flex-col gap-[14px] lg:flex-row-reverse lg:items-center lg:justify-between">
         <button
           type="submit"

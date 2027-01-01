@@ -83,6 +83,9 @@ function Customers() {
             <Button variant="secondary" to="/admin/customers/segments">
               Segments
             </Button>
+            <Button variant="secondary" to="/admin/customers/messages">
+              Messages
+            </Button>
             <Button variant="outline" icon={downloadIcon} onClick={() => downloadCsv('customers.csv', customersCsvRows(shown))}>
               Export
             </Button>
