@@ -143,11 +143,14 @@ export const requestReturn = async (order, request) => {
   return toReturn(row, order)
 }
 
-// An applied code as the basket stores it: { code, percent | amount | freeDelivery, label }.
+// An applied code as the basket stores it: { code, percent | amount | freeDelivery, label }, with
+// { category, categoryName } when the code is for one category's products only.
 export const checkDiscount = async (code, subtotal) => {
   const row = await call('check_discount', { p_store: store, p_code: code, p_subtotal: subtotal })
   const value = Number(row.value)
-  if (row.kind === 'percent') return { code: row.code, percent: value, label: `${row.code} applied. ${value}% off` }
-  if (row.kind === 'amount') return { code: row.code, amount: value, label: `${row.code} applied. GHS ${value} off` }
-  return { code: row.code, freeDelivery: true, label: `${row.code} applied. Free delivery` }
+  const scope = row.category ? { category: row.category, categoryName: row.category_name ?? row.category } : {}
+  const on = row.category ? ` ${scope.categoryName}` : ''
+  if (row.kind === 'percent') return { code: row.code, percent: value, ...scope, label: `${row.code} applied. ${value}% off${on}` }
+  if (row.kind === 'amount') return { code: row.code, amount: value, ...scope, label: `${row.code} applied. GHS ${value} off${on}` }
+  return { code: row.code, freeDelivery: true, ...scope, label: `${row.code} applied. Free delivery` }
 }

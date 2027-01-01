@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Outlet } from 'react-router'
 import { supabase } from '../../../shared/lib/supabase'
-import { localStamp, offerLabel } from '../../data/discounts'
+import { localStamp, offerLabel, setDiscountCategories } from '../../data/discounts'
 import { stores } from '../../data/stores'
 import { DiscountsContext } from './discounts'
 
@@ -53,6 +53,14 @@ const toRow = (discount) => ({
 })
 
 const read = () => supabase.from('discounts').select('*').order('created_at', { ascending: false })
+// The categories a discount can be limited to. They are set before the discounts, whose summaries name them.
+const readCategories = () =>
+  supabase
+    .from('categories')
+    .select('store_id, slug, name')
+    .is('parent_id', null)
+    .order('position')
+    .then(({ data }) => setDiscountCategories((data ?? []).map((row) => ({ storeId: row.store_id, slug: row.slug, name: row.name }))))
 
 // Layout route around the Discounts screens. A change shows straight away and is saved behind it; then the
 // discounts are read again, so the screens end up showing what is really stored.
@@ -68,7 +76,7 @@ function DiscountsProvider() {
     } else setDiscounts(data.map(toDiscount))
   }, [])
   useEffect(() => {
-    read().then(apply)
+    readCategories().then(read).then(apply)
   }, [apply])
   useEffect(() => {
     if (!error) return undefined

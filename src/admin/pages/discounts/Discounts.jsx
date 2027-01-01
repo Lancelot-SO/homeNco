@@ -108,7 +108,7 @@ function NewDiscount({ onClose, onCreate, taken, storeId }) {
       <PanelField label="Applies to">
         <span className="relative">
           <select value={form.category} onChange={set('category')} className={`${panelInput} appearance-none border-[#d2d0cc] pr-10`}>
-            {discountCategories.map((category) => (
+            {discountCategories(storeId, form.category).map((category) => (
               <option key={category.value} value={category.value}>
                 {category.label}
               </option>
