@@ -10,6 +10,7 @@ import CheckoutSteps from '../components/CheckoutSteps'
 import { CheckoutStickyBar, CheckoutSummary } from '../components/CheckoutSummary'
 import {
   checkoutTotals,
+  availablePaymentOptions,
   citiesIn,
   deliversTo,
   formatMoney,
@@ -33,13 +34,13 @@ function Checkout() {
   const { details, update } = useCheckout()
   const { contact, delivery, payment } = details
 
-  const errors = validateCheckout(details)
+  const found = validateCheckout(details)
   const [touched, setTouched] = useState({})
   const [submitted, setSubmitted] = useState(false)
   // Mobile only: a completed section folds down to a one-line summary until "Edit" is tapped.
   const [open, setOpen] = useState(() => ({
-    contact: hash === '#contact' || hasErrors(errors, 'contact'),
-    address: hash === '#address' || hasErrors(errors, 'address'),
+    contact: hash === '#contact' || hasErrors(found, 'contact'),
+    address: hash === '#address' || hasErrors(found, 'address'),
   }))
 
   useEffect(() => {
@@ -52,6 +53,9 @@ function Checkout() {
   const deliveryOption = deliveryOptions.find((option) => option.id === delivery.method)
   const paymentOption = getPaymentOption(payment)
   const totals = checkoutTotals({ items, promo, fee: deliveryOption?.fee ?? 0 })
+  // A method chosen earlier may no longer fit: switched off, or pay on delivery outside Accra or over its limit.
+  const payable = availablePaymentOptions({ region: delivery.region, total: totals.total })
+  const errors = paymentOption && !payable.includes(paymentOption) ? { ...found, paymentMethod: `${paymentOption.name} isn’t available for this order. Choose another way to pay.` } : found
 
   const visible = Object.fromEntries(Object.entries(errors).filter(([field]) => submitted || touched[field]))
   const touch = (...fields) => setTouched((current) => ({ ...current, ...Object.fromEntries(fields.map((field) => [field, true])) }))
@@ -188,7 +192,7 @@ function Checkout() {
           </CheckoutSection>
 
           <CheckoutSection id="payment" title="Payment" aside={<span className="hidden lg:inline">Processed securely by Paystack</span>}>
-            <CheckoutPaymentOptions payment={payment} errors={visible} onChange={(patch) => update({ payment: patch })} onBlur={touch} />
+            <CheckoutPaymentOptions options={payable} payment={payment} errors={visible} onChange={(patch) => update({ payment: patch })} onBlur={touch} />
           </CheckoutSection>
         </div>
 

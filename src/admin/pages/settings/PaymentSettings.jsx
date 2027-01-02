@@ -38,7 +38,7 @@ function PaymentSettings() {
         </div>
         <p className="rounded-[12px] bg-[#f5f5f5] p-[14px] text-[13px] font-medium text-[#4a4a4a]">{paystack.lastTest}</p>
       </SettingsCard>
-      <SettingsCard title="Payment methods" description="Turn off any method you don’t want to offer. Your choices are saved now and apply at checkout once Paystack is connected.">
+      <SettingsCard title="Payment methods" description="Turn off any method you don’t want to offer. Checkout offers only the methods that are on. Bank transfer and USSD are always offered.">
         <div className="flex flex-col">
           {paymentMethods.map((method) => (
             <ToggleRow key={method.id} title={method.name} description={method.detail} checked={methods[method.id]} onChange={change((on) => setMethods({ ...methods, [method.id]: on }))} />

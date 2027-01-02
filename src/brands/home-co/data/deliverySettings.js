@@ -11,6 +11,10 @@ const defaults = {
   // The currency totals are also estimated in, { code, rate: GHS for one unit }, or null to show none.
   estimate: { code: 'USD', rate: 15.4 },
   vatIncluded: true,
+  // Which ways of paying are switched on (Settings → Payments), by the ids in data/checkout.js.
+  payments: { mtn: true, telecel: true, at: true, card: true, cod: false },
+  // Whether the chat button shows on the shop (Settings → WhatsApp).
+  chatButton: true,
   // By option code. `fee: null` means the standard rule: free from `freeFrom`, otherwise `standardFee`.
   options: [
     { code: 'same-day', name: 'Same-day', note: 'Accra · order before 12pm', fee: 25, regions: ['Greater Accra'], active: true },
@@ -54,6 +58,8 @@ export async function refreshDeliverySettings() {
   const next = {
     estimate: code && rate > 0 ? { code, rate } : null,
     vatIncluded: currency.vatIncluded ?? true,
+    payments: { ...defaults.payments, ...data.payments },
+    chatButton: data.chat_button ?? true,
     freeFrom: Number(data.free_from),
     standardFee: Number(data.standard_fee),
     cutoff: data.cutoff,

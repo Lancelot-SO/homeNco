@@ -356,11 +356,11 @@ export const storeSales = (orders, days) => {
 }
 
 export const transactionsCsvRows = (rows) => [
-  ['Reference', 'Order', 'Store', 'Customer', 'Phone', 'Method', 'Amount (GHS)', 'Paystack fee (GHS)', 'Date', 'Status'],
+  ['Reference', 'Order', 'Store', 'Customer', 'Phone', 'Method', 'Amount (GHS)', 'Estimated Paystack fee (GHS)', 'Date', 'Status'],
   ...rows.map((row) => [row.reference, row.order, reportStore(row.storeId).name, row.customer, row.phone, row.method, row.amount.toFixed(2), row.fee.toFixed(2), row.when, statusLabel(row)]),
 ]
 
-const summaryHead = ['Store', 'Orders', 'Gross sales (GHS)', 'Refunds (GHS)', 'Paystack fees (GHS)', 'Net payout (GHS)', ...paymentMethods.map((method) => `${method.label} %`)]
+const summaryHead = ['Store', 'Orders', 'Gross sales (GHS)', 'Refunds (GHS)', 'Estimated Paystack fees (GHS)', 'Net payout (GHS)', ...paymentMethods.map((method) => `${method.label} %`)]
 const summaryLine = (name, figures) => [name, figures.orders, figures.gross, -figures.refunds, -figures.fees, figures.net, ...figures.methods]
 
 // Summary for one store followed by its payments, or for every store when `storeId` is 'all'.
@@ -384,7 +384,7 @@ const inStores = (storeIds) => (row) => storeIds.includes(row.storeId ?? row.sto
 const salesByDayRows = (orders, days) => {
   const all = kept(orders)
   return [
-    ['Date', 'Revenue (GHS)', 'Orders', 'Paystack fees (GHS)', 'Refunds (GHS)'],
+    ['Date', 'Revenue (GHS)', 'Orders', 'Estimated Paystack fees (GHS)', 'Refunds (GHS)'],
     ...Array.from({ length: days }, (_, index) => days - 1 - index).map((ago) => {
       const day = dayStart(ago)
       const figures = salesOf(within(all, ago, ago - 1))

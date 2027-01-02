@@ -43,6 +43,7 @@ export const methodLabel = (method, network) => {
   if (method === 'card') return 'Card'
   if (method === 'bank') return 'Bank transfer'
   if (method === 'ussd') return 'USSD'
+  if (method === 'cod') return 'Pay on delivery'
   return method || 'Not chosen'
 }
 

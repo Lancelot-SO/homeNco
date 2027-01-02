@@ -60,12 +60,25 @@ export const paymentOptions = [
   { id: 'card', method: 'card', network: '', name: 'Debit or credit card', shortName: 'Card', note: 'Visa, Mastercard · 3-D Secure', shortNote: 'Visa, Mastercard', payWith: 'by card' },
   { id: 'bank', method: 'bank', network: '', name: 'Bank transfer', shortName: 'Bank transfer', badge: { label: 'Bank', tone: 'grey' }, note: 'Pay to a one-time account number. Confirmed instantly.', payWith: 'by bank transfer' },
   { id: 'ussd', method: 'ussd', network: '', name: 'Pay with USSD', shortName: 'USSD', badge: { label: 'USSD', tone: 'grey' }, note: 'Dial a short code from any phone. No internet needed.', payWith: 'with USSD' },
+  { id: 'cod', method: 'cod', network: '', name: 'Pay on delivery', shortName: 'Pay on delivery', badge: { label: 'Cash', tone: 'grey' }, note: 'Pay the rider in cash or by MoMo. Accra only, orders under GHS 1,000.', shortNote: 'Cash or MoMo to the rider', payWith: 'on delivery' },
 ]
+
+// Pay on delivery is for Greater Accra and orders under this total; checkout in the database applies the same rule.
+export const payOnDeliveryLimit = 1000
+// The ways of paying this order can use: the ones staff have switched on (Settings → Payments).
+export const availablePaymentOptions = ({ region, total }) => {
+  const { payments } = deliverySettings()
+  return paymentOptions.filter((option) => {
+    if (option.id === 'cod') return payments.cod === true && region === 'Greater Accra' && total < payOnDeliveryLimit
+    return payments[option.id] !== false
+  })
+}
 
 export const getPaymentOption = (payment) =>
   paymentOptions.find((option) => option.method === payment?.method && (option.method !== 'momo' || option.network === payment.network))
 
-// Mobile money and cards are approved in the payment dialog; bank transfer and USSD are paid after the order is placed.
+// Mobile money and cards are approved in the payment dialog; bank transfer and USSD are paid after the order is
+// placed, and pay on delivery when it arrives.
 export const needsApproval = (payment) => payment?.method === 'momo' || payment?.method === 'card'
 
 export const regions = [

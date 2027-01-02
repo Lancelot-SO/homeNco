@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Outlet, useSearchParams } from 'react-router'
 import AddedToBasket from './AddedToBasket'
 import AnnouncementBar from './AnnouncementBar'
@@ -8,6 +8,7 @@ import Footer from './Footer'
 import Header from './Header'
 import RegionCurrencyDialog from './RegionCurrencyDialog'
 import WelcomeOffer from './WelcomeOffer'
+import { deliverySettings, deliverySettingsVersion, subscribeDeliverySettings } from '../data/deliverySettings'
 import { findRegion, readStored, storageKeys, writeStored } from '../data/overlays'
 import StoreBar from '../../../shared/components/StoreBar'
 
@@ -17,6 +18,9 @@ const welcomeDelay = 1500
 const modalFor = (show) => (show === 'region' || show === 'welcome' ? show : null)
 
 function Layout() {
+  // Staff can switch the chat button off (Settings → WhatsApp).
+  useSyncExternalStore(subscribeDeliverySettings, deliverySettingsVersion)
+  const { chatButton } = deliverySettings()
   const [searchParams] = useSearchParams()
   const show = searchParams.get('show')
 
@@ -97,7 +101,7 @@ function Layout() {
       {modal === 'region' && <RegionCurrencyDialog region={region} onSave={saveRegion} onClose={() => setModal(null)} />}
       {modal === 'welcome' && <WelcomeOffer onClose={closeWelcome} onClaim={() => markWelcome('claimed')} />}
       <AddedToBasket />
-      <ChatWidget />
+      {chatButton && <ChatWidget />}
     </div>
   )
 }

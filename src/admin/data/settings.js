@@ -57,7 +57,7 @@ export const paymentMethods = [
   { id: 'telecel', name: 'Telecel Cash', detail: 'Fee 1.95%', on: true },
   { id: 'at', name: 'AT Money', detail: 'Fee 1.95%', on: true },
   { id: 'card', name: 'Visa and Mastercard', detail: 'Fee 1.95% · 3-D Secure on', on: true },
-  { id: 'cod', name: 'Pay on delivery', detail: 'Accra only · rider collects cash or MoMo · orders under GHS 1,000', on: false },
+  { id: 'cod', name: 'Pay on delivery', detail: 'Greater Accra only · rider collects cash or MoMo · orders under GHS 1,000', on: false },
 ]
 
 
@@ -133,14 +133,13 @@ export const templateUses = ['Marketing', 'Order updates', 'Delivery updates', '
 
 export const chatOptions = [
   { id: 'button', name: 'Chat button on website', detail: 'Bottom-right on every page', on: true },
-  { id: 'auto-reply', name: 'Auto-reply outside hours', detail: '“We’re closed now, we’ll reply at 8am.”', on: true },
 ]
 
 // Security. `confirmOff` is asked before a protection is switched off.
 // `later` marks a protection that is not built yet: it is listed, but cannot be switched on.
 export const signInOptions = [
   { id: 'timeout', name: 'Sign out after 12 hours of inactivity', detail: 'Applies to each browser a member of staff is signed in on', on: true, confirmOff: 'Staff would stay signed in on every device until they sign out themselves.' },
-  { id: 'two-step', name: 'Two-step verification for everyone', detail: 'Not available yet', later: true },
+  { id: 'two-step', name: 'Two-step verification for everyone', detail: 'Everyone on the team must set up an authenticator app before they can use the admin', on: false, confirmOff: 'Staff who have not set up an authenticator app would sign in with a password only.' },
   { id: 'ghana-only', name: 'Only allow sign-in from Ghana', detail: 'Not available yet', later: true },
 ]
 

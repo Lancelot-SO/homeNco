@@ -80,11 +80,17 @@ function CardForm({ payment, errors, onChange, onBlur }) {
 
 // Payment method list. The selected method opens its fields: a wallet number for mobile money, the card form for cards.
 // `errors` holds only the messages that should be visible; `onChange(patch)` patches details.payment.
-function CheckoutPaymentOptions({ payment, errors, onChange, onBlur }) {
+// `options` are the methods this order can use (see availablePaymentOptions).
+function CheckoutPaymentOptions({ payment, errors, onChange, onBlur, options = paymentOptions }) {
   const current = getPaymentOption(payment)
   return (
     <div role="radiogroup" aria-label="Payment method" className="flex flex-col gap-2.5 lg:gap-4">
-      {paymentOptions.map((option) => {
+      {errors.paymentMethod && (
+        <p role="alert" className="text-[13px] font-medium text-sale">
+          {errors.paymentMethod}
+        </p>
+      )}
+      {options.map((option) => {
         const selected = option.id === current?.id
         return (
           <div
