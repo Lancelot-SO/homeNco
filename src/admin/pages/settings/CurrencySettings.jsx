@@ -32,7 +32,7 @@ function CurrencySettings() {
     const error = !code || Number(rates[code]) > 0 ? '' : `Enter how many GHS one ${code} is worth`
     setRateError(error)
     if (error) return setSaved(false)
-    setSaved(!(await saveStored({ estimates: form.estimates, rounding: form.rounding, rates, vatIncluded })).error)
+    setSaved(!(await saveStored({ estimates: form.estimates, rounding: form.rounding, rates, vatIncluded, taxRate: totalTax })).error)
   }
 
   return (
@@ -69,7 +69,7 @@ function CurrencySettings() {
       <SettingsCard title="Tax" description="Ask your accountant which rates apply to your business.">
         <ToggleRow
           title="Prices include VAT"
-          description="Totals in the shop’s basket say “incl. VAT”"
+          description="Totals in the shop say “incl. VAT”, and checkout shows how much of the total is tax"
           checked={vatIncluded}
           onChange={(on) => {
             setVatIncluded(on)

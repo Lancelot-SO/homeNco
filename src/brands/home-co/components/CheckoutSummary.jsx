@@ -54,6 +54,8 @@ export function CheckoutSummary({ items, promo, totals, deliveryLabel, action, t
           <Row label="Subtotal" value={formatMoney(totals.subtotal)} />
           {totals.discount > 0 && <Row label={promo?.code ? `Discount · ${promo.code}` : 'Discount'} value={`− ${formatMoney(totals.discount)}`} positive />}
           <Row label={deliveryLabel} value={totals.delivery ? formatMoney(totals.delivery) : 'Free'} positive={!totals.delivery} />
+          {totals.credit > 0 && <Row label="Store credit" value={`− ${formatMoney(totals.credit)}`} positive />}
+          {totals.tax > 0 && <Row label="VAT & levies (included in prices)" value={formatMoney(totals.tax)} />}
           <div className="h-px bg-[#e7e5e1]" />
           <div className="flex items-center justify-between gap-4">
             <dt className="text-[14px] leading-[1.5] text-[#5b5853]">Total</dt>

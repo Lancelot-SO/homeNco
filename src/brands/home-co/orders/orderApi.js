@@ -62,6 +62,7 @@ export const toOrder = (row) => {
     discount: Number(row.discount_amount),
     delivery: Number(row.delivery_fee),
     total: Number(row.total),
+    credit: Number(row.credit_amount ?? 0),
     details: {
       mode: 'account',
       contact: { name: row.customer_name, phone: row.customer_phone, email: row.customer_email ?? '' },

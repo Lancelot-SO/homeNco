@@ -1,6 +1,7 @@
 // Checkout options and validation. The database works out the final prices when the order is placed.
 import { basketTotals, formatMoney } from './basket'
 import { deliverySettings } from './deliverySettings'
+import { creditBalance } from '../account/referrals'
 import { formatPrice } from './home'
 
 export { formatMoney }
@@ -212,14 +213,23 @@ export function validateCheckout(details) {
 export const isCheckoutValid = (details) => Object.keys(validateCheckout(details)).length === 0
 
 // Order totals at checkout: the basket's subtotal and discount, with the delivery fee chosen here.
+//   credit  the signed-in shopper's store credit, which comes off the total (the database does the same)
+//   tax     the VAT and levies already inside the prices, shown for information; nothing is added for it
+//   total   what is left to pay
 export function checkoutTotals({ items, promo, fee = 0 }) {
   const { subtotal, discount, delivery, total } = basketTotals({ items, promo, deliveryFee: fee })
-  return { subtotal, discount, delivery, total }
+  const cents = (amount) => Math.round(amount * 100) / 100
+  const credit = cents(Math.min(creditBalance(), total))
+  const { vatIncluded, taxRate } = deliverySettings()
+  const tax = vatIncluded && taxRate > 0 ? cents((total * taxRate) / (100 + taxRate)) : 0
+  return { subtotal, discount, delivery, credit, tax, total: cents(total - credit) }
 }
 
 // "Free delivery · −10%", the line under the total in the mobile pay bar.
-export function totalsNote({ subtotal, discount, delivery }) {
+export function totalsNote({ subtotal, discount, delivery, credit = 0, tax = 0 }) {
   const parts = [delivery ? `Delivery ${formatPrice(delivery)}` : 'Free delivery']
   if (discount > 0 && subtotal > 0) parts.push(`−${Math.round((discount / subtotal) * 100)}%`)
+  if (credit > 0) parts.push(`Credit −${formatPrice(credit)}`)
+  if (tax > 0) parts.push(`incl. VAT ${formatPrice(tax)}`)
   return parts.join(' · ')
 }

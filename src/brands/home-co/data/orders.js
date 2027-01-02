@@ -87,13 +87,9 @@ export const orderTotals = (order) => {
   const subtotal = order.subtotal ?? order.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
   const discount = typeof order.discount === 'number' ? order.discount : order.promo?.percent ? (subtotal * order.promo.percent) / 100 : 0
   const delivery = typeof order.delivery === 'number' ? order.delivery : (order.details?.delivery?.fee ?? 0)
-  return { subtotal, discount, delivery, total: order.total ?? subtotal - discount + delivery }
-}
-
-export const referral = {
-  title: 'Give GHS 50, get GHS 50',
-  text: 'Share your link on WhatsApp. When a friend places their first order, you both get GHS 50 off.',
-  message: 'I just ordered from HOME & CO. Use my link for GHS 50 off your first order:',
+  // `credit` is the store credit used; the total is what was left to pay.
+  const credit = order.credit ?? 0
+  return { subtotal, discount, delivery, credit, total: order.total ?? subtotal - discount + delivery - credit }
 }
 
 export const youMightAlsoLike = oftenBoughtTogether

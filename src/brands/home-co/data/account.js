@@ -1,5 +1,6 @@
 // Account section helpers.
 import { formatMoney } from './basket'
+import { deliverySettings } from './deliverySettings'
 
 // The account section's tabs, shared by the account and order pages.
 export const accountTabs = [
@@ -48,55 +49,53 @@ export const overviewCopy = {
 // How far along the active order card's bar is, by order status.
 export const orderProgress = { processing: 0.3, packed: 0.55, 'out-for-delivery': 230 / 300 }
 
-// Refer a friend. The link and the list of friends are mock until referrals exist.
-export const referralProgram = {
-  reward: 50,
-  minimumOrder: 300,
-  linkBase: 'homeandco.com.gh/r/',
-  title: 'Give GHS 50, get GHS 50',
-  text: 'When a friend places their first order over GHS 300 with your link, they get GHS 50 off and you get GHS 50 credit.',
-  mobileText: 'Friends get GHS 50 off their first order over GHS 300. You get GHS 50 credit when it’s delivered.',
-  steps: [
-    { title: 'Share your link', text: 'Send it on WhatsApp, Instagram or by text.' },
-    { title: 'They shop', text: 'Your friend gets GHS 50 off their first order over GHS 300.' },
-    { title: 'You both save', text: 'GHS 50 credit lands in your account once their order is delivered.' },
-  ],
-  terms: 'Credit can’t be exchanged for cash and expires after 12 months.',
-}
-
-// status: 'earned' (credit waiting to be spent) | 'used' (credit already spent) | 'pending' (signed up, no order yet)
-export const referredFriends = [
-  { id: 'kofi', name: 'Kofi Asante', status: 'earned', date: '14 Nov' },
-  { id: 'esi', name: 'Esi Ofori', status: 'pending', date: '20 Nov' },
-  { id: 'yaw', name: 'Yaw Boateng', status: 'used', date: '2 Oct' },
-]
-
-const friendNotes = { earned: 'credit earned', used: 'credit used', pending: 'waiting for first order' }
-
-// A friend's row: { when: "Ordered 14 Nov", note: "credit earned", amount: "+ GHS 50" | "Pending" }
-export const friendSummary = (friend) => {
-  const pending = friend.status === 'pending'
+// Refer a friend, worded from the programme staff keep in the admin (Discounts → Refer a friend).
+const cedis = (amount) => `GHS ${new Intl.NumberFormat('en-US').format(amount)}`
+export const referralProgram = () => {
+  const { on, friendGets, customerGets, minimum, expiresDays, afterDelivery } = deliverySettings().referrals
+  const over = minimum > 0 ? ` over ${cedis(minimum)}` : ''
+  const when = afterDelivery ? 'once their order is delivered' : 'as soon as they order'
   return {
-    when: `${pending ? 'Signed up' : 'Ordered'} ${friend.date}`,
-    note: friendNotes[friend.status],
-    pending,
-    amount: pending ? 'Pending' : `+ GHS ${referralProgram.reward}`,
+    on,
+    title: `Give ${cedis(friendGets)}, get ${cedis(customerGets)}`,
+    text: `When a friend places their first order${over} with your link, they get ${cedis(friendGets)} off and you get ${cedis(customerGets)} credit.`,
+    mobileText: `Friends get ${cedis(friendGets)} off their first order${over}. You get ${cedis(customerGets)} credit ${when}.`,
+    steps: [
+      { title: 'Share your link', text: 'Send it on WhatsApp, Instagram or by text.' },
+      { title: 'They shop', text: `Your friend gets ${cedis(friendGets)} off their first order${over}.` },
+      { title: 'You both save', text: `${cedis(customerGets)} credit lands in your account ${when}.` },
+    ],
+    terms: `Credit can’t be exchanged for cash${expiresDays ? ` and expires ${expiresDays} days after you earn it` : ''}. It comes off your next order automatically.`,
+    message: `I shop at HOME & CO. Use my link for ${cedis(friendGets)} off your first order:`,
+    shareText: `Share your link on WhatsApp. When a friend places their first order, they get ${cedis(friendGets)} off and you get ${cedis(customerGets)} credit.`,
   }
 }
 
-// "AMA50" → homeandco.com.gh/r/AMA50
-export const referralCode = (user) => `${(firstName(user) || 'friend').replace(/[^a-z]/gi, '').toUpperCase()}${referralProgram.reward}`
-export const referralLink = (user) => `${referralProgram.linkBase}${referralCode(user)}`
+const shortDate = (value) => (value ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '')
 
-// Credit, friends joined and friends still to order, worked out from the list of friends.
-export const referralStats = (friends = referredFriends) => {
-  const earned = friends.filter((friend) => friend.status === 'earned')
+// A friend's row: { when: "Ordered 14 Nov", note: "credit earned", amount: "+ GHS 50" | "Pending" }
+export const friendSummary = (friend) => {
+  const pending = friend.earned === null
   return {
-    credit: earned.length * referralProgram.reward,
-    creditLabel: formatMoney(earned.length * referralProgram.reward),
+    when: pending ? `Joined ${shortDate(friend.joinedAt)}` : `Ordered ${shortDate(friend.earnedAt)}`,
+    note: pending ? 'waiting for first order' : 'credit earned',
+    pending,
+    amount: pending ? 'Pending' : `+ ${cedis(friend.earned)}`,
+  }
+}
+
+// The address a friend opens: "homeandco.com.gh/?ref=AMA-7K2Q" (no scheme; the share buttons add it).
+export const referralLink = (code) => (code ? `${window.location.host}/?ref=${code}` : '')
+
+// Credit, friends joined and friends still to order. `referrals` is what useReferrals() gives.
+export const referralStats = ({ credit, friends }) => {
+  const earned = friends.filter((friend) => friend.earned !== null)
+  return {
+    credit,
+    creditLabel: formatMoney(credit),
     joined: friends.length,
-    pending: friends.filter((friend) => friend.status === 'pending').length,
+    pending: friends.length - earned.length,
     // "From Kofi’s referral"
-    source: earned.length === 1 ? `From ${firstName(earned[0])}’s referral` : earned.length ? `From ${earned.length} referrals` : 'Invite a friend to earn credit',
+    source: credit <= 0 ? 'Invite a friend to earn credit' : earned.length === 1 ? `From ${earned[0].name}’s referral` : 'From your referrals',
   }
 }

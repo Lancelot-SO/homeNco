@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { referral } from '../data/orders'
+import { referralProgram } from '../data/account'
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
 
@@ -27,7 +27,7 @@ const copyText = async (text) => {
   }
 }
 
-// The referral link with its copy button, and the WhatsApp share button. `link` has no scheme ("homeandco.com.gh/r/AMA50").
+// The referral link with its copy button, and the WhatsApp share button. `link` has no scheme ("homeandco.com.gh/?ref=AMA-7K2Q").
 function ReferShare({ link }) {
   // null | 'copied' | 'failed'
   const [result, setResult] = useState(null)
@@ -38,10 +38,10 @@ function ReferShare({ link }) {
     return () => clearTimeout(timer)
   }, [result])
 
-  const url = `https://${link}`
+  const url = `${window.location.protocol}//${link}`
   const copy = async () => setResult((await copyText(url)) ? 'copied' : 'failed')
   const label = result === 'copied' ? 'Copied' : 'Copy link'
-  const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${referral.message} ${url}`)}`
+  const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${referralProgram().message} ${url}`)}`
 
   return (
     <div className="flex w-full flex-col gap-3 lg:w-auto lg:items-start lg:gap-4">

@@ -1,18 +1,20 @@
 import { Link } from 'react-router'
-import { useAccount } from '../account/account'
 import MobilePageBar from '../components/MobilePageBar'
 import ReferShare from '../components/ReferShare'
-import { friendSummary, referralLink, referralProgram, referralStats, referredFriends } from '../data/account'
+import { useReferrals } from '../account/referrals'
+import { friendSummary, referralLink, referralProgram as programme, referralStats } from '../data/account'
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
 
 // Refer a friend: the shopper's link, what it has earned so far, how it works and who has used it.
 function ReferFriend() {
-  const { user } = useAccount()
-  const totals = referralStats()
+  const referrals = useReferrals()
+  const referralProgram = programme()
+  const referredFriends = referrals.friends
+  const totals = referralStats(referrals)
   // Desktop labels are longer than the mobile tiles'.
   const stats = [
-    { id: 'credit', value: totals.creditLabel, shortValue: `GHS ${totals.credit}`, label: 'Credit available', shortLabel: 'Credit' },
+    { id: 'credit', value: totals.creditLabel, label: 'Credit available', shortLabel: 'Credit' },
     { id: 'joined', value: totals.joined, label: 'Friends joined', shortLabel: 'Joined' },
     { id: 'pending', value: totals.pending, label: 'Waiting for first order', shortLabel: 'Pending' },
   ]
@@ -31,7 +33,13 @@ function ReferFriend() {
               <span className="lg:hidden">{referralProgram.mobileText}</span>
               <span className="hidden lg:inline">{referralProgram.text}</span>
             </p>
-            <ReferShare link={referralLink(user)} />
+            {!referralProgram.on ? (
+              <p className="text-[14px] font-medium text-white">The programme is paused at the moment. Credit you have already earned is still yours to spend.</p>
+            ) : referrals.code ? (
+              <ReferShare link={referralLink(referrals.code)} />
+            ) : (
+              <p className="text-[14px] text-[#b3b3b3]">{referrals.ready ? 'Referral links are for shopper accounts. Sign in with a shopper account to get yours.' : 'Getting your link…'}</p>
+            )}
           </div>
           <dl className="hidden w-[320px] shrink-0 flex-col gap-3 lg:flex">
             {stats.map((stat) => (

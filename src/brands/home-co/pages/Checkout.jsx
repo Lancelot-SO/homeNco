@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useCheckout } from '../checkout/checkout'
+import { useReferrals } from '../account/referrals'
 import CheckoutDeliveryOptions from '../components/CheckoutDeliveryOptions'
 import CheckoutEmpty from '../components/CheckoutEmpty'
 import { CheckoutCheckbox, CheckoutField } from '../components/CheckoutField'
@@ -32,6 +33,8 @@ function Checkout() {
   const { hash } = useLocation()
   const { items, promo, subtotal } = useCart()
   const { details, update } = useCheckout()
+  // Store credit comes off the total: keep it loaded for the signed-in shopper.
+  useReferrals()
   const { contact, delivery, payment } = details
 
   const found = validateCheckout(details)
