@@ -2,8 +2,8 @@ import { useId, useRef } from 'react'
 
 const tile = 'size-[72px] shrink-0 rounded-[14px] lg:size-20'
 
-// Photo picker for a return. `photos` is [{ id, name, url }] where url is a local object URL;
-// the files never leave the browser.
+// Photo picker for a return. `photos` is [{ id, name, url }] where url is a local object URL for the preview;
+// the files are sent with the return request.
 function ReturnPhotos({ label, photos, max, onAdd, onRemove }) {
   const id = useId()
   const input = useRef(null)

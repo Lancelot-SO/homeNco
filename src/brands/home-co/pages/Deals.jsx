@@ -1,27 +1,36 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import Countdown from '../components/Countdown'
 import ListingCard from '../components/ListingCard'
 import MobilePageBar from '../components/MobilePageBar'
 
-import { bundles, deals, dealsEndTime, dealsHero, dealTabs } from '../data/listings'
+import { bundles, deals, dealsHero, dealTabs } from '../data/listings'
+import { useSiteContent } from '../data/siteContent'
 import { formatPrice } from '../data/home'
 import { useCart } from '../../../shared/context/cart'
 
 function Hero() {
-  const [end] = useState(() => dealsEndTime())
+  // A sale staff have scheduled brings its own wording and a countdown to its end.
+  const { sale } = useSiteContent()
+  const end = useMemo(() => (sale?.endsAt ? new Date(sale.endsAt) : null), [sale])
   return (
     <section className="flex flex-col gap-2.5 overflow-hidden rounded-[14px] bg-[#111] p-5 lg:flex-row lg:items-center lg:gap-10 lg:py-6 lg:pr-6 lg:pl-10 xl:pl-14">
       <div className="flex min-w-0 flex-1 flex-col items-start gap-2.5 lg:gap-4">
         <p className="rounded-[10px] bg-sale px-2.5 py-[5px] text-[11px] leading-[1.5] font-semibold whitespace-nowrap text-white lg:px-3 lg:py-1.5 lg:text-[12px]">
-          {dealsHero.tag}
+          {sale ? 'Limited time' : dealsHero.tag}
         </p>
         <h1 className="text-[32px] leading-[1.04] font-semibold tracking-[-0.015em] text-white lg:text-[40px] xl:text-[56px] xl:whitespace-nowrap">
-          <span className="block">{dealsHero.title}</span>
-          <span className="block">{dealsHero.highlight}</span>
+          {sale ? (
+            <span className="block xl:whitespace-normal">{sale.title}</span>
+          ) : (
+            <>
+              <span className="block">{dealsHero.title}</span>
+              <span className="block">{dealsHero.highlight}</span>
+            </>
+          )}
         </h1>
-        <p className="hidden max-w-[440px] text-[16px] leading-[1.5] text-[#b3b3b3] lg:block">{dealsHero.text}</p>
-        <Countdown end={end} label="Time left in the sale" />
+        <p className="max-w-[440px] text-[14px] leading-[1.5] text-[#b3b3b3] lg:text-[16px]">{(sale ? sale.text : '') || dealsHero.text}</p>
+        {end && <Countdown end={end} label="Time left in the sale" />}
       </div>
       <img
         src={dealsHero.image}

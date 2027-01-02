@@ -34,7 +34,8 @@ const toReturn = (row, order) => {
     refund: { items: Math.round((total - delivery) * 100) / 100, delivery, total, to: paymentLabel(order.details.payment) },
     events: present({ refunded: row.status === 'refunded' && row.resolved_at }),
     pickup: row.pickup ?? {},
-    photos: [],
+    // The shopper's photos of the items, as the return pages draw them.
+    photos: (row.photos ?? []).map((path, index) => ({ id: path, name: `Photo ${index + 1}`, url: supabase.storage.from(photoBucket).getPublicUrl(path).data.publicUrl })),
   }
 }
 
@@ -131,8 +132,34 @@ export const trackOrder = async (number, phone) => {
 export const cancelOrder = async (number, { reason = '', note = '' } = {}) => toOrder(await call('cancel_my_order', { p_number: number, p_reason: reason, p_note: note }))
 
 // request = { orderId, items: [{ key, quantity }], reason, note, method, pickup }; `order` is the order it belongs to.
+// Uploads the photos chosen on the return form and attaches them to the return. A photo that fails to upload
+// is left out: the return itself has already been made. Gives the return row, with the photos when any were kept.
+const photoBucket = 'review-photos'
+const attachPhotos = async (row, files) => {
+  const { data } = await supabase.auth.getSession()
+  const userId = data.session?.user.id
+  if (!userId || !files.length) return row
+  const uploads = await Promise.all(
+    files.map(async (file) => {
+      const extension = (file.name.match(/\.([a-z0-9]{1,5})$/i)?.[1] ?? 'jpg').toLowerCase()
+      const path = `${userId}/returns/${row.number}-${crypto.randomUUID()}.${extension}`
+      const { error } = await supabase.storage.from(photoBucket).upload(path, file, { contentType: file.type })
+      if (error) console.error('Could not upload a return photo', error)
+      return error ? null : path
+    }),
+  )
+  const paths = uploads.filter(Boolean)
+  if (!paths.length) return row
+  try {
+    return await call('attach_return_photos', { p_number: row.number, p_paths: paths })
+  } catch (failure) {
+    console.error('Could not attach the return photos', failure)
+    return row
+  }
+}
+
 export const requestReturn = async (order, request) => {
-  const row = await call('request_return', {
+  const created = await call('request_return', {
     p_request: {
       order_number: order.id,
       items: request.items.map((item) => ({ order_item_id: order.items.find((line) => line.key === item.key)?.itemId, quantity: item.quantity })),
@@ -142,6 +169,7 @@ export const requestReturn = async (order, request) => {
       pickup: request.pickup ?? {},
     },
   })
+  const row = await attachPhotos(created, (request.photos ?? []).map((photo) => photo.file).filter(Boolean))
   return toReturn(row, order)
 }
 

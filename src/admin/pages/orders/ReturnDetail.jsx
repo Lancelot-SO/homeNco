@@ -109,10 +109,14 @@ function ReturnDetail({ entry }) {
             <h2 className="text-[16px] font-semibold text-[#111]">Customer’s reason</h2>
             <span className={`${softPill} self-start bg-[#fff1f1] text-[#a80000]`}>{entry.reason}</span>
             {entry.quote && <p className="text-[14px] text-[#111]">“{entry.quote}”</p>}
-            {entry.photos > 0 && (
-              <ul aria-label={`${entry.photos} photo${entry.photos === 1 ? '' : 's'} from the customer`} className="flex flex-wrap gap-2">
-                {Array.from({ length: entry.photos }, (_, index) => (
-                  <li key={index} className="size-24 rounded-[10px] bg-[#ececea]" />
+            {entry.photos.length > 0 && (
+              <ul aria-label={`${entry.photos.length} photo${entry.photos.length === 1 ? '' : 's'} from the customer`} className="flex flex-wrap gap-2">
+                {entry.photos.map((url, index) => (
+                  <li key={url}>
+                    <a href={url} target="_blank" rel="noreferrer" aria-label={`Open photo ${index + 1}`} className="block size-24 overflow-hidden rounded-[10px] bg-[#ececea]">
+                      <img src={url} alt="" loading="lazy" className="size-full object-cover" />
+                    </a>
+                  </li>
                 ))}
               </ul>
             )}
