@@ -45,6 +45,7 @@ const paymentLines = (payment, option, total) => {
   if (payment.method === 'card') {
     return [`${cardBrand(payment.card.number) ?? 'Card'} ending ${cardLast4(payment.card.number)}`, 'Your bank may ask for a one-time code (3-D Secure).']
   }
+  if (payment.method === 'cod') return [option.name, `Have ${formatMoney(total)} ready for the rider, in cash or by MoMo.`]
   if (payment.method === 'bank') return [option.name, `We’ll show a one-time account number for ${formatMoney(total)} once you place the order.`]
   return [option.name, `We’ll show the short code to dial for ${formatMoney(total)} once you place the order.`]
 }

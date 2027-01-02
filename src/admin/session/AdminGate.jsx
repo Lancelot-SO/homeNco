@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { canSee, useAdmin } from './admin'
+import TwoStepGate from './TwoStepGate'
 
 // Admin screens are for signed-in staff. There is one sign-in page for everyone, the shop's: someone who is
 // signed out is sent there and brought back afterwards (it reads `location.state.from`). Someone signed in
@@ -8,7 +9,8 @@ function AdminGate() {
   const { status } = useAdmin()
   const location = useLocation()
   if (status === 'loading') return null
-  if (status === 'staff') return <Outlet />
+  // Staff pass through two-step verification when it applies to them (see TwoStepGate).
+  if (status === 'staff') return <TwoStepGate />
   if (status === 'not-staff') return <Navigate to="/account" replace />
   return <Navigate to="/account/sign-in" replace state={{ from: location.pathname + location.search }} />
 }

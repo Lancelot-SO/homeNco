@@ -14,7 +14,7 @@ export const CheckoutContext = createContext(null)
 //   mode: 'guest' | 'account' | null,
 //   contact:  { name, phone, email, whatsappUpdates },
 //   delivery: { method, region, city, gps, address, notes, fee },   // method id and fee come from the delivery options in data/checkout.js
-//   payment:  { method: 'momo' | 'card' | 'bank' | 'ussd', network: 'mtn' | 'telecel' | 'at' | '', momoNumber, saveCard,
+//   payment:  { method: 'momo' | 'card' | 'bank' | 'ussd' | 'cod', network: 'mtn' | 'telecel' | 'at' | '', momoNumber, saveCard,
 //               card: { name, number, expiry, cvc } },               // card is held in memory only and never reaches an order
 // }
 // order: see data/orderHistory.js

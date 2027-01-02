@@ -49,7 +49,7 @@ function StoreCard({ sales, selected, onView, onExport }) {
   const store = reportStore(sales.storeId)
   const money = [
     { label: 'Refunds', value: sales.refunds, tone: 'text-[#b42318]' },
-    { label: 'Paystack fees', value: sales.fees, tone: 'text-[#545454]' },
+    { label: 'Paystack fees (est.)', value: sales.fees, tone: 'text-[#545454]' },
     { label: 'Net payout', value: sales.net, tone: 'text-[#027a48]' },
   ]
   return (
@@ -228,7 +228,7 @@ function TransactionsByStore() {
             <thead>
               <tr className="border-t border-[#e6e6e6] bg-[#f6f6f6]">
                 <th scope="col" className={`${headCell} pl-6`}>Store</th>
-                {['Orders', 'Gross sales', 'Refunds', 'Paystack fees', 'Net payout', ...paymentMethods.map((entry) => entry.label)].map((label) => (
+                {['Orders', 'Gross sales', 'Refunds', 'Paystack fees (est.)', 'Net payout', ...paymentMethods.map((entry) => entry.label)].map((label) => (
                   <th key={label} scope="col" className={`${headCell} text-right`}>
                     {label}
                   </th>

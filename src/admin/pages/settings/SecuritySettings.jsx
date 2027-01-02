@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import downloadIcon from '../../assets/settings/download-16.svg'
 import Button from '../../components/Button'
 import Modal, { ModalActions } from '../../components/Modal'
@@ -11,6 +11,8 @@ import { ordersCsvRows } from '../../data/orders'
 import { recentActivity, signInOptions } from '../../data/settings'
 import { useSetting, useSettings } from '../../data/settingsStore'
 import { useOrders } from '../../session/orders'
+import { removeApp, twoStepState } from '../../session/twoStep'
+import TwoStepSetup from '../../components/TwoStepSetup'
 
 const { headCell, cell } = settingsTable
 
@@ -36,8 +38,26 @@ function SecuritySettings() {
   // The protection about to be switched off, while the admin is asked.
   const [turningOff, setTurningOff] = useState(null)
   const [notice, setNotice] = useState('')
+  // This staff member's own authenticator app: null while it is being checked.
+  const [mine, setMine] = useState(null)
+  const [settingUp, setSettingUp] = useState(false)
+  const [problem, setProblem] = useState('')
+  useEffect(() => {
+    twoStepState().then(setMine, () => setMine({ factorId: null }))
+  }, [])
+
+  const turnOffMine = async () => {
+    const failed = await removeApp(mine.factorId)
+    if (failed) return setProblem(failed)
+    // Without an app of their own, this person can no longer require it of the team.
+    if (options['two-step']) await saveStored({ options: { ...options, 'two-step': false } })
+    window.location.reload()
+  }
 
   const setOption = (id, on) => {
+    // Whoever requires two-step of the team must have it themselves, so they cannot lock everyone out.
+    if (id === 'two-step' && on && !mine?.factorId) return setProblem('Set up two-step verification on your own account first, below.')
+    setProblem('')
     setOptions((current) => ({ ...current, [id]: on }))
     setNotice('')
   }
@@ -60,6 +80,30 @@ function SecuritySettings() {
               ),
             )}
           </div>
+        </SettingsCard>
+        <SettingsCard
+          title="Your two-step verification"
+          description={mine?.factorId ? 'On. The admin asks for a code from your authenticator app each time you sign in.' : 'Off. Add an authenticator app so your password alone is not enough to open the admin.'}
+          action={
+            mine &&
+            !settingUp &&
+            (mine.factorId ? (
+              <Button variant="secondary" onClick={turnOffMine}>
+                Turn off
+              </Button>
+            ) : (
+              <Button variant="secondary" onClick={() => setSettingUp(true)}>
+                Set up
+              </Button>
+            ))
+          }
+        >
+          {problem && (
+            <p role="alert" className="text-[13px] font-medium text-[#b42318]">
+              {problem}
+            </p>
+          )}
+          {settingUp && <TwoStepSetup onDone={() => window.location.reload()} />}
         </SettingsCard>
         <SettingsCard title="Recent activity">
           <div className={settingsTable.frame}>
