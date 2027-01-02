@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import checkIcon from '../assets/icons/basket-check-13.svg'
 import checkMobileIcon from '../assets/icons/basket-m-check-white-12.svg'
 import { promoBase } from '../data/basket'
+import { pendingReferral } from '../account/referrals'
 import { checkDiscount } from '../orders/orderApi'
 import { useCart } from '../../../shared/context/cart'
 import Icon from '../../../shared/components/Icon'
@@ -12,7 +13,8 @@ const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 function BasketPromo() {
   const { promo, setPromo, subtotal, items } = useCart()
   const [busy, setBusy] = useState(false)
-  const [code, setCode] = useState('')
+  // A friend's referral code from the link they opened is offered ready to apply.
+  const [code, setCode] = useState(() => (promo ? '' : pendingReferral()))
   const [problem, setProblem] = useState(null)
   const inputId = useId()
   const errorId = useId()

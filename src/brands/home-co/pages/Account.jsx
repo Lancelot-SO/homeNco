@@ -7,6 +7,7 @@ import AccountRecentOrders from '../components/AccountRecentOrders'
 import AccountTabs from '../components/AccountTabs'
 import AccountWishlist from '../components/AccountWishlist'
 import MobilePageBar from '../components/MobilePageBar'
+import { useReferrals } from '../account/referrals'
 import { firstName, memberSinceLabel, overviewCopy, referralStats } from '../data/account'
 import { isInProgress } from '../data/orderHistory'
 import { useOrders } from '../orders/orders'
@@ -35,7 +36,7 @@ function Account() {
 
   const since = memberSinceLabel(user)
   const name = firstName(user)
-  const credit = referralStats()
+  const credit = referralStats(useReferrals())
   const priceDrops = wishlist.items.filter((item) => item.oldPrice > item.price).length
 
   // Signing out while this page is still showing would make the account gate send the visitor to the

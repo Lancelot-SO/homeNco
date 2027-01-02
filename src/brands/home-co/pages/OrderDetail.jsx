@@ -254,6 +254,7 @@ function OrderDetail() {
                 </SummaryRow>
                 {totals.discount > 0 && <SummaryRow label={order.promo?.code ? `Discount · ${order.promo.code}` : 'Discount'}>− {formatMoney(totals.discount)}</SummaryRow>}
                 <SummaryRow label="Delivery">{totals.delivery > 0 ? formatMoney(totals.delivery) : 'Free'}</SummaryRow>
+                {totals.credit > 0 && <SummaryRow label="Store credit">− {formatMoney(totals.credit)}</SummaryRow>}
                 <div aria-hidden className="hidden h-px bg-line lg:block" />
                 <div className="flex items-start justify-between gap-3 leading-[1.5] whitespace-nowrap text-[#111]">
                   <dt className="text-[15px] font-semibold lg:text-[16px]">{paid ? 'Total paid' : 'Total due'}</dt>

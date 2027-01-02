@@ -53,6 +53,11 @@ function OrderDetails({ order }) {
           <Amount label="Delivery" saving={totals.delivery === 0}>
             {totals.delivery > 0 ? formatMoney(totals.delivery) : 'Free'}
           </Amount>
+          {totals.credit > 0 && (
+            <Amount label="Store credit" saving>
+              − {formatMoney(totals.credit)}
+            </Amount>
+          )}
           <div className="flex items-center justify-between gap-3 border-b border-line py-[14px] whitespace-nowrap lg:border-0 lg:py-0">
             <dt className="text-[15px] leading-[normal] font-medium text-[#111] lg:text-[14px] lg:leading-[1.5] lg:font-normal lg:text-[#5b5853]">{isPaid(order) ? 'Total paid' : 'Total due'}</dt>
             <dd className="text-[14px] leading-[normal] font-semibold text-[#111] lg:text-[30px] lg:leading-none lg:font-bold lg:tracking-[-0.02em] lg:text-[#1f1d1a]">{formatMoney(totals.total)}</dd>

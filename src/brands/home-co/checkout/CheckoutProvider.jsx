@@ -1,3 +1,4 @@
+import { forgetReferral, reloadReferrals } from '../account/referrals'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useCart } from '../../../shared/context/cart'
 import { placeOrder } from '../orders/orderApi'
@@ -78,6 +79,9 @@ function CheckoutProvider({ children }) {
       order.details.mode = state.details.mode
       setState({ details: emptyDetails, lastOrder: order })
       cart.clear()
+      // The order may have used store credit or a friend's referral code.
+      forgetReferral()
+      reloadReferrals()
       return order
     },
     [cart, state.details],

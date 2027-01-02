@@ -9,6 +9,7 @@ import Header from './Header'
 import RegionCurrencyDialog from './RegionCurrencyDialog'
 import WelcomeOffer from './WelcomeOffer'
 import { deliverySettings, deliverySettingsVersion, subscribeDeliverySettings } from '../data/deliverySettings'
+import { rememberReferral } from '../account/referrals'
 import { findRegion, readStored, storageKeys, writeStored } from '../data/overlays'
 import StoreBar from '../../../shared/components/StoreBar'
 
@@ -23,6 +24,11 @@ function Layout() {
   const { chatButton } = deliverySettings()
   const [searchParams] = useSearchParams()
   const show = searchParams.get('show')
+  // A friend's referral link, /?ref=CODE: the code is kept for their basket.
+  const referral = searchParams.get('ref')
+  useEffect(() => {
+    if (referral) rememberReferral(referral)
+  }, [referral])
 
   const [consent, setConsent] = useState(() => readStored(storageKeys.cookies))
   const [region, setRegion] = useState(() => findRegion(readStored(storageKeys.region)))

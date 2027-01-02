@@ -13,6 +13,10 @@ const defaults = {
   vatIncluded: true,
   // Which ways of paying are switched on (Settings → Payments), by the ids in data/checkout.js.
   payments: { mtn: true, telecel: true, at: true, card: true, cod: false },
+  // The taxes already inside the shop's prices, as a percentage (Settings → Currency & tax), for the checkout's tax line.
+  taxRate: 21,
+  // Refer a friend (Discounts → Refer a friend): what the friend and the customer each get, in GHS.
+  referrals: { on: true, friendGets: 50, customerGets: 50, minimum: 300, expiresDays: 90, afterDelivery: true },
   // Whether the chat button shows on the shop (Settings → WhatsApp).
   chatButton: true,
   // By option code. `fee: null` means the standard rule: free from `freeFrom`, otherwise `standardFee`.
@@ -60,6 +64,10 @@ export async function refreshDeliverySettings() {
     vatIncluded: currency.vatIncluded ?? true,
     payments: { ...defaults.payments, ...data.payments },
     chatButton: data.chat_button ?? true,
+    taxRate: Number(currency.taxRate ?? defaults.taxRate) || 0,
+    referrals: data.referrals
+      ? { on: data.referrals.on, friendGets: Number(data.referrals.friend_gets), customerGets: Number(data.referrals.customer_gets), minimum: Number(data.referrals.minimum), expiresDays: data.referrals.expires_days, afterDelivery: data.referrals.after_delivery }
+      : defaults.referrals,
     freeFrom: Number(data.free_from),
     standardFee: Number(data.standard_fee),
     cutoff: data.cutoff,

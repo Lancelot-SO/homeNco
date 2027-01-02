@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { useCheckout } from '../checkout/checkout'
+import { useReferrals } from '../account/referrals'
 import CheckoutEmpty from '../components/CheckoutEmpty'
 import CheckoutSteps from '../components/CheckoutSteps'
 import { CheckoutItemThumb, CheckoutStickyBar, CheckoutSummary } from '../components/CheckoutSummary'
@@ -60,6 +61,8 @@ function CheckoutReview() {
   const [placed, setPlaced] = useState(false)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
+  // Store credit comes off the total: keep it loaded for the signed-in shopper.
+  useReferrals()
 
   if (placed) return null
   if (items.length === 0) return <CheckoutEmpty />
